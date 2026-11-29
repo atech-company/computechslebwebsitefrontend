@@ -16,6 +16,18 @@ export function normalizeProduct(product: StoreProduct): ProductCardModel {
     10,
   );
   const primary = product.images[0];
+  const genericBrandNames = new Set(["combo", "featured", "sale", "uncategorized"]);
+  const structuredBrands = (product.brands || []).filter(
+    (brand) => !genericBrandNames.has(brand.name.trim().toLowerCase()),
+  );
+  const brandAttribute = (product.attributes || []).find((attribute) =>
+    /^(brand|manufacturer)$/i.test(attribute.name.trim()),
+  );
+  const attributeBrands = (brandAttribute?.terms || []).map((term) => ({
+    id: term.id,
+    name: term.name,
+    slug: term.slug,
+  }));
 
   return {
     id: product.id,
@@ -52,7 +64,7 @@ export function normalizeProduct(product: StoreProduct): ProductCardModel {
         alt: img.alt || product.name,
       })),
     categories: product.categories || [],
-    brands: product.brands || [],
+    brands: structuredBrands.length ? structuredBrands : attributeBrands,
     attributes: product.attributes || [],
     isInStock: product.is_in_stock,
     stockText: stripHtml(product.stock_availability?.text || ""),

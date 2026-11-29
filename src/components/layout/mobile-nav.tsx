@@ -10,7 +10,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { Link } from "@/i18n/navigation";
-import { cn } from "@/lib/utils";
+import { cn, formatCategoryDisplayName } from "@/lib/utils";
 import { useUiStore } from "@/stores/ui-store";
 import { useCompareStore } from "@/stores/compare-store";
 import { useWishlistStore } from "@/stores/wishlist-store";
@@ -138,7 +138,7 @@ export function MobileNav({ categories }: MobileNavProps) {
                             onClick={close}
                             className="min-w-0 flex-1 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-800 hover:bg-slate-100 dark:text-slate-100 dark:hover:bg-slate-800"
                           >
-                            {parent.name}
+                            {formatCategoryDisplayName(parent, locale)}
                           </Link>
                           {kids.length > 0 ? (
                             <button
@@ -168,7 +168,7 @@ export function MobileNav({ categories }: MobileNavProps) {
                                   onClick={close}
                                   className="block rounded-lg px-2 py-2 text-sm text-slate-600 hover:bg-slate-100 hover:text-[#2563EB] dark:text-slate-300 dark:hover:bg-slate-800"
                                 >
-                                  {child.name}
+                                  {formatCategoryDisplayName(child, locale)}
                                 </Link>
                               </li>
                             ))}

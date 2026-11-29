@@ -1,7 +1,6 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { Link } from "@/i18n/navigation";
 import {
@@ -12,32 +11,18 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { useUiStore } from "@/stores/ui-store";
-
-interface Suggestion {
-  products: Array<{
-    id: number;
-    name: string;
-    slug: string;
-    formattedPrice: string;
-  }>;
-  categories: Array<{ id: number; name: string; slug: string }>;
-}
+import { useSearchSuggestions } from "@/hooks/use-search-suggestions";
+import { formatCategoryDisplayName, getProductCardTitle } from "@/lib/utils";
 
 export function SearchDialog() {
   const t = useTranslations("nav");
+  const locale = useLocale();
   const open = useUiStore((s) => s.searchOpen);
   const setOpen = useUiStore((s) => s.setSearchOpen);
   const [q, setQ] = useState("");
   const trimmed = q.trim();
 
-  const { data, isFetching } = useQuery({
-    queryKey: ["search-suggest", trimmed],
-    enabled: open && trimmed.length > 0,
-    queryFn: async () => {
-      const res = await fetch(`/api/search?q=${encodeURIComponent(trimmed)}`);
-      return (await res.json()) as Suggestion;
-    },
-  });
+  const { data, isFetching } = useSearchSuggestions(q, open);
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -52,7 +37,7 @@ export function SearchDialog() {
           placeholder={t("search")}
         />
         <div className="max-h-80 space-y-4 overflow-y-auto pt-2">
-          {isFetching ? <p className="text-sm text-muted">Searching…</p> : null}
+          {isFetching && trimmed.length >= 2 ? <p className="text-sm text-muted">Searching…</p> : null}
           {data?.categories?.length ? (
             <div>
               <p className="mb-2 text-xs uppercase tracking-wider text-muted">
@@ -66,7 +51,7 @@ export function SearchDialog() {
                       className="block rounded-lg px-2 py-2 text-sm hover:bg-slate-50 dark:hover:bg-slate-800"
                       onClick={() => setOpen(false)}
                     >
-                      {c.name}
+                      {formatCategoryDisplayName(c, locale)}
                     </Link>
                   </li>
                 ))}
@@ -86,7 +71,7 @@ export function SearchDialog() {
                       className="flex items-center justify-between gap-3 rounded-lg px-2 py-2 text-sm hover:bg-slate-50 dark:hover:bg-slate-800"
                       onClick={() => setOpen(false)}
                     >
-                      <span className="line-clamp-1">{p.name}</span>
+                      <span className="line-clamp-1">{getProductCardTitle(p)}</span>
                       <span className="shrink-0 text-muted">
                         {p.formattedPrice}
                       </span>
@@ -96,7 +81,7 @@ export function SearchDialog() {
               </ul>
             </div>
           ) : null}
-          {trimmed &&
+          {trimmed.length >= 2 &&
           !isFetching &&
           data &&
           !data.products?.length &&

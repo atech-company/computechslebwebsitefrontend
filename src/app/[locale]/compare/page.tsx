@@ -36,7 +36,7 @@ export default function ComparePage() {
 
   if (!hydrated || (ids.length > 0 && isLoading)) {
     return (
-      <div className="mx-auto max-w-7xl px-4 py-16 text-muted">
+      <div className="site-container py-16 text-muted">
         {tCommon("loading")}
       </div>
     );
@@ -44,7 +44,7 @@ export default function ComparePage() {
 
   if (error) {
     return (
-      <div className="mx-auto max-w-7xl px-4 py-16 text-red-600">
+      <div className="site-container py-16 text-red-600">
         {(error as Error).message}
       </div>
     );
@@ -63,7 +63,7 @@ export default function ComparePage() {
   }
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+    <div className="site-container py-10">
       <div className="mb-6 flex items-center justify-between">
         <h1 className="text-3xl font-semibold">Compare</h1>
         <Button variant="outline" onClick={() => clear()}>

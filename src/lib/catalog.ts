@@ -39,7 +39,7 @@ export function parsePerPage(value?: string, fallback = 12): number {
 
 export function parseGridView(
   value?: string,
-  fallback: GridView = 3,
+  fallback: GridView = 5,
 ): GridView {
   const n = Number(value);
   return (GRID_VIEW_OPTIONS as readonly number[]).includes(n)
@@ -54,7 +54,7 @@ export function catalogGridClass(view: GridView): string {
     case 3:
       return "grid-cols-2 md:grid-cols-3";
     case 5:
-      return "grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5";
+      return "catalog-grid-five grid-cols-2 md:grid-cols-3 xl:grid-cols-4";
     default:
       return "grid-cols-2 md:grid-cols-3 lg:grid-cols-4";
   }

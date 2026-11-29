@@ -25,6 +25,7 @@ await page.getByRole("dialog").waitFor({ state: "visible", timeout: 5_000 });
 const drawerVisibleMs = performance.now() - startedAt;
 const response = await responsePromise;
 const apiCompletedMs = performance.now() - startedAt;
+const responseBody = await response.text();
 
 console.log(
   JSON.stringify(
@@ -32,6 +33,7 @@ console.log(
       drawerVisibleMs,
       apiCompletedMs,
       apiStatus: response.status(),
+      responseBody,
     },
     null,
     2,

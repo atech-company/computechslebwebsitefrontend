@@ -24,7 +24,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { cn } from "@/lib/utils";
+import { cn, formatCategoryDisplayName } from "@/lib/utils";
 import {
   GRID_VIEW_OPTIONS,
   PER_PAGE_OPTIONS,
@@ -171,15 +171,15 @@ export function CatalogFilters({
   };
 
   const filterPanel = (idPrefix: string, closeMobile = false) => (
-    <div className="apple-card overflow-hidden rounded-[28px]">
-      <div className="relative overflow-hidden bg-[#1d1d1f] px-5 py-6 text-white dark:bg-[#2c2c2e]">
+    <div className="premium-surface overflow-hidden">
+      <div className="border-b border-border bg-surface-subtle px-5 py-5">
         <div className="relative flex items-start gap-3">
-          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white/10 ring-1 ring-white/15">
-            <SlidersHorizontal className="h-5 w-5 text-[#2997ff]" />
+          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-border bg-card">
+            <SlidersHorizontal className="h-5 w-5 text-accent" />
           </span>
           <div>
             <p className="font-semibold">{t("refine")}</p>
-            <p className="mt-1 text-xs leading-relaxed text-white/65">
+            <p className="mt-1 text-xs leading-relaxed text-muted">
               {t("refineDescription")}
             </p>
           </div>
@@ -234,7 +234,7 @@ export function CatalogFilters({
               <option value="">{t("allCategories")}</option>
               {categories.map((category) => (
                 <option key={category.id} value={String(category.id)}>
-                  {category.name}
+                  {formatCategoryDisplayName(category, locale)}
                 </option>
               ))}
             </select>
@@ -275,7 +275,7 @@ export function CatalogFilters({
             <PackageCheck className="h-3.5 w-3.5 text-[#0071e3]" />
             {t("availability")}
           </legend>
-          <div className="grid grid-cols-3 gap-1.5 rounded-2xl bg-[#e8e8ed] p-1.5 dark:bg-[#2c2c2e]">
+          <div className="grid grid-cols-3 gap-1.5 rounded-xl bg-surface-subtle p-1.5">
             {[
               ["", t("all")],
               ["instock", t("inStock")],
@@ -289,7 +289,7 @@ export function CatalogFilters({
                   defaultChecked={(values.stock_status ?? "") === value}
                   className="peer sr-only"
                 />
-                <span className="flex min-h-9 items-center justify-center rounded-xl px-2 text-center text-[11px] font-semibold text-[#6e6e73] transition peer-checked:bg-white peer-checked:text-[#0071e3] peer-checked:shadow-sm dark:text-[#a1a1a6] dark:peer-checked:bg-[#48484a] dark:peer-checked:text-[#2997ff]">
+                <span className="flex min-h-9 items-center justify-center rounded-lg px-2 text-center text-[11px] font-semibold text-muted transition-colors peer-checked:bg-card peer-checked:text-accent">
                   {label}
                 </span>
               </label>
@@ -349,7 +349,7 @@ export function CatalogFilters({
       </aside>
 
       <section className="min-w-0">
-        <div className="rounded-2xl border border-slate-200/80 bg-white/90 p-3 shadow-sm backdrop-blur dark:border-slate-800 dark:bg-slate-950/80">
+        <div className="rounded-xl border border-border bg-card p-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>

@@ -39,7 +39,7 @@ export default async function ShopPage({ params, searchParams }: Props) {
   ]);
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+    <div className="site-container py-10">
       <Breadcrumbs
         items={[
           { label: "Home", href: "/" },
@@ -69,7 +69,7 @@ export default async function ShopPage({ params, searchParams }: Props) {
               columns={parseGridView(sp.view)}
             />
           ) : (
-            <p className="apple-card rounded-[28px] p-10 text-center text-muted">
+            <p className="premium-surface p-10 text-center text-muted">
               {tCommon("noResults")}
             </p>
           )}

@@ -34,8 +34,8 @@ const themes: Record<
     body: "text-[#d6d3d1]",
     cta: "bg-white text-[#101114] hover:bg-[#f5f5f4]",
     secondary: "border-white/25 text-white hover:bg-white/10",
-    stage: "bg-[#181b22]",
-    image: "object-contain p-6 sm:p-10 drop-shadow-[0_28px_48px_rgba(0,0,0,0.45)]",
+    stage: "bg-transparent",
+    image: "object-contain p-6 sm:p-10",
   },
   studio: {
     section: "bg-[#f5f5f7] text-[#1d1d1f]",
@@ -44,8 +44,8 @@ const themes: Record<
     body: "text-[#424245]",
     cta: "bg-[#1d1d1f] text-white hover:bg-black",
     secondary: "border-[#1d1d1f]/20 text-[#1d1d1f] hover:bg-black/5",
-    stage: "bg-[#e8e8ed]",
-    image: "object-contain p-4 sm:p-8 drop-shadow-[0_18px_32px_rgba(0,0,0,0.12)]",
+    stage: "bg-transparent",
+    image: "object-contain p-4 sm:p-8",
   },
   folio: {
     section: "bg-[#f3efe6] text-[#1c1917]",
@@ -54,8 +54,8 @@ const themes: Record<
     body: "text-[#44403c]",
     cta: "bg-[#1c1917] text-[#faf7f2] hover:bg-black",
     secondary: "border-[#1c1917]/20 text-[#1c1917] hover:bg-black/5",
-    stage: "bg-[#e7e1d6]",
-    image: "object-contain p-6 sm:p-10 drop-shadow-[0_18px_32px_rgba(28,25,23,0.16)]",
+    stage: "bg-transparent",
+    image: "object-contain p-6 sm:p-10",
   },
   plate: {
     section: "bg-[#12171c] text-white",
@@ -64,8 +64,8 @@ const themes: Record<
     body: "text-[#d5dde4]",
     cta: "bg-[#e8eef3] text-[#12171c] hover:bg-white",
     secondary: "border-white/25 text-white hover:bg-white/10",
-    stage: "bg-[#1c242c]",
-    image: "object-contain p-4 sm:p-8 drop-shadow-[0_28px_48px_rgba(0,0,0,0.4)]",
+    stage: "bg-transparent",
+    image: "object-contain p-4 sm:p-8",
   },
   offer: {
     section: "bg-[#fffdf8] text-[#171717]",
@@ -74,8 +74,8 @@ const themes: Record<
     body: "text-[#404040]",
     cta: "bg-[#9a3412] text-white hover:bg-[#7c2d12]",
     secondary: "border-[#171717]/15 text-[#171717] hover:bg-black/5",
-    stage: "bg-[#f6f1e8]",
-    image: "object-contain p-6 drop-shadow-[0_18px_32px_rgba(28,25,23,0.14)]",
+    stage: "bg-transparent",
+    image: "object-contain p-6",
   },
 };
 
@@ -294,7 +294,7 @@ export function HomeHero({
               >
                 <div
                   className={cn(
-                    "grid md:min-h-[34rem] md:grid-cols-12 md:items-center",
+                    "site-container grid pb-16 md:min-h-[34rem] md:grid-cols-12 md:items-center md:pb-14",
                     theme.section,
                   )}
                 >
@@ -384,8 +384,8 @@ export function HomeHero({
 
       {slides.length > 1 ? (
         <div className="pointer-events-none absolute inset-x-0 bottom-4 z-20">
-          <div className="pointer-events-auto mx-auto flex max-w-7xl items-center gap-3 px-4 sm:px-6 lg:px-8">
-            <div className="mobile-no-backdrop mobile-flat-shadow flex items-center gap-3 rounded-full bg-[#101114]/95 px-3 py-2 text-white shadow-lg md:bg-[#101114]/85 md:backdrop-blur">
+          <div className="site-container pointer-events-auto flex justify-center">
+            <div className="flex items-center gap-3 rounded-full border border-white/15 bg-[#101114] p-1.5 ps-3 text-white">
               <div className="flex items-center gap-2">
                 {slides.map((slide, index) => (
                   <button
@@ -405,8 +405,8 @@ export function HomeHero({
                 {String(selected + 1).padStart(2, "0")} /{" "}
                 {String(slides.length).padStart(2, "0")}
               </span>
-            </div>
-            <div className="mobile-no-backdrop mobile-flat-shadow ms-auto flex gap-1 rounded-full bg-[#101114]/95 p-1 text-white shadow-lg md:bg-[#101114]/85 md:backdrop-blur">
+              <span className="h-5 w-px bg-white/15" />
+              <div className="flex gap-1">
               {!reduce ? (
                 <button
                   type="button"
@@ -446,6 +446,7 @@ export function HomeHero({
               >
                 <ChevronRight className="h-5 w-5 rtl:rotate-180" />
               </button>
+              </div>
             </div>
           </div>
         </div>

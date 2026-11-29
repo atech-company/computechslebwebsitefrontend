@@ -103,7 +103,7 @@ export default function CartPage() {
         </ul>
       </div>
 
-      <aside className="apple-card h-fit rounded-[28px] p-6">
+      <aside className="premium-surface h-fit p-6">
         <h2 className="text-lg font-semibold">{t("total")}</h2>
         <dl className="mt-4 space-y-2 text-sm">
           <div className="flex justify-between">

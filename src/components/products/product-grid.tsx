@@ -15,7 +15,7 @@ export function ProductGrid({
   products,
   locale = "en",
   className,
-  columns = 4,
+  columns = 5,
 }: ProductGridProps) {
   const uniqueProducts = products.filter(
     (product, index, collection) =>
@@ -32,7 +32,7 @@ export function ProductGrid({
   return (
     <div
       className={cn(
-        "grid gap-3 sm:gap-4 lg:gap-6",
+        "grid gap-3 sm:gap-4 lg:gap-5",
         catalogGridClass(columns),
         className,
       )}

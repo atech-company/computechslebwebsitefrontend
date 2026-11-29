@@ -44,7 +44,7 @@ export default async function BrandPage({ params, searchParams }: Props) {
   const result = await getProducts(listParams);
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+    <div className="site-container py-10">
       <Breadcrumbs
         items={[
           { label: "Home", href: "/" },

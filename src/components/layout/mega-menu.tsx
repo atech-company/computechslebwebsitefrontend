@@ -2,8 +2,9 @@
 
 import { useMemo, useState } from "react";
 import { ChevronRight } from "lucide-react";
+import { useLocale } from "next-intl";
 import { Link } from "@/i18n/navigation";
-import { cn } from "@/lib/utils";
+import { cn, formatCategoryDisplayName } from "@/lib/utils";
 
 export interface MegaMenuCategory {
   id: number;
@@ -20,6 +21,7 @@ interface MegaMenuProps {
 }
 
 export function MegaMenu({ categories, className }: MegaMenuProps) {
+  const locale = useLocale();
   const [activeParentId, setActiveParentId] = useState<number | null>(null);
 
   const { parents, childrenByParent } = useMemo(() => {
@@ -65,12 +67,12 @@ export function MegaMenu({ categories, className }: MegaMenuProps) {
               <Link
                 href={`/category/${parent.slug}`}
                 className={cn(
-                  "inline-flex items-center gap-1 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-100 hover:text-[#0B1120] dark:text-slate-200 dark:hover:bg-slate-800 dark:hover:text-white",
+                  "inline-flex items-center gap-1 rounded-lg px-3 py-2 text-sm font-medium text-muted transition-colors hover:bg-surface-subtle hover:text-foreground",
                   isOpen &&
-                    "bg-slate-100 text-[#0B1120] dark:bg-slate-800 dark:text-white",
+                    "bg-surface-subtle text-foreground",
                 )}
               >
-                {parent.name}
+                {formatCategoryDisplayName(parent, locale)}
                 {hasChildren ? (
                   <ChevronRight
                     className={cn(
@@ -87,13 +89,13 @@ export function MegaMenu({ categories, className }: MegaMenuProps) {
 
       {activeParentId != null && activeChildren.length > 0 ? (
         <div className="absolute left-0 top-full z-40 w-[min(100vw-2rem,36rem)] pt-2">
-          <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white/95 shadow-xl shadow-[#0B1120]/10 backdrop-blur-xl dark:border-slate-700/80 dark:bg-[#0B1120]/95">
+          <div className="overflow-hidden rounded-xl border border-border bg-card shadow-lg">
             <div className="grid gap-1 p-3 sm:grid-cols-2">
               {activeChildren.map((child) => (
                 <Link
                   key={child.id}
                   href={`/category/${child.slug}`}
-                  className="group flex items-center gap-3 rounded-xl px-3 py-2.5 transition hover:bg-slate-50 dark:hover:bg-slate-800/80"
+                  className="group flex items-center gap-3 rounded-lg px-3 py-2.5 transition-colors hover:bg-surface-subtle"
                   onClick={() => setActiveParentId(null)}
                 >
                   {child.image?.src ? (
@@ -104,13 +106,13 @@ export function MegaMenu({ categories, className }: MegaMenuProps) {
                       className="h-10 w-10 rounded-lg object-cover"
                     />
                   ) : (
-                    <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-gradient-to-br from-[#2563EB]/15 to-[#06B6D4]/15 text-xs font-bold text-[#2563EB]">
+                    <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-surface-subtle text-xs font-bold text-accent">
                       {child.name.slice(0, 1)}
                     </span>
                   )}
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-medium text-[#0B1120] group-hover:text-[#2563EB] dark:text-slate-100">
-                      {child.name}
+                    <span className="block truncate text-sm font-medium text-foreground group-hover:text-accent">
+                      {formatCategoryDisplayName(child, locale)}
                     </span>
                     <span className="text-xs text-slate-500 dark:text-slate-400">
                       {child.count}

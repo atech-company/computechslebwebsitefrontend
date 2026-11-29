@@ -42,9 +42,9 @@ export function ProductQuickView({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="native-scroll max-h-[92vh] max-w-5xl overflow-y-auto border-0 bg-white p-0 shadow-[0_30px_100px_rgba(2,8,23,0.35)] dark:bg-slate-950">
+      <DialogContent className="native-scroll max-h-[92vh] max-w-5xl overflow-y-auto border border-border bg-card p-0 shadow-lg">
         <div className="grid lg:grid-cols-[0.92fr_1.08fr]">
-          <div className="catalog-stage relative min-h-56 overflow-hidden bg-gradient-to-br from-slate-100 via-slate-50 to-blue-50 sm:min-h-[32rem] dark:from-slate-200 dark:via-slate-100 dark:to-blue-100">
+          <div className="catalog-stage relative min-h-56 overflow-hidden bg-photo-surface sm:min-h-[32rem]">
             <div className="absolute start-8 top-8 z-10 flex flex-wrap gap-2">
               {product.onSale ? (
                 <Badge variant="sale">

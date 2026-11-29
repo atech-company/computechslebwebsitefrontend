@@ -1,25 +1,42 @@
 @import "tailwindcss";
 
+/* next-themes sets .dark on <html>. Tailwind 4 otherwise follows the OS setting. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
   --midnight: #0b1120;
   --electric: #2563eb;
   --cyan: #06b6d4;
   --violet: #8b5cf6;
   --background: #f8fafc;
-  --foreground: #0b1120;
+  --foreground: #0f172a;
   --card: #ffffff;
   --muted: #64748b;
-  --border: #e2e8f0;
+  --border: #d8e0eb;
   --surface: #ffffff;
+  --header: #ffffff;
+  --surface-subtle: #eef2f7;
+  --photo-surface: #ffffff;
+  --accent: #2563eb;
+  --accent-hover: #1d4ed8;
+  --success: #15803d;
+  --danger: #be123c;
 }
 
 .dark {
-  --background: #080f1e;
+  --background: #0b1120;
   --foreground: #f8fafc;
-  --card: #0f172a;
+  --card: #111827;
   --muted: #94a3b8;
-  --border: #1e293b;
-  --surface: #0b1120;
+  --border: #253044;
+  --surface: #111827;
+  --header: #0b1120;
+  --surface-subtle: #172033;
+  --photo-surface: #ffffff;
+  --accent: #2563eb;
+  --accent-hover: #3b82f6;
+  --success: #4ade80;
+  --danger: #fb7185;
 }
 
 @theme inline {
@@ -28,6 +45,14 @@
   --color-card: var(--card);
   --color-muted: var(--muted);
   --color-border: var(--border);
+  --color-header: var(--header);
+  --color-surface: var(--surface);
+  --color-surface-subtle: var(--surface-subtle);
+  --color-photo-surface: var(--photo-surface);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-success: var(--success);
+  --color-danger: var(--danger);
   --color-midnight: var(--midnight);
   --color-electric: var(--electric);
   --color-cyan: var(--cyan);
@@ -50,6 +75,36 @@ body {
   font-family: var(--font-display), system-ui, sans-serif;
   min-height: 100vh;
   overflow-x: clip;
+}
+
+.site-container {
+  width: min(100%, 1536px);
+  margin-inline: auto;
+  padding-inline: clamp(1rem, 2vw, 2rem);
+}
+
+.premium-surface {
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--card);
+}
+
+.premium-interactive {
+  transition: border-color 160ms ease, background-color 160ms ease,
+    color 160ms ease, transform 160ms ease;
+}
+
+@media (min-width: 1680px) {
+  .catalog-grid-five {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .premium-interactive:hover {
+    border-color: color-mix(in oklab, var(--accent) 42%, var(--border));
+    transform: translateY(-2px);
+  }
 }
 
 @media (min-width: 1024px) and (prefers-reduced-motion: no-preference) {

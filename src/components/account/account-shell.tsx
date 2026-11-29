@@ -35,7 +35,7 @@ export function AccountShell({
       ];
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8 lg:py-20">
+    <div className="site-container py-14 lg:py-20">
       <div className="mb-10 flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-sm font-semibold tracking-[-0.01em] text-[#0071e3] dark:text-[#2997ff]">
@@ -79,7 +79,7 @@ export function AccountShell({
             );
           })}
         </nav>
-        <div className="apple-card min-w-0 rounded-[28px] p-6 sm:p-8">
+        <div className="premium-surface min-w-0 p-6 sm:p-8">
           {children}
         </div>
       </div>

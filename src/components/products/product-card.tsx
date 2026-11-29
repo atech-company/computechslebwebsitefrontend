@@ -22,7 +22,7 @@ import { useCompareStore } from "@/stores/compare-store";
 import { useUiStore } from "@/stores/ui-store";
 import { useWishlistStore } from "@/stores/wishlist-store";
 import { useHydrated } from "@/hooks/use-hydrated";
-import { cn, formatProductDisplayName } from "@/lib/utils";
+import { cn, getProductCardSpecs, getProductCardTitle } from "@/lib/utils";
 import type { ProductCardModel } from "@/types/woocommerce";
 import type { AppLocale } from "@/i18n/routing";
 
@@ -54,12 +54,15 @@ export function ProductCard({
   const setCartDrawerOpen = useUiStore((s) => s.setCartDrawerOpen);
   const addToCart = useAddToCart();
   const [quickViewOpen, setQuickViewOpen] = useState(false);
+  const [hoveringImage, setHoveringImage] = useState(false);
 
   const isWished = mounted && wished;
   const isCompared = mounted && compared;
-  const imageSrc = product.image?.src;
-  const displayName = formatProductDisplayName(product.name);
-  const imageAlt = product.image?.alt || displayName;
+  const gallery = (product.images || []).filter((image) => image.src);
+  const primary = gallery[0] || (product.image?.src ? product.image : null);
+  const alternate = gallery.find((image) => image.src !== primary?.src) || null;
+  const displayName = getProductCardTitle(product);
+  const specification = getProductCardSpecs(product);
   const added = addToCart.isSuccess && !addToCart.isPending;
 
   const handleAddToCart = async () => {
@@ -77,27 +80,46 @@ export function ProductCard({
   return (
     <article
       className={cn(
-        "perf-product-card group relative flex min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm transition duration-300 md:hover:-translate-y-1 md:hover:shadow-lg dark:border-slate-800 dark:bg-slate-950",
+        "perf-product-card premium-surface group relative flex min-w-0 flex-col overflow-hidden",
         className,
       )}
       data-locale={locale}
     >
-      <div className="catalog-stage relative aspect-[4/3] overflow-hidden bg-slate-100 dark:bg-slate-200">
+      <div
+        className="catalog-stage relative aspect-[4/3] overflow-hidden border-b border-border bg-photo-surface"
+        onMouseEnter={() => setHoveringImage(true)}
+        onMouseLeave={() => setHoveringImage(false)}
+      >
         <Link
           href={`/product/${product.slug}`}
           className="absolute inset-0 block"
           aria-label={displayName}
         >
-          {imageSrc ? (
+          {primary ? (
             <span className="absolute inset-0 p-2.5 sm:p-4">
               <span className="relative block h-full w-full">
                 <Image
-                  src={imageSrc}
-                  alt={imageAlt}
+                  src={primary.src}
+                  alt={primary.alt || displayName}
                   fill
-                  sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-                  className="object-contain object-center transition duration-500 group-hover:scale-[1.04]"
+                  sizes="(max-width: 767px) 50vw, (max-width: 1279px) 33vw, (max-width: 1679px) 25vw, 20vw"
+                  className={cn(
+                    "object-contain object-center transition-opacity duration-200 motion-reduce:transition-none",
+                    hoveringImage && alternate && "opacity-0",
+                  )}
                 />
+                {alternate ? (
+                  <Image
+                    src={alternate.src}
+                    alt=""
+                    fill
+                    sizes="(max-width: 767px) 50vw, (max-width: 1279px) 33vw, (max-width: 1679px) 25vw, 20vw"
+                    className={cn(
+                      "object-contain object-center transition-opacity duration-200 motion-reduce:transition-none",
+                      hoveringImage ? "opacity-100" : "opacity-0",
+                    )}
+                  />
+                ) : null}
               </span>
             </span>
           ) : (
@@ -111,7 +133,7 @@ export function ProductCard({
           {product.onSale ? (
             <Badge
               variant="sale"
-              className="h-6 px-2 text-[11px] font-bold shadow-sm ring-1 ring-white/70 sm:h-auto sm:px-2.5 sm:text-xs sm:font-medium sm:shadow-none sm:ring-0"
+              className="h-6 border-0 px-2 text-[11px] font-semibold sm:px-2.5 sm:text-xs"
             >
               {product.discountPercent
                 ? `-${product.discountPercent}%`
@@ -127,38 +149,15 @@ export function ProductCard({
           </Badge>
         </div>
 
-        <Badge
-          variant={product.isInStock ? "stock" : "secondary"}
-          title={
-            product.stockText ||
-            (product.isInStock ? t("inStock") : t("outOfStock"))
-          }
-          className={cn(
-            "mobile-no-backdrop mobile-flat-shadow pointer-events-none absolute bottom-2 start-2 z-10 h-6 max-w-[calc(100%-1rem)] gap-1.5 truncate border-white/70 bg-white/95 px-2 text-[11px] font-semibold shadow-md ring-1 ring-slate-900/5 sm:hidden",
-            product.isInStock
-              ? "text-emerald-800"
-              : "bg-rose-50/95 text-rose-700",
-          )}
-        >
-          <span
-            className={cn(
-              "h-1.5 w-1.5 shrink-0 rounded-full",
-              product.isInStock ? "bg-emerald-500" : "bg-rose-500",
-            )}
-          />
-          <span className="truncate">
-            {product.isInStock ? t("inStock") : t("outOfStock")}
-          </span>
-        </Badge>
-
         <div className="pointer-events-auto absolute end-2 top-2 z-10 flex flex-col gap-1.5 sm:end-3 sm:top-3">
             <Button
               type="button"
               size="icon"
               variant="outline"
               className={cn(
-                "mobile-no-backdrop mobile-flat-shadow h-8 w-8 rounded-full bg-white/95 shadow-sm sm:h-9 sm:w-9 md:backdrop-blur dark:bg-slate-900/95",
-                isWished && "border-cyan-400 text-cyan-600",
+                "h-8 w-8 rounded-full border-slate-200 bg-white text-slate-600 shadow-none hover:border-accent hover:bg-slate-50 hover:text-accent sm:h-9 sm:w-9 dark:border-slate-300 dark:bg-white dark:text-slate-700 dark:hover:bg-slate-100",
+                isWished &&
+                  "border-accent bg-blue-50 text-accent dark:border-accent dark:bg-blue-50 dark:text-accent",
               )}
               aria-label={isWished ? "Remove from wishlist" : "Add to wishlist"}
               aria-pressed={isWished}
@@ -171,8 +170,9 @@ export function ProductCard({
               size="icon"
               variant="outline"
               className={cn(
-                "mobile-no-backdrop mobile-flat-shadow h-8 w-8 rounded-full bg-white/95 shadow-sm sm:h-9 sm:w-9 md:backdrop-blur dark:bg-slate-900/95",
-                isCompared && "border-blue-400 text-blue-600",
+                "h-8 w-8 rounded-full border-slate-200 bg-white text-slate-600 shadow-none hover:border-accent hover:bg-slate-50 hover:text-accent sm:h-9 sm:w-9 dark:border-slate-300 dark:bg-white dark:text-slate-700 dark:hover:bg-slate-100",
+                isCompared &&
+                  "border-accent bg-blue-50 text-accent dark:border-accent dark:bg-blue-50 dark:text-accent",
               )}
               aria-label={isCompared ? "Remove from compare" : "Add to compare"}
               aria-pressed={isCompared}
@@ -184,25 +184,33 @@ export function ProductCard({
       </div>
 
       <div className="flex min-w-0 flex-1 flex-col gap-2 p-3 sm:p-4">
-        {product.brands?.[0] ? (
-          <p className="text-xs font-medium uppercase tracking-wide text-slate-400">
-            {product.brands[0].name}
-          </p>
-        ) : null}
+        <div className="flex min-h-5 items-center justify-between gap-2">
+          {product.brands?.[0] ? (
+            <p className="truncate text-[11px] font-semibold uppercase tracking-wide text-muted">
+              {product.brands[0].name}
+            </p>
+          ) : <span />}
+          <span className={cn("shrink-0 text-[11px] font-medium", product.isInStock ? "text-success" : "text-danger")}>
+            {product.isInStock ? t("inStock") : t("outOfStock")}
+          </span>
+        </div>
         <Link
           href={`/product/${product.slug}`}
-          className="line-clamp-2 text-sm font-semibold text-slate-900 transition hover:text-blue-600 dark:text-slate-100 dark:hover:text-cyan-400"
+          className="line-clamp-2 min-h-10 text-sm font-semibold leading-5 text-foreground transition-colors hover:text-accent"
         >
           {displayName}
         </Link>
+        <p className="line-clamp-1 min-h-4 text-xs text-muted" title={specification}>
+          {specification || "\u00a0"}
+        </p>
         <ProductPrice product={product} className="mt-auto pt-1" />
 
-        <div className="mt-2 grid min-w-0 grid-cols-2 gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">
+        <div className="mt-2 grid min-w-0 grid-cols-[auto_1fr] gap-2 border-t border-border pt-3">
           <Button
             type="button"
             size="sm"
             variant="outline"
-            className="w-full min-w-0 px-2 [&_span]:max-sm:sr-only"
+            className="w-10 min-w-0 px-0 text-muted hover:text-accent sm:w-auto sm:px-3 [&_span]:max-sm:sr-only"
             aria-label={`${t("quickView")}: ${displayName}`}
             onClick={() => setQuickViewOpen(true)}
           >
@@ -222,7 +230,7 @@ export function ProductCard({
               size="sm"
               onClick={handleAddToCart}
               disabled={!product.isPurchasable || !product.isInStock || addToCart.isPending}
-              className="w-full min-w-0 px-2 sm:px-3"
+              className="w-full min-w-0 bg-accent px-2 text-white hover:bg-accent-hover sm:px-3 disabled:border-border disabled:bg-surface-subtle disabled:text-muted disabled:opacity-100"
               aria-label={`${t("addToCart")}: ${displayName}`}
             >
               {addToCart.isPending ? (
@@ -233,7 +241,7 @@ export function ProductCard({
                 <ShoppingCart className="h-4 w-4" />
               )}
               <span className="hidden sm:inline">
-                {added ? t("added") : t("addToCart")}
+                {added ? t("added") : !product.isInStock ? t("outOfStock") : t("addToCart")}
               </span>
             </Button>
           )}

@@ -8,7 +8,7 @@ import { CatalogUnavailable } from "@/components/products/catalog-unavailable";
 import { ProductGrid } from "@/components/products/product-grid";
 import { type CatalogSearchParams, parseGridView } from "@/lib/catalog";
 import { resolveCatalogListParams } from "@/lib/catalog-server";
-import { stripHtml } from "@/lib/utils";
+import { formatCategoryDisplayName, stripHtml } from "@/lib/utils";
 import { isWooCommerceError } from "@/lib/woocommerce/errors";
 import {
   getCategoryBySlug,
@@ -60,6 +60,7 @@ export default async function CategoryPage({ params, searchParams }: Props) {
   }
 
   if (!category) notFound();
+  const categoryLabel = formatCategoryDisplayName(category, locale);
 
   let categoryFilter: string;
   let result: Awaited<ReturnType<typeof getProducts>>;
@@ -76,26 +77,26 @@ export default async function CategoryPage({ params, searchParams }: Props) {
   } catch {
     return (
       <CatalogUnavailable
-        title={category.name}
+        title={categoryLabel}
         message="This category could not be loaded from WooCommerce right now."
       />
     );
   }
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+    <div className="site-container py-10">
       <Breadcrumbs
         items={[
           { label: "Home", href: "/" },
           { label: tNav("shop"), href: "/shop" },
-          { label: category.name },
+          { label: categoryLabel },
         ]}
       />
 
       <FadeIn>
         <div className="mb-8">
           <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
-            {category.name}
+            {categoryLabel}
           </h1>
           <p className="mt-2 text-muted">
             {result.total} product{result.total === 1 ? "" : "s"}

@@ -15,7 +15,7 @@ export default async function CheckoutPage({ params }: Props) {
   const t = await getTranslations("checkout");
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
+    <div className="site-container py-12">
       <div className="mb-10">
         <p className="text-sm font-semibold text-[#0071e3] dark:text-[#2997ff]">
           Computechs

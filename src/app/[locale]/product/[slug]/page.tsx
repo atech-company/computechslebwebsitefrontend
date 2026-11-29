@@ -56,7 +56,7 @@ export default async function ProductPage({ params }: Props) {
 
   return (
     <main className="min-w-0">
-      <div className="mx-auto max-w-7xl px-3 py-5 sm:px-4 sm:py-8 lg:px-8">
+      <div className="site-container py-5 sm:py-8">
         <RecordRecentlyViewed productId={product.id} />
 
         <nav
