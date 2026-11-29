@@ -1,9 +1,9 @@
+import { redirect } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { AccountShell } from "@/components/account/account-shell";
+import { AccountAddressForm } from "@/components/account/account-address-form";
+import { findCustomerById } from "@/lib/auth/customers";
 import { getSessionUser } from "@/lib/auth/session";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 
 type Props = { params: Promise<{ locale: string }> };
 
@@ -18,39 +18,16 @@ export default async function AccountAddressesPage({ params }: Props) {
   setRequestLocale(locale);
   const t = await getTranslations("account");
   const user = await getSessionUser();
+  if (!user) redirect(`/${locale}/account/login?next=/account/addresses`);
+  const customer = await findCustomerById(user.id).catch(() => null);
 
   return (
     <AccountShell title={t("addresses")} user={user}>
-      <form className="max-w-xl space-y-4">
-        <p className="text-sm text-muted">{t("formsDeferred")}</p>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-1.5">
-            <Label>{t("firstName")}</Label>
-            <Input disabled />
-          </div>
-          <div className="space-y-1.5">
-            <Label>{t("lastName")}</Label>
-            <Input disabled />
-          </div>
-        </div>
-        <div className="space-y-1.5">
-          <Label>{t("address")}</Label>
-          <Input disabled />
-        </div>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-1.5">
-            <Label>{t("city")}</Label>
-            <Input disabled />
-          </div>
-          <div className="space-y-1.5">
-            <Label>{t("country")}</Label>
-            <Input defaultValue="LB" disabled />
-          </div>
-        </div>
-        <Button type="submit" disabled>
-          {t("saveAddress")}
-        </Button>
-      </form>
+      {customer ? (
+        <AccountAddressForm billing={customer.billing} />
+      ) : (
+        <p className="text-sm text-red-600">{t("accountLoadError")}</p>
+      )}
     </AccountShell>
   );
 }

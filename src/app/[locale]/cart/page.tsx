@@ -35,7 +35,7 @@ export default function CartPage() {
   if (!cart || cart.items.length === 0) {
     return (
       <div className="mx-auto max-w-5xl px-4 py-16 text-center">
-        <h1 className="text-3xl font-semibold">{t("title")}</h1>
+        <h1 className="text-4xl font-semibold tracking-[-0.04em]">{t("title")}</h1>
         <p className="mt-4 text-muted">{t("empty")}</p>
         <Button asChild className="mt-6">
           <Link href="/shop">{t("continue")}</Link>
@@ -49,14 +49,14 @@ export default function CartPage() {
   return (
     <div className="mx-auto grid max-w-6xl gap-10 px-4 py-10 lg:grid-cols-[1.4fr_0.8fr] sm:px-6 lg:px-8">
       <div>
-        <h1 className="text-3xl font-semibold">{t("title")}</h1>
+        <h1 className="text-4xl font-semibold tracking-[-0.04em]">{t("title")}</h1>
         <ul className="mt-8 space-y-6">
           {cart.items.map((item) => (
             <li
               key={item.key}
               className="flex gap-4 border-b border-border pb-6"
             >
-              <div className="relative h-24 w-24 overflow-hidden rounded-xl bg-slate-50 dark:bg-slate-900">
+              <div className="relative h-24 w-24 overflow-hidden rounded-2xl bg-[#f5f5f7] dark:bg-[#2c2c2e]">
                 {item.images[0] ? (
                   <Image
                     src={item.images[0].src}
@@ -81,7 +81,7 @@ export default function CartPage() {
                     type="number"
                     min={1}
                     defaultValue={item.quantity}
-                    className="h-10 w-20 rounded-lg border border-border bg-background px-2"
+                    className="h-10 w-20 rounded-full border border-border bg-card px-3 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-500/20"
                     onBlur={(e) => {
                       const quantity = Number(e.target.value);
                       if (quantity > 0 && quantity !== item.quantity) {
@@ -103,7 +103,7 @@ export default function CartPage() {
         </ul>
       </div>
 
-      <aside className="h-fit rounded-3xl border border-border bg-card p-6 shadow-sm">
+      <aside className="apple-card h-fit rounded-[28px] p-6">
         <h2 className="text-lg font-semibold">{t("total")}</h2>
         <dl className="mt-4 space-y-2 text-sm">
           <div className="flex justify-between">

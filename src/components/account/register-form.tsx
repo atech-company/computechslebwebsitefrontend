@@ -1,27 +1,29 @@
 "use client";
 
-import { FormEvent, useMemo, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { FormEvent, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Link, useRouter } from "@/i18n/navigation";
 import { AuthMethods } from "@/components/account/auth-methods";
+import type { PublicAuthConfig } from "@/lib/auth/config";
+import { safeAuthReturnPath } from "@/lib/auth/redirect";
 
-export function RegisterForm() {
+export function RegisterForm({
+  config,
+  nextPath,
+  googleError,
+}: {
+  config: PublicAuthConfig;
+  nextPath: string;
+  googleError?: string | null;
+}) {
   const t = useTranslations("account");
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const googleError = searchParams.get("error") === "google";
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(
-    googleError ? t("googleFailed") : null,
-  );
-
-  const initialError = useMemo(
-    () => (googleError ? t("googleFailed") : null),
-    [googleError, t],
+    googleError ? t(googleError === "google_config" ? "googleUnavailable" : "googleFailed") : null,
   );
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
@@ -45,7 +47,7 @@ export function RegisterForm() {
         setError(data.message || t("authError"));
         return;
       }
-      router.push("/account");
+      router.push(safeAuthReturnPath(nextPath) as "/account");
       router.refresh();
     } catch {
       setError(t("authError"));
@@ -55,13 +57,18 @@ export function RegisterForm() {
   }
 
   return (
-    <div className="mx-auto max-w-md space-y-8">
-      <AuthMethods collectName />
+    <div className="mx-auto w-full max-w-md space-y-6">
+      <AuthMethods collectName config={config} nextPath={nextPath} source="register" />
       <div className="relative text-center text-xs uppercase tracking-widest text-muted">
         <span className="relative z-10 bg-card px-3">{t("registerWithEmail")}</span>
         <span className="absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-border" />
       </div>
       <form className="space-y-4" onSubmit={onSubmit}>
+        {!config.ready ? (
+          <p className="rounded-xl border border-border bg-slate-50 p-3 text-sm text-muted dark:bg-slate-900">
+            {t("authUnavailable")}
+          </p>
+        ) : null}
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">
             <Label htmlFor="reg-first">{t("firstName")}</Label>
@@ -104,10 +111,8 @@ export function RegisterForm() {
           />
           <p className="text-xs text-muted">{t("passwordHint")}</p>
         </div>
-        {error || initialError ? (
-          <p className="text-sm text-red-600">{error || initialError}</p>
-        ) : null}
-        <Button type="submit" className="w-full" disabled={pending}>
+        {error ? <p className="text-sm text-red-600">{error}</p> : null}
+        <Button type="submit" className="w-full" disabled={pending || !config.ready}>
           {pending ? t("pleaseWait") : t("register")}
         </Button>
         <p className="text-center text-sm">

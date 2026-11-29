@@ -44,7 +44,7 @@ export default async function HomePage({ params }: Props) {
         browseLabel={t("explore")}
       />
 
-      <section className="content-auto-section mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
+      <section className="content-auto-section mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8 lg:py-24">
         <FadeIn>
           <SectionHeading
             title={t("shopByCategory")}
@@ -56,9 +56,9 @@ export default async function HomePage({ params }: Props) {
               <Link
                 key={cat.id}
                 href={`/category/${cat.slug}`}
-                className="group overflow-hidden rounded-2xl border border-border bg-card transition hover:-translate-y-1 hover:shadow-lg"
+                className="apple-card apple-card-interactive group overflow-hidden rounded-[26px]"
               >
-                <div className="relative aspect-[4/3] bg-slate-50 dark:bg-slate-900">
+                <div className="relative aspect-[4/3] bg-[#f5f5f7] dark:bg-[#2c2c2e]">
                   {cat.image?.src ? (
                     <Image
                       src={cat.image.src}
@@ -83,7 +83,7 @@ export default async function HomePage({ params }: Props) {
         </FadeIn>
       </section>
 
-      <section className="content-auto-section bg-slate-50 py-16 dark:bg-slate-950/40">
+      <section className="content-auto-section apple-section-tint py-20 lg:py-24">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <FadeIn>
             <SectionHeading
@@ -96,7 +96,7 @@ export default async function HomePage({ params }: Props) {
         </div>
       </section>
 
-      <section className="content-auto-section mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
+      <section className="content-auto-section mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8 lg:py-24">
         <FadeIn>
           <SectionHeading
             title={t("featured")}
@@ -107,17 +107,17 @@ export default async function HomePage({ params }: Props) {
         </FadeIn>
       </section>
 
-      <section className="content-auto-section mx-auto grid max-w-7xl gap-4 px-4 py-8 sm:px-6 md:grid-cols-3 lg:px-8">
+      <section className="content-auto-section mx-auto grid max-w-7xl gap-4 px-4 py-10 sm:px-6 md:grid-cols-3 lg:px-8">
         {homepage.promoBanners.map((banner) => (
           <Link
             key={banner.title}
             href={banner.href}
             className={
               banner.tone === "dark"
-                ? "rounded-3xl bg-midnight p-8 text-white"
+                ? "apple-card-interactive rounded-[28px] bg-[#1d1d1f] p-8 text-white shadow-[0_10px_30px_rgba(0,0,0,0.16)]"
                 : banner.tone === "cyan"
-                  ? "rounded-3xl bg-cyan-500 p-8 text-slate-950"
-                  : "rounded-3xl border border-border bg-card p-8"
+                  ? "apple-card-interactive rounded-[28px] bg-[#0071e3] p-8 text-white shadow-[0_10px_30px_rgba(0,113,227,0.2)]"
+                  : "apple-card apple-card-interactive rounded-[28px] p-8"
             }
           >
             <h3 className="text-2xl font-semibold">{banner.title}</h3>
@@ -126,7 +126,7 @@ export default async function HomePage({ params }: Props) {
         ))}
       </section>
 
-      <section className="content-auto-section mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
+      <section className="content-auto-section mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8 lg:py-24">
         <FadeIn>
           <SectionHeading
             title={t("shopByBrand")}
@@ -138,7 +138,7 @@ export default async function HomePage({ params }: Props) {
               <Link
                 key={brand.id}
                 href={`/brands/${brand.slug}`}
-                className="flex aspect-square items-center justify-center rounded-2xl border border-border bg-card p-4 transition hover:shadow-md"
+                className="apple-card apple-card-interactive flex aspect-square items-center justify-center rounded-[24px] p-4"
               >
                 {brand.image?.src ? (
                   <Image
@@ -161,7 +161,7 @@ export default async function HomePage({ params }: Props) {
 
       <RecentlyViewedSection title={t("recentlyViewed")} />
 
-      <section className="content-auto-section mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
+      <section className="content-auto-section mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8 lg:py-24">
         <FadeIn>
           <SectionHeading title={t("whyTitle")} />
           <p className="mb-8 max-w-2xl text-muted">{t("whySubtitle")}</p>
@@ -169,7 +169,7 @@ export default async function HomePage({ params }: Props) {
             {homepage.why.map((item) => (
               <div
                 key={item.title}
-                className="rounded-2xl border border-border bg-card p-6"
+                className="apple-card rounded-[24px] p-6"
               >
                 <h3 className="font-semibold">{item.title}</h3>
                 <p className="mt-2 text-sm text-muted">{item.description}</p>

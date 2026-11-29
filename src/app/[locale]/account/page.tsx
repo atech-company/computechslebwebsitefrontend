@@ -1,7 +1,7 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import { AccountGuest } from "@/components/account/account-guest";
 import { AccountShell } from "@/components/account/account-shell";
-import { Link } from "@/i18n/navigation";
-import { Button } from "@/components/ui/button";
+import { publicAuthConfig } from "@/lib/auth/config";
 import { getSessionUser } from "@/lib/auth/session";
 
 type Props = { params: Promise<{ locale: string }> };
@@ -36,20 +36,7 @@ export default async function AccountOverviewPage({ params }: Props) {
             </div>
           </dl>
         ) : (
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Button asChild variant="outline">
-              <Link href="/account/login">{t("login")}</Link>
-            </Button>
-            <Button asChild variant="secondary">
-              <Link href="/account/register">{t("register")}</Link>
-            </Button>
-            <Button asChild variant="ghost">
-              <Link href="/wishlist">{t("wishlist")}</Link>
-            </Button>
-            <Button asChild variant="ghost">
-              <Link href="/checkout">{t("guestCheckout")}</Link>
-            </Button>
-          </div>
+          <AccountGuest config={publicAuthConfig()} />
         )}
       </div>
     </AccountShell>

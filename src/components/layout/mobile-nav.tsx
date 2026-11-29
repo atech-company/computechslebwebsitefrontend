@@ -1,8 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ChevronDown } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { ChevronDown, GitCompareArrows, Heart, Smartphone, User } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
 import {
   Sheet,
   SheetContent,
@@ -12,6 +12,9 @@ import {
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import { useUiStore } from "@/stores/ui-store";
+import { useCompareStore } from "@/stores/compare-store";
+import { useWishlistStore } from "@/stores/wishlist-store";
+import { useHydrated } from "@/hooks/use-hydrated";
 import type { MegaMenuCategory } from "@/components/layout/mega-menu";
 import { LocaleSwitcher } from "@/components/layout/locale-switcher";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
@@ -22,9 +25,14 @@ interface MobileNavProps {
 
 export function MobileNav({ categories }: MobileNavProps) {
   const t = useTranslations("nav");
+  const account = useTranslations("account");
+  const locale = useLocale();
   const open = useUiStore((s) => s.mobileNavOpen);
   const setOpen = useUiStore((s) => s.setMobileNavOpen);
   const [expanded, setExpanded] = useState<number | null>(null);
+  const hydrated = useHydrated();
+  const compareCount = useCompareStore((s) => s.ids.length);
+  const wishlistCount = useWishlistStore((s) => s.ids.length);
 
   const { parents, childrenByParent } = useMemo(() => {
     const parents = categories
@@ -65,14 +73,39 @@ export function MobileNav({ categories }: MobileNavProps) {
       }}
     >
       <SheetContent side="left" className="w-[min(100%,22rem)] gap-0 p-0">
-        <SheetHeader className="border-b border-slate-200 px-5 py-4 text-left dark:border-slate-700">
-          <SheetTitle className="tracking-[0.18em] text-[#0B1120] dark:text-white">
+        <SheetHeader className="border-b border-black/[0.08] px-5 py-4 text-left dark:border-white/10">
+          <SheetTitle className="font-semibold tracking-[0.12em] text-[#1d1d1f] dark:text-[#f5f5f7]">
             COMPUTECHS
           </SheetTitle>
         </SheetHeader>
 
         <div className="native-scroll flex-1 overflow-y-auto px-3 py-4">
           <nav aria-label={t("menu")}>
+            <ul className="mb-4 grid grid-cols-3 gap-2">
+              {[
+                { href: "/account" as const, label: t("account"), icon: User, count: 0 },
+                { href: "/wishlist" as const, label: t("wishlist"), icon: Heart, count: hydrated ? wishlistCount : 0 },
+                { href: "/compare" as const, label: t("compare"), icon: GitCompareArrows, count: hydrated ? compareCount : 0 },
+              ].map((item) => (
+                <li key={item.href}>
+                  <Link
+                    href={item.href}
+                    onClick={close}
+                    className="flex min-h-16 flex-col items-center justify-center gap-1 rounded-2xl border border-black/[0.08] bg-white px-1 text-center text-[11px] font-medium text-[#424245] hover:bg-[#f5f5f7] dark:border-white/10 dark:bg-[#2c2c2e] dark:text-[#f5f5f7] dark:hover:bg-[#3a3a3c]"
+                  >
+                    <span className="relative">
+                      <item.icon className="h-5 w-5" />
+                      {item.count > 0 ? (
+                        <span className="absolute -end-2 -top-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#0071e3] px-1 text-[10px] font-bold text-white">
+                          {item.count > 99 ? "99+" : item.count}
+                        </span>
+                      ) : null}
+                    </span>
+                    {item.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
             <ul className="space-y-1">
               {mainLinks.map((link) => (
                 <li key={link.href}>
@@ -127,7 +160,7 @@ export function MobileNav({ categories }: MobileNavProps) {
                           ) : null}
                         </div>
                         {isOpen && kids.length > 0 ? (
-                          <ul className="mb-2 ml-3 space-y-0.5 border-l border-slate-200 pl-3 dark:border-slate-700">
+                          <ul className="mb-2 ms-3 space-y-0.5 border-s border-slate-200 ps-3 dark:border-slate-700">
                             {kids.map((child) => (
                               <li key={child.id}>
                                 <Link

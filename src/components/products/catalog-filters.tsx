@@ -49,7 +49,7 @@ interface CatalogFiltersProps {
 }
 
 const selectClass =
-  "h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-800 shadow-sm outline-none transition hover:border-slate-300 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100";
+  "h-12 w-full rounded-2xl border border-[#d2d2d7] bg-white px-4 text-sm text-[#1d1d1f] outline-none transition hover:border-[#b8b8bd] focus:border-[#0071e3] focus:ring-4 focus:ring-[#0071e3]/15 dark:border-[#48484a] dark:bg-[#1c1c1e] dark:text-[#f5f5f7]";
 
 export function CatalogFilters({
   values,
@@ -171,16 +171,15 @@ export function CatalogFilters({
   };
 
   const filterPanel = (idPrefix: string, closeMobile = false) => (
-    <div className="overflow-hidden rounded-[1.75rem] border border-slate-200/80 bg-white shadow-[0_18px_50px_rgba(15,23,42,0.08)] dark:border-slate-800 dark:bg-slate-950">
-      <div className="relative overflow-hidden bg-gradient-to-br from-slate-950 via-blue-950 to-cyan-900 px-5 py-6 text-white">
-        <div className="absolute -end-8 -top-8 h-28 w-28 rounded-full bg-cyan-400/20 blur-2xl" />
+    <div className="apple-card overflow-hidden rounded-[28px]">
+      <div className="relative overflow-hidden bg-[#1d1d1f] px-5 py-6 text-white dark:bg-[#2c2c2e]">
         <div className="relative flex items-start gap-3">
-          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-white/10 ring-1 ring-white/20">
-            <SlidersHorizontal className="h-5 w-5 text-cyan-300" />
+          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white/10 ring-1 ring-white/15">
+            <SlidersHorizontal className="h-5 w-5 text-[#2997ff]" />
           </span>
           <div>
             <p className="font-semibold">{t("refine")}</p>
-            <p className="mt-1 text-xs leading-relaxed text-cyan-100/75">
+            <p className="mt-1 text-xs leading-relaxed text-white/65">
               {t("refineDescription")}
             </p>
           </div>
@@ -204,7 +203,7 @@ export function CatalogFilters({
               htmlFor={`${idPrefix}-search`}
               className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-slate-500"
             >
-              <Search className="h-3.5 w-3.5 text-cyan-600" />
+            <Search className="h-3.5 w-3.5 text-[#0071e3]" />
               {t("search")}
             </label>
             <Input
@@ -212,7 +211,7 @@ export function CatalogFilters({
               name="q"
               defaultValue={values.q ?? ""}
               placeholder={t("searchPlaceholder")}
-              className="h-11 rounded-xl"
+              className="h-12 rounded-2xl"
             />
           </div>
         ) : null}
@@ -223,7 +222,7 @@ export function CatalogFilters({
               htmlFor={`${idPrefix}-category`}
               className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-slate-500"
             >
-              <Boxes className="h-3.5 w-3.5 text-cyan-600" />
+            <Boxes className="h-3.5 w-3.5 text-[#0071e3]" />
               {t("category")}
             </label>
             <select
@@ -244,7 +243,7 @@ export function CatalogFilters({
 
         <div>
           <p className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-slate-500">
-            <BadgeDollarSign className="h-3.5 w-3.5 text-cyan-600" />
+            <BadgeDollarSign className="h-3.5 w-3.5 text-[#0071e3]" />
             {t("price")}
           </p>
           <div className="grid grid-cols-2 gap-2">
@@ -256,7 +255,7 @@ export function CatalogFilters({
               defaultValue={values.min_price ?? ""}
               placeholder={t("minPrice")}
               aria-label={t("minPrice")}
-              className="h-11 rounded-xl"
+              className="h-12 rounded-2xl"
             />
             <Input
               name="max_price"
@@ -266,17 +265,17 @@ export function CatalogFilters({
               defaultValue={values.max_price ?? ""}
               placeholder={t("maxPrice")}
               aria-label={t("maxPrice")}
-              className="h-11 rounded-xl"
+              className="h-12 rounded-2xl"
             />
           </div>
         </div>
 
         <fieldset>
           <legend className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-slate-500">
-            <PackageCheck className="h-3.5 w-3.5 text-cyan-600" />
+            <PackageCheck className="h-3.5 w-3.5 text-[#0071e3]" />
             {t("availability")}
           </legend>
-          <div className="grid grid-cols-3 gap-1.5 rounded-2xl bg-slate-100 p-1.5 dark:bg-slate-900">
+          <div className="grid grid-cols-3 gap-1.5 rounded-2xl bg-[#e8e8ed] p-1.5 dark:bg-[#2c2c2e]">
             {[
               ["", t("all")],
               ["instock", t("inStock")],
@@ -290,7 +289,7 @@ export function CatalogFilters({
                   defaultChecked={(values.stock_status ?? "") === value}
                   className="peer sr-only"
                 />
-                <span className="flex min-h-9 items-center justify-center rounded-xl px-2 text-center text-[11px] font-semibold text-slate-500 transition peer-checked:bg-white peer-checked:text-blue-700 peer-checked:shadow-sm dark:peer-checked:bg-slate-800 dark:peer-checked:text-cyan-300">
+                <span className="flex min-h-9 items-center justify-center rounded-xl px-2 text-center text-[11px] font-semibold text-[#6e6e73] transition peer-checked:bg-white peer-checked:text-[#0071e3] peer-checked:shadow-sm dark:text-[#a1a1a6] dark:peer-checked:bg-[#48484a] dark:peer-checked:text-[#2997ff]">
                   {label}
                 </span>
               </label>
@@ -315,7 +314,7 @@ export function CatalogFilters({
         ) : null}
 
         <div className="grid grid-cols-[1fr_auto] gap-2 border-t border-slate-100 pt-5 dark:border-slate-800">
-          <Button type="submit" className="h-11 rounded-xl">
+          <Button type="submit" className="h-11">
             <SlidersHorizontal className="h-4 w-4" />
             {t("apply")}
           </Button>
@@ -323,7 +322,7 @@ export function CatalogFilters({
             type="button"
             variant="outline"
             size="icon"
-            className="h-11 w-11 rounded-xl"
+            className="h-11 w-11"
             aria-label={t("clearAll")}
             title={t("clearAll")}
             onClick={() => {

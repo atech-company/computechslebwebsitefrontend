@@ -94,7 +94,7 @@ export function SiteHeader({
 
           <Link
             href="/"
-            className="shrink-0 text-base font-bold tracking-[0.22em] text-[#0B1120] dark:text-white sm:text-lg"
+            className="shrink-0 text-sm font-bold tracking-[0.14em] text-[#0B1120] dark:text-white sm:text-lg sm:tracking-[0.22em]"
           >
             COMPUTECHS
           </Link>
@@ -129,7 +129,6 @@ export function SiteHeader({
               type="button"
               variant="ghost"
               size="icon"
-              className="hidden sm:inline-flex"
               aria-label={t("account")}
               asChild
             >
@@ -156,7 +155,7 @@ export function SiteHeader({
               type="button"
               variant="ghost"
               size="icon"
-              className="relative hidden sm:inline-flex"
+              className="relative"
               aria-label={t("compare")}
               asChild
             >

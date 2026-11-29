@@ -1,12 +1,6 @@
 import type { Metadata } from "next";
-import { Space_Grotesk, IBM_Plex_Sans_Arabic } from "next/font/google";
+import { IBM_Plex_Sans_Arabic } from "next/font/google";
 import "./globals.css";
-
-const spaceGrotesk = Space_Grotesk({
-  variable: "--font-display",
-  subsets: ["latin"],
-  display: "swap",
-});
 
 const plexArabic = IBM_Plex_Sans_Arabic({
   variable: "--font-arabic",
@@ -34,7 +28,7 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${spaceGrotesk.variable} ${plexArabic.variable} h-full antialiased`}
+      className={`${plexArabic.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-background text-foreground">
         {children}

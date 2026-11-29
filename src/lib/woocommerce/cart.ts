@@ -6,6 +6,8 @@ import {
   WooCommerceError,
 } from "@/lib/woocommerce/errors";
 import type { StoreCart, StoreCheckout } from "@/types/woocommerce";
+import { getSessionUser } from "@/lib/auth/session";
+import { assignOrderToCustomer } from "@/lib/auth/orders";
 
 export const CART_TOKEN_COOKIE = "computechs_cart_token";
 export const CART_NONCE_COOKIE = "computechs_cart_nonce";
@@ -467,7 +469,7 @@ export async function submitCheckout(payload: {
   payment_method: string;
 }): Promise<StoreCheckout> {
   const checkoutTimeoutMs = 45_000;
-  return withSessionUpdate(async (session) => {
+  const checkout = await withSessionUpdate(async (session) => {
     const cartToken = session.cartToken;
     const nonce = session.nonce;
     const billing = pickAddress(payload.billing_address, BILLING_KEYS);
@@ -533,4 +535,16 @@ export async function submitCheckout(payload: {
       nonce: res.nonce ?? nonce,
     };
   });
+
+  const user = await getSessionUser();
+  if (user && checkout.order_id && checkout.customer_id !== user.id) {
+    try {
+      await assignOrderToCustomer(checkout.order_id, user.id);
+      return { ...checkout, customer_id: user.id };
+    } catch {
+      // The order is already valid. Do not turn a successful checkout into an
+      // error if WooCommerce rejects the optional account association update.
+    }
+  }
+  return checkout;
 }

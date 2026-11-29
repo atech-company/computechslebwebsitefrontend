@@ -7,12 +7,24 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Link, useRouter } from "@/i18n/navigation";
 import { AuthMethods } from "@/components/account/auth-methods";
+import type { PublicAuthConfig } from "@/lib/auth/config";
+import { safeAuthReturnPath } from "@/lib/auth/redirect";
 
-export function LoginForm() {
+export function LoginForm({
+  config,
+  nextPath,
+  googleError,
+}: {
+  config: PublicAuthConfig;
+  nextPath: string;
+  googleError?: string | null;
+}) {
   const t = useTranslations("account");
   const router = useRouter();
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(
+    googleError ? t(googleError === "google_config" ? "googleUnavailable" : "googleFailed") : null,
+  );
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -33,7 +45,7 @@ export function LoginForm() {
         setError(data.message || t("authError"));
         return;
       }
-      router.push("/account");
+      router.push(safeAuthReturnPath(nextPath) as "/account");
       router.refresh();
     } catch {
       setError(t("authError"));
@@ -43,13 +55,18 @@ export function LoginForm() {
   }
 
   return (
-    <div className="mx-auto max-w-md space-y-8">
-      <AuthMethods collectName={false} />
+    <div className="mx-auto w-full max-w-md space-y-6">
+      <AuthMethods collectName={false} config={config} nextPath={nextPath} source="login" />
       <div className="relative text-center text-xs uppercase tracking-widest text-muted">
         <span className="relative z-10 bg-card px-3">{t("email")}</span>
         <span className="absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-border" />
       </div>
       <form className="space-y-4" onSubmit={onSubmit}>
+        {!config.ready ? (
+          <p className="rounded-xl border border-border bg-slate-50 p-3 text-sm text-muted dark:bg-slate-900">
+            {t("authUnavailable")}
+          </p>
+        ) : null}
         <div className="space-y-1.5">
           <Label htmlFor="login-email">{t("email")}</Label>
           <Input
@@ -71,7 +88,7 @@ export function LoginForm() {
           />
         </div>
         {error ? <p className="text-sm text-red-600">{error}</p> : null}
-        <Button type="submit" className="w-full" disabled={pending}>
+        <Button type="submit" className="w-full" disabled={pending || !config.ready}>
           {pending ? t("pleaseWait") : t("login")}
         </Button>
         <div className="flex flex-wrap justify-between gap-2 text-sm">

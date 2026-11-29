@@ -26,6 +26,13 @@ export type WooCustomer = {
     email?: string;
     first_name?: string;
     last_name?: string;
+    company?: string;
+    address_1?: string;
+    address_2?: string;
+    city?: string;
+    state?: string;
+    postcode?: string;
+    country?: string;
   };
   meta_data?: { id?: number; key: string; value: unknown }[];
 };
@@ -111,6 +118,50 @@ export async function findCustomerByEmail(
     return rows.find((row) => row.email.toLowerCase() === email.toLowerCase()) ??
       rows[0] ??
       null;
+  } catch (error) {
+    handleCustomerError(error);
+  }
+}
+
+export async function findCustomerById(id: number): Promise<WooCustomer> {
+  try {
+    return await restFetch<WooCustomer>(`/customers/${id}`);
+  } catch (error) {
+    handleCustomerError(error);
+  }
+}
+
+export async function updateCustomerAccount(
+  id: number,
+  input: {
+    firstName?: string;
+    lastName?: string;
+    phone?: string;
+    billing?: Record<string, string>;
+  },
+): Promise<WooCustomer> {
+  const existing = await findCustomerById(id);
+  const phone = input.phone ? input.phone : existing.billing?.phone || "";
+  const meta = phone
+    ? upsertMeta(existing, { [META_PHONE]: phone })
+    : existing.meta_data?.map(({ key, value }) => ({ key, value }));
+  try {
+    return await restFetch<WooCustomer>(`/customers/${id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        first_name: input.firstName ?? existing.first_name,
+        last_name: input.lastName ?? existing.last_name,
+        billing: {
+          ...(existing.billing || {}),
+          ...(input.billing || {}),
+          ...(input.firstName ? { first_name: input.firstName } : {}),
+          ...(input.lastName ? { last_name: input.lastName } : {}),
+          ...(input.phone !== undefined ? { phone: input.phone } : {}),
+        },
+        ...(meta ? { meta_data: meta } : {}),
+      }),
+    });
   } catch (error) {
     handleCustomerError(error);
   }

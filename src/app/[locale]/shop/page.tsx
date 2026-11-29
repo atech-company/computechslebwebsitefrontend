@@ -49,7 +49,7 @@ export default async function ShopPage({ params, searchParams }: Props) {
 
       <FadeIn>
         <div className="mb-8">
-          <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
+          <h1 className="text-4xl font-semibold tracking-[-0.04em] sm:text-5xl">
             {tNav("shop")}
           </h1>
           <p className="mt-2 text-muted">
@@ -69,7 +69,7 @@ export default async function ShopPage({ params, searchParams }: Props) {
               columns={parseGridView(sp.view)}
             />
           ) : (
-            <p className="rounded-2xl border border-dashed border-border p-10 text-center text-muted">
+            <p className="apple-card rounded-[28px] p-10 text-center text-muted">
               {tCommon("noResults")}
             </p>
           )}

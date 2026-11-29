@@ -2,15 +2,15 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const badgeVariants = cva(
-  "inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium transition-colors",
+  "inline-flex items-center rounded-full border px-2.5 py-1 text-xs font-semibold tracking-[-0.01em] transition-colors",
   {
     variants: {
       variant: {
-        default: "border-transparent bg-blue-600 text-white",
-        secondary: "border-transparent bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200",
-        sale: "border-transparent bg-cyan-500 text-slate-950",
-        outline: "border-slate-200 text-slate-700 dark:border-slate-700 dark:text-slate-200",
-        stock: "border-transparent bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200",
+        default: "border-transparent bg-[#0071e3] text-white",
+        secondary: "border-transparent bg-[#e8e8ed] text-[#424245] dark:bg-[#2c2c2e] dark:text-[#d2d2d7]",
+        sale: "border-transparent bg-[#0071e3] text-white",
+        outline: "border-[#d2d2d7] text-[#424245] dark:border-[#48484a] dark:text-[#d2d2d7]",
+        stock: "border-transparent bg-[#e7f7ed] text-[#1b6b38] dark:bg-[#12351f] dark:text-[#7ee2a2]",
       },
     },
     defaultVariants: { variant: "default" },

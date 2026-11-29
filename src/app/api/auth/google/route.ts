@@ -3,14 +3,17 @@ import { googleAuthorizeUrl } from "@/lib/auth/google";
 import { oauthNonce } from "@/lib/auth/otp";
 import { writeOAuthState } from "@/lib/auth/request";
 import { assertCustomerApiReady } from "@/lib/auth/request";
+import { safeAuthReturnPath } from "@/lib/auth/redirect";
 
 export async function GET(request: Request) {
   try {
     assertCustomerApiReady();
     const url = new URL(request.url);
     const locale = url.searchParams.get("locale") === "ar" ? "ar" : "en";
+    const source = url.searchParams.get("source") === "login" ? "login" : "register";
+    const returnTo = safeAuthReturnPath(url.searchParams.get("next"));
     const state = oauthNonce();
-    await writeOAuthState({ state, locale });
+    await writeOAuthState({ state, locale, returnTo, source });
     const destination = googleAuthorizeUrl({
       origin: url.origin,
       state,
@@ -19,8 +22,7 @@ export async function GET(request: Request) {
   } catch {
     const url = new URL(request.url);
     const locale = url.searchParams.get("locale") === "ar" ? "ar" : "en";
-    return NextResponse.redirect(
-      new URL(`/${locale}/account/register?error=google`, url.origin),
-    );
+    const source = url.searchParams.get("source") === "login" ? "login" : "register";
+    return NextResponse.redirect(new URL(`/${locale}/account/${source}?error=google_config`, url.origin));
   }
 }

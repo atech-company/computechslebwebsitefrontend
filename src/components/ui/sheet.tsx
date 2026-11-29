@@ -27,7 +27,7 @@ export const SheetOverlay = React.forwardRef<
 SheetOverlay.displayName = DialogPrimitive.Overlay.displayName;
 
 const sheetVariants = cva(
-  "fixed z-50 flex flex-col gap-4 bg-[#F8FAFC] p-6 shadow-2xl transition ease-in-out data-[state=closed]:duration-200 data-[state=open]:duration-250 md:data-[state=closed]:duration-300 md:data-[state=open]:duration-500 data-[state=open]:animate-in data-[state=closed]:animate-out dark:bg-[#0B1120]",
+  "fixed z-50 flex flex-col gap-4 bg-[#f5f5f7] p-6 shadow-[0_0_60px_rgba(0,0,0,0.22)] transition ease-in-out data-[state=closed]:duration-200 data-[state=open]:duration-250 md:data-[state=closed]:duration-300 md:data-[state=open]:duration-400 data-[state=open]:animate-in data-[state=closed]:animate-out dark:bg-[#1c1c1e]",
   {
     variants: {
       side: {
@@ -61,7 +61,7 @@ export const SheetContent = React.forwardRef<
       {...props}
     >
       {children}
-      <DialogPrimitive.Close className="absolute right-4 top-4 rounded-lg p-1 text-slate-500 opacity-70 transition hover:bg-slate-100 hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400/60 dark:hover:bg-slate-800">
+      <DialogPrimitive.Close className="absolute right-4 top-4 rounded-full bg-black/5 p-2 text-[#6e6e73] transition hover:bg-black/10 hover:text-[#1d1d1f] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-500/25 dark:bg-white/10 dark:text-[#a1a1a6] dark:hover:bg-white/15 dark:hover:text-white">
         <X className="h-4 w-4" />
         <span className="sr-only">Close</span>
       </DialogPrimitive.Close>

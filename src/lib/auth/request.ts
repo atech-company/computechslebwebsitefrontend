@@ -1,5 +1,5 @@
 import { cookies } from "next/headers";
-import { getAuthSecret } from "@/lib/auth/config";
+import { authSecretConfigured, getAuthSecret } from "@/lib/auth/config";
 import { signPayload, verifySignedPayload } from "@/lib/auth/crypto";
 import { AuthError } from "@/lib/auth/errors";
 import { hasWcRestCredentials } from "@/lib/env";
@@ -7,6 +7,13 @@ import { hasWcRestCredentials } from "@/lib/env";
 export const OAUTH_STATE_COOKIE = "computechs_oauth";
 
 export function assertCustomerApiReady() {
+  if (!authSecretConfigured()) {
+    throw new AuthError(
+      "Customer accounts are not configured yet. Add AUTH_SECRET.",
+      503,
+      "auth_secret_missing",
+    );
+  }
   if (!hasWcRestCredentials()) {
     throw new AuthError(
       "Customer accounts are not connected yet. Add WooCommerce REST credentials.",
@@ -19,6 +26,8 @@ export function assertCustomerApiReady() {
 export async function writeOAuthState(input: {
   state: string;
   locale: string;
+  returnTo: string;
+  source: "login" | "register";
 }): Promise<void> {
   const jar = await cookies();
   jar.set(
@@ -39,7 +48,11 @@ export async function writeOAuthState(input: {
 
 export async function consumeOAuthState(
   state: string,
-): Promise<{ locale: string }> {
+): Promise<{
+  locale: string;
+  returnTo: string;
+  source: "login" | "register";
+}> {
   const jar = await cookies();
   const token = jar.get(OAUTH_STATE_COOKIE)?.value;
   jar.set(OAUTH_STATE_COOKIE, "", {
@@ -56,10 +69,16 @@ export async function consumeOAuthState(
   const parsed = JSON.parse(raw) as {
     state?: string;
     locale?: string;
+    returnTo?: string;
+    source?: "login" | "register";
     exp?: number;
   };
   if (parsed.state !== state || !parsed.exp || parsed.exp < Date.now()) {
     throw new AuthError("Google sign-in expired. Try again.", 400, "oauth_state");
   }
-  return { locale: parsed.locale === "ar" ? "ar" : "en" };
+  return {
+    locale: parsed.locale === "ar" ? "ar" : "en",
+    returnTo: parsed.returnTo || "/account",
+    source: parsed.source === "login" ? "login" : "register",
+  };
 }

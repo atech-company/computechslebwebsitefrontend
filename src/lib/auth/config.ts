@@ -1,4 +1,11 @@
-import { getServerEnv } from "@/lib/env";
+import { getServerEnv, hasWcRestCredentials } from "@/lib/env";
+
+export function authSecretConfigured(): boolean {
+  return (
+    getServerEnv().AUTH_SECRET.trim().length >= 16 ||
+    process.env.NODE_ENV !== "production"
+  );
+}
 
 export function getAuthSecret(): string {
   const secret = getServerEnv().AUTH_SECRET.trim();
@@ -30,10 +37,14 @@ export function phoneDevOtpEnabled(): boolean {
 }
 
 export function publicAuthConfig() {
+  const ready = authSecretConfigured() && hasWcRestCredentials();
   return {
-    google: googleOAuthConfigured(),
-    phone: true,
+    ready,
+    google: ready && googleOAuthConfigured(),
+    phone: ready && (twilioConfigured() || phoneDevOtpEnabled()),
     phoneSms: twilioConfigured(),
     phoneDevOtp: phoneDevOtpEnabled(),
   };
 }
+
+export type PublicAuthConfig = ReturnType<typeof publicAuthConfig>;

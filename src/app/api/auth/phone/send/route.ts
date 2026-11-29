@@ -29,14 +29,13 @@ export async function POST(request: Request) {
     }
 
     const otp = generateOtp();
+    await sendOtpSms(phone, otp);
     await storeOtp({
       phone,
       otp,
       firstName: parsed.data.firstName,
       lastName: parsed.data.lastName,
     });
-    await sendOtpSms(phone, otp);
-
     return jsonOk({
       ok: true,
       phone,

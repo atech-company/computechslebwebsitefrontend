@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("next/headers", () => ({ cookies: vi.fn() }));
+vi.mock("server-only", () => ({}));
 vi.mock("@/lib/woocommerce/store-client", () => ({ storeFetch: vi.fn() }));
 
 import { cookies } from "next/headers";

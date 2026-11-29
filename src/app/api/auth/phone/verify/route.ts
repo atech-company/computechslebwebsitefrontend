@@ -10,7 +10,7 @@ import { createSession } from "@/lib/auth/session";
 
 const schema = z.object({
   phone: z.string().min(6).max(24),
-  otp: z.string().trim().min(4).max(8),
+  otp: z.string().trim().regex(/^\d{6}$/),
   firstName: z.string().trim().max(80).optional(),
   lastName: z.string().trim().max(80).optional(),
 });
