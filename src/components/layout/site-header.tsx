@@ -94,7 +94,7 @@ export function SiteHeader({
 
           <Link
             href="/"
-            className="wp-brand-logo relative h-11 w-24 shrink-0 overflow-hidden bg-white sm:w-44"
+            className="wp-brand-logo relative h-11 w-24 shrink-0 overflow-hidden bg-white sm:h-[3.75rem] sm:w-44"
             aria-label="Computechs home"
           >
             <Image
