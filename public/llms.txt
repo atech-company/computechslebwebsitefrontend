@@ -1,0 +1,30 @@
+# Computechs
+
+> Computechs Technology is a Lebanon electronics retailer offering laptops, PC components, monitors, 3D printers, accessories, and local product support. Product prices and availability are supplied by the live WooCommerce catalog.
+
+## Primary pages
+
+- [English storefront](https://computechsleb.com/en)
+- [Arabic storefront](https://computechsleb.com/ar)
+- [Shop](https://computechsleb.com/en/shop)
+- [Deals](https://computechsleb.com/en/deals)
+- [Brands](https://computechsleb.com/en/brands)
+- [About](https://computechsleb.com/en/about)
+- [Contact](https://computechsleb.com/en/contact)
+
+## Policies
+
+- [Terms of use](https://wp.computechsleb.com/terms-of-use/)
+- [Privacy policy](https://wp.computechsleb.com/privacy-policy-2/)
+- [Returns and refunds](https://wp.computechsleb.com/refund_returns-2/)
+
+## Agent interfaces
+
+- [Sitemap](https://computechsleb.com/sitemap.xml)
+- [MCP server card](https://computechsleb.com/.well-known/mcp/server-card.json)
+- MCP endpoint: `https://computechsleb.com/api/mcp`
+- The localized homepage returns Markdown when requested with `Accept: text/markdown`.
+
+## Content use
+
+Search and answer retrieval are allowed. AI model training is not permitted. Current products, prices, and stock should be verified against the live catalog before presenting them as available.

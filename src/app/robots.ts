@@ -8,6 +8,9 @@ export default function robots(): MetadataRoute.Robots {
       userAgent: "*",
       allow: "/",
       disallow: ["/api/", "/account/"],
+      other: {
+        "Content-Signal": "search=yes, ai-train=no",
+      },
     },
     sitemap: `${site}/sitemap.xml`,
     host: site,

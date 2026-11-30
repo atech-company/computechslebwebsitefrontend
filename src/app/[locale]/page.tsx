@@ -1,4 +1,5 @@
 import Image from "next/image";
+import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { HomeHero } from "@/components/homepage/hero";
@@ -14,8 +15,36 @@ import {
 } from "@/lib/woocommerce/products";
 import { resolveHeroSlides } from "@/lib/homepage/hero-slides";
 import homepage from "../../../content/homepage.json";
+import { getServerEnv } from "@/lib/env";
 
 type Props = { params: Promise<{ locale: string }> };
+
+const SOCIAL_PROFILES = [
+  "https://www.facebook.com/profile.php?id=100068050546097",
+  "https://www.instagram.com/computechs_technology/",
+  "https://www.tiktok.com/@computechs_technology",
+];
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { locale } = await params;
+  const isArabic = locale === "ar";
+  return {
+    title: isArabic
+      ? "كمبيوتركس | إلكترونيات متميزة في لبنان"
+      : "Computechs | Premium Electronics in Lebanon",
+    description: isArabic
+      ? "تسوق أجهزة اللابتوب وقطع الكمبيوتر والشاشات والتقنيات الإبداعية من كمبيوتركس لبنان."
+      : "Shop laptops, PC components, monitors, and creative technology from Computechs Lebanon.",
+    alternates: {
+      canonical: `/${locale}`,
+      languages: {
+        en: "/en",
+        ar: "/ar",
+        "x-default": "/en",
+      },
+    },
+  };
+}
 
 export default async function HomePage({ params }: Props) {
   const { locale } = await params;
@@ -40,9 +69,80 @@ export default async function HomePage({ params }: Props) {
   const featuredProducts = featured.products
     .filter((product) => !dealIds.has(product.id))
     .slice(0, 10);
+  const env = getServerEnv();
+  const site = env.NEXT_PUBLIC_SITE_URL.replace(/\/$/, "");
+  const whatsappNumber = env.NEXT_PUBLIC_WHATSAPP_NUMBER.replace(/[^\d]/g, "");
+  const telephone = whatsappNumber ? `+${whatsappNumber}` : undefined;
+  const organization = {
+    "@type": "Organization",
+    "@id": `${site}/#organization`,
+    name: "Computechs Technology",
+    alternateName: "Computechs",
+    url: site,
+    logo: `${site}/computechs-logo.png`,
+    description:
+      "Lebanon electronics retailer for laptops, PC components, monitors, 3D printers, and accessories.",
+    areaServed: { "@type": "Country", name: "Lebanon" },
+    sameAs: SOCIAL_PROFILES,
+    ...(telephone
+      ? {
+          contactPoint: {
+            "@type": "ContactPoint",
+            telephone,
+            contactType: "customer service",
+            areaServed: "LB",
+            availableLanguage: ["English", "Arabic"],
+          },
+        }
+      : {}),
+  };
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      organization,
+      {
+        "@type": "WebSite",
+        "@id": `${site}/#website`,
+        url: site,
+        name: "Computechs",
+        publisher: { "@id": `${site}/#organization` },
+        inLanguage: ["en", "ar"],
+        potentialAction: {
+          "@type": "SearchAction",
+          target: `${site}/${locale}/search?q={search_term_string}`,
+          "query-input": "required name=search_term_string",
+        },
+      },
+      {
+        "@type": "WebPage",
+        "@id": `${site}/${locale}#webpage`,
+        url: `${site}/${locale}`,
+        name: locale === "ar" ? "كمبيوتركس" : "Computechs",
+        isPartOf: { "@id": `${site}/#website` },
+        about: { "@id": `${site}/#organization` },
+        inLanguage: locale,
+      },
+      {
+        "@type": "ItemList",
+        name: locale === "ar" ? "فئات المنتجات" : "Product categories",
+        itemListElement: topCategories.map((category, index) => ({
+          "@type": "ListItem",
+          position: index + 1,
+          name: category.name,
+          url: `${site}/${locale}/category/${category.slug}`,
+        })),
+      },
+    ],
+  };
 
   return (
     <div>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
+        }}
+      />
       <HomeHero
         slides={hero.slides}
         settings={hero.settings}

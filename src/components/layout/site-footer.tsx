@@ -7,13 +7,30 @@ export async function SiteFooter() {
   const tNav = await getTranslations("nav");
   const tMeta = await getTranslations("meta");
   const year = new Date().getFullYear();
+  const whatsappNumber = (process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "").replace(
+    /[^\d]/g,
+    "",
+  );
+  const telephone = whatsappNumber ? `+${whatsappNumber}` : null;
 
   const serviceLinks = [
-    { href: "/contact" as const, label: t("shipping") },
-    { href: "/contact" as const, label: t("warranty") },
-    { href: "/contact" as const, label: t("returns") },
-    { href: "/contact" as const, label: t("privacy") },
-    { href: "/contact" as const, label: t("terms") },
+    { href: "/contact", label: t("shipping"), external: false },
+    { href: "/contact", label: t("warranty"), external: false },
+    {
+      href: "https://wp.computechsleb.com/refund_returns-2/",
+      label: t("returns"),
+      external: true,
+    },
+    {
+      href: "https://wp.computechsleb.com/privacy-policy-2/",
+      label: t("privacy"),
+      external: true,
+    },
+    {
+      href: "https://wp.computechsleb.com/terms-of-use/",
+      label: t("terms"),
+      external: true,
+    },
   ];
 
   const exploreLinks = [
@@ -37,6 +54,14 @@ export async function SiteFooter() {
           <p className="mt-4 max-w-sm text-sm leading-relaxed text-muted">
             {t("aboutText")}
           </p>
+          {telephone ? (
+            <a
+              href={`tel:${telephone}`}
+              className="mt-3 inline-block text-sm font-medium text-accent hover:underline"
+            >
+              {telephone}
+            </a>
+          ) : null}
         </div>
 
         <div className="lg:col-span-2">
@@ -64,12 +89,23 @@ export async function SiteFooter() {
           <ul className="mt-4 space-y-2.5">
             {serviceLinks.map((link) => (
               <li key={`${link.href}-${link.label}`}>
-                <Link
-                  href={link.href}
-                  className="text-sm text-muted transition-colors hover:text-accent"
-                >
-                  {link.label}
-                </Link>
+                {link.external ? (
+                  <a
+                    href={link.href}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-sm text-muted transition-colors hover:text-accent"
+                  >
+                    {link.label}
+                  </a>
+                ) : (
+                  <Link
+                    href="/contact"
+                    className="text-sm text-muted transition-colors hover:text-accent"
+                  >
+                    {link.label}
+                  </Link>
+                )}
               </li>
             ))}
           </ul>
