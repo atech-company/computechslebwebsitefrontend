@@ -245,14 +245,16 @@ async function postAddItem(
     variation?: Array<{ attribute: string; value: string }>;
   },
   mode: "json" | "query",
-  sendNonce: boolean,
 ) {
   const res = await storeFetch<StoreCart>({
     method: "POST",
     path: "/cart/add-item",
     cartToken: session.cartToken,
     nonce: session.nonce,
-    sendNonce,
+    // Cart-Token is sufficient for Store API cart requests. Do not send a
+    // persisted nonce with it: stale nonces are rejected even when the token
+    // identifies the cart. Fall back to nonce auth only if no token exists.
+    sendNonce: Boolean(session.nonce && !session.cartToken),
     query:
       mode === "query"
         ? { id: input.id, quantity: input.quantity }
@@ -291,10 +293,7 @@ export async function addCartItem(input: {
     let current = await ensureCartToken(session);
 
     try {
-      // Current WooCommerce Store API versions require Nonce on cart
-      // mutations. Use it immediately when available so a normal add is one
-      // upstream request instead of a guaranteed 401 + refresh + retry.
-      return await postAddItem(current, payload, "json", Boolean(current.nonce));
+      return await postAddItem(current, payload, "json");
     } catch (error) {
       if (!isStoreMutationBlocked(error)) throw error;
       // A rejected Cart-Token must be allowed to rotate here. fetchStoreCart
@@ -312,12 +311,12 @@ export async function addCartItem(input: {
         nonce: primed.nonce ?? current.nonce,
       };
       try {
-        return await postAddItem(current, payload, "json", true);
+        return await postAddItem(current, payload, "json");
       } catch (retryError) {
         if (!isStoreMutationBlocked(retryError) || payload.variation?.length) {
           throw retryError;
         }
-        return await postAddItem(current, payload, "query", true);
+        return await postAddItem(current, payload, "query");
       }
     }
   });
