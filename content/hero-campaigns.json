@@ -25,6 +25,8 @@
       "imageAlt": "MSI Katana 15 gaming laptop, open, on a dark studio background",
       "desktopPosition": "center",
       "mobilePosition": "center 42%"
+      ,"specs": ["Intel Core i7", "GeForce RTX 5050", "High-refresh display"]
+      ,"specsAr": ["معالج Intel Core i7", "بطاقة GeForce RTX 5050", "شاشة عالية التحديث"]
     },
     {
       "id": "mac-studio",
@@ -48,6 +50,8 @@
       "imageAlt": "Apple MacBook Pro 16-inch laptop",
       "desktopPosition": "center",
       "mobilePosition": "center 35%"
+      ,"specs": ["Apple M4 Pro", "16-inch display", "Editing and design"]
+      ,"specsAr": ["معالج Apple M4 Pro", "شاشة 16 إنش", "للمونتاج والتصميم"]
     },
     {
       "id": "business-folio",
@@ -71,6 +75,8 @@
       "imageAlt": "Dell Latitude 5440 business laptop",
       "desktopPosition": "center",
       "mobilePosition": "center"
+      ,"specs": ["Intel Core i5", "Business laptop", "Built for travel"]
+      ,"specsAr": ["معالج Intel Core i5", "حاسوب للأعمال", "مصمم للتنقل"]
     },
     {
       "id": "maker-plate",
@@ -117,6 +123,8 @@
       "imageAlt": "Used Lenovo ThinkPad L13 Yoga laptop",
       "desktopPosition": "center",
       "mobilePosition": "center 40%"
+      ,"specs": ["ThinkPad L13 Yoga", "Inspected condition", "Live stock status"]
+      ,"specsAr": ["ThinkPad L13 Yoga", "حالة مفحوصة", "مخزون مباشر"]
     }
   ]
 }

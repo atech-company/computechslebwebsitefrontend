@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getImageProps } from "next/image";
 import useEmblaCarousel from "embla-carousel-react";
-import { ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
+import { ChevronLeft, ChevronRight, MousePointer2, Pause, Play } from "lucide-react";
 import { useLocale } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { useMediaQuery } from "@/hooks/use-media-query";
@@ -173,6 +173,47 @@ function CampaignPhoto({
   );
 }
 
+function LaptopSpecConsole({
+  slide,
+  active,
+}: {
+  slide: HeroSlide;
+  active: boolean;
+}) {
+  if (!slide.specs.length) return null;
+
+  return (
+    <div
+      className={cn(
+        "hero-spec-console",
+        `hero-spec-console--${slide.layout}`,
+        active && "is-active",
+      )}
+      aria-label={`${slide.title} specifications`}
+    >
+      <div className="hero-spec-console__bar">
+        <span />
+        <span />
+        <span />
+        <strong>LIVE SPECS</strong>
+      </div>
+      <div className="hero-spec-console__body">
+        {slide.specs.map((spec, specIndex) => (
+          <div
+            key={spec}
+            className="hero-spec-console__row"
+            style={{ "--spec-index": specIndex } as React.CSSProperties}
+          >
+            <span>{String(specIndex + 1).padStart(2, "0")}</span>
+            <strong>{spec}</strong>
+          </div>
+        ))}
+      </div>
+      <MousePointer2 className="hero-spec-console__pointer" aria-hidden="true" />
+    </div>
+  );
+}
+
 export function HomeHero({
   slides,
   settings,
@@ -315,6 +356,7 @@ export function HomeHero({
                       active={active}
                       reduce={Boolean(reduce)}
                     />
+                    <LaptopSpecConsole slide={slide} active={active} />
                   </div>
 
                   <div

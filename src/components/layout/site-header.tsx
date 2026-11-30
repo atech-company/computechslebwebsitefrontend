@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import dynamic from "next/dynamic";
+import Image from "next/image";
 import {
   GitCompareArrows,
   Heart,
@@ -93,9 +94,17 @@ export function SiteHeader({
 
           <Link
             href="/"
-            className="shrink-0 text-sm font-bold tracking-[0.14em] text-foreground sm:text-lg sm:tracking-[0.22em]"
+            className="wp-brand-logo relative h-11 w-24 shrink-0 overflow-hidden bg-white sm:w-44"
+            aria-label="Computechs home"
           >
-            COMPUTECHS
+            <Image
+              src="https://wp.computechsleb.com/wp-content/uploads/2026/02/ChatGPT_Image_Dec_7__2025__12_24_50_AM-removebg-preview-removebg-preview.png"
+              alt="Computechs Technology"
+              width={270}
+              height={180}
+              priority
+              className="max-w-none"
+            />
           </Link>
 
           <nav className="hidden items-center gap-1 md:flex lg:hidden xl:flex">

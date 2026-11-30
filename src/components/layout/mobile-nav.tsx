@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { ChevronDown, GitCompareArrows, Heart, Smartphone, User } from "lucide-react";
+import { ChevronDown, GitCompareArrows, Heart, User } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import {
   Sheet,
@@ -25,7 +25,6 @@ interface MobileNavProps {
 
 export function MobileNav({ categories }: MobileNavProps) {
   const t = useTranslations("nav");
-  const account = useTranslations("account");
   const locale = useLocale();
   const open = useUiStore((s) => s.mobileNavOpen);
   const setOpen = useUiStore((s) => s.setMobileNavOpen);
@@ -72,7 +71,7 @@ export function MobileNav({ categories }: MobileNavProps) {
         if (!next) setExpanded(null);
       }}
     >
-      <SheetContent side="left" className="w-[min(100%,22rem)] gap-0 p-0">
+      <SheetContent side="left" className="depth-panel w-[min(100%,22rem)] gap-0 p-0">
         <SheetHeader className="border-b border-black/[0.08] px-5 py-4 text-left dark:border-white/10">
           <SheetTitle className="font-semibold tracking-[0.12em] text-[#1d1d1f] dark:text-[#f5f5f7]">
             COMPUTECHS
@@ -91,7 +90,7 @@ export function MobileNav({ categories }: MobileNavProps) {
                   <Link
                     href={item.href}
                     onClick={close}
-                    className="flex min-h-16 flex-col items-center justify-center gap-1 rounded-2xl border border-black/[0.08] bg-white px-1 text-center text-[11px] font-medium text-[#424245] hover:bg-[#f5f5f7] dark:border-white/10 dark:bg-[#2c2c2e] dark:text-[#f5f5f7] dark:hover:bg-[#3a3a3c]"
+                    className="depth-nav-item flex min-h-16 flex-col items-center justify-center gap-1 rounded-xl border border-border bg-card px-1 text-center text-[11px] font-medium text-foreground hover:border-accent hover:bg-surface-subtle"
                   >
                     <span className="relative">
                       <item.icon className="h-5 w-5" />

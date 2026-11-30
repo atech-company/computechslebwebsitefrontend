@@ -6,13 +6,13 @@ import { SectionHeading } from "@/components/homepage/section-heading";
 import { ProductGrid } from "@/components/products/product-grid";
 import { FadeIn } from "@/components/animations/fade-in";
 import { RecentlyViewedSection } from "@/components/homepage/recently-viewed";
+import { CategoryIconSlider } from "@/components/homepage/category-icon-slider";
 import {
   getBrands,
   getCategories,
   getProducts,
 } from "@/lib/woocommerce/products";
 import { resolveHeroSlides } from "@/lib/homepage/hero-slides";
-import { formatCategoryDisplayName } from "@/lib/utils";
 import homepage from "../../../content/homepage.json";
 
 type Props = { params: Promise<{ locale: string }> };
@@ -49,44 +49,7 @@ export default async function HomePage({ params }: Props) {
         browseLabel={t("explore")}
       />
 
-      <section className="site-container content-auto-section py-16 lg:py-20">
-        <FadeIn>
-          <SectionHeading
-            title={t("shopByCategory")}
-            href="/shop"
-            actionLabel={t("viewAll")}
-          />
-          <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
-            {topCategories.map((cat) => (
-              <Link
-                key={cat.id}
-                href={`/category/${cat.slug}`}
-                className="premium-surface premium-interactive group overflow-hidden"
-              >
-                <div className="relative aspect-[4/3] border-b border-border bg-photo-surface">
-                  {cat.image?.src ? (
-                    <Image
-                      src={cat.image.src}
-                      alt={cat.name}
-                      fill
-                      className="object-contain p-6 transition-transform duration-200 motion-reduce:transition-none md:group-hover:scale-[1.02]"
-                      sizes="(max-width: 767px) 50vw, 25vw"
-                    />
-                  ) : (
-                    <div className="flex h-full items-center justify-center text-sm text-muted">
-                      {formatCategoryDisplayName(cat, locale)}
-                    </div>
-                  )}
-                </div>
-                <div className="p-4">
-                  <p className="font-medium">{formatCategoryDisplayName(cat, locale)}</p>
-                  <p className="text-xs text-muted">{cat.count} products</p>
-                </div>
-              </Link>
-            ))}
-          </div>
-        </FadeIn>
-      </section>
+      <CategoryIconSlider categories={topCategories} locale={locale} />
 
       <section className="content-auto-section bg-surface-subtle py-16 lg:py-20">
         <div className="site-container">

@@ -18,6 +18,7 @@ export interface HeroSlide {
   imageAlt: string;
   desktopPosition: string;
   mobilePosition: string;
+  specs: string[];
 }
 
 export interface HeroCampaignSettings {
@@ -49,6 +50,8 @@ type RawSlide = {
   imageAlt?: string;
   desktopPosition?: string;
   mobilePosition?: string;
+  specs?: string[];
+  specsAr?: string[];
 };
 
 export type HeroCampaignFile = {
@@ -111,6 +114,10 @@ export function mapCampaignSlides(
         imageAlt: slide.imageAlt || slide.title || "Computechs campaign",
         desktopPosition: slide.desktopPosition || "center",
         mobilePosition: slide.mobilePosition || "center",
+        specs:
+          (isArabic ? slide.specsAr : slide.specs)?.filter(Boolean).slice(0, 4) ||
+          slide.specs?.filter(Boolean).slice(0, 4) ||
+          [],
       };
     });
 
@@ -162,6 +169,10 @@ export function resolveHeroSlides(options: {
       imageAlt: product.image?.alt || product.name,
       desktopPosition: "center",
       mobilePosition: "center",
+      specs: product.attributes
+        .flatMap((attribute) => attribute.terms.map((term) => term.name))
+        .filter(Boolean)
+        .slice(0, 4),
     })),
   };
 }

@@ -171,7 +171,7 @@ export function CatalogFilters({
   };
 
   const filterPanel = (idPrefix: string, closeMobile = false) => (
-    <div className="premium-surface overflow-hidden">
+    <div className="depth-panel premium-surface overflow-hidden">
       <div className="border-b border-border bg-surface-subtle px-5 py-5">
         <div className="relative flex items-start gap-3">
           <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-border bg-card">

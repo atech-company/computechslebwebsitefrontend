@@ -205,17 +205,18 @@ export function ProductCard({
         </p>
         <ProductPrice product={product} className="mt-auto pt-1" />
 
-        <div className="mt-2 grid min-w-0 grid-cols-[auto_1fr] gap-2 border-t border-border pt-3">
+        <div className="product-card-actions mt-2 grid min-w-0 grid-cols-[auto_1fr] gap-2 border-t border-border pt-3">
           <Button
             type="button"
             size="sm"
             variant="outline"
-            className="w-10 min-w-0 px-0 text-muted hover:text-accent sm:w-auto sm:px-3 [&_span]:max-sm:sr-only"
+            className="product-card-quick w-10 min-w-0 px-0 text-muted hover:text-accent sm:w-auto sm:px-3 [&_span]:max-sm:sr-only"
             aria-label={`${t("quickView")}: ${displayName}`}
+            title={t("quickView")}
             onClick={() => setQuickViewOpen(true)}
           >
             <Eye className="h-4 w-4" />
-            <span>{t("quickView")}</span>
+            <span className="product-card-quick-label">{t("quickView")}</span>
           </Button>
           {product.hasOptions ? (
             <Button asChild size="sm" className="w-full min-w-0 px-2 sm:px-3">
@@ -230,7 +231,7 @@ export function ProductCard({
               size="sm"
               onClick={handleAddToCart}
               disabled={!product.isPurchasable || !product.isInStock || addToCart.isPending}
-              className="w-full min-w-0 bg-accent px-2 text-white hover:bg-accent-hover sm:px-3 disabled:border-border disabled:bg-surface-subtle disabled:text-muted disabled:opacity-100"
+              className="product-card-primary w-full min-w-0 overflow-hidden bg-accent px-2 text-white hover:bg-accent-hover sm:px-3 disabled:border-border disabled:bg-surface-subtle disabled:text-muted disabled:opacity-100"
               aria-label={`${t("addToCart")}: ${displayName}`}
             >
               {addToCart.isPending ? (
@@ -240,7 +241,7 @@ export function ProductCard({
               ) : (
                 <ShoppingCart className="h-4 w-4" />
               )}
-              <span className="hidden sm:inline">
+              <span className="product-card-primary-label hidden min-w-0 truncate sm:inline">
                 {added ? t("added") : !product.isInStock ? t("outOfStock") : t("addToCart")}
               </span>
             </Button>

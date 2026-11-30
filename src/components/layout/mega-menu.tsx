@@ -89,7 +89,7 @@ export function MegaMenu({ categories, className }: MegaMenuProps) {
 
       {activeParentId != null && activeChildren.length > 0 ? (
         <div className="absolute left-0 top-full z-40 w-[min(100vw-2rem,36rem)] pt-2">
-          <div className="overflow-hidden rounded-xl border border-border bg-card shadow-lg">
+          <div className="depth-panel overflow-hidden rounded-xl border border-border bg-card">
             <div className="grid gap-1 p-3 sm:grid-cols-2">
               {activeChildren.map((child) => (
                 <Link
