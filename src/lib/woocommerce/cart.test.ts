@@ -94,6 +94,50 @@ describe("getCheckout", () => {
 });
 
 describe("addCartItem", () => {
+  it("refreshes a legacy token-only session before adding an item", async () => {
+    vi.mocked(cookies).mockResolvedValue({
+      get: vi.fn((name: string) =>
+        name === "computechs_cart_token" ? { value: "legacy-cart-token" } : undefined,
+      ),
+      set: vi.fn(),
+    } as never);
+    const primed = emptyStoreCart();
+    const added = { ...emptyStoreCart(), items_count: 1 };
+    vi.mocked(storeFetch)
+      .mockReset()
+      .mockResolvedValueOnce({
+        data: primed,
+        headers: new Headers(),
+        cartToken: "fresh-cart-token",
+        nonce: "fresh-cart-nonce",
+        total: null,
+        totalPages: null,
+      })
+      .mockResolvedValueOnce({
+        data: added,
+        headers: new Headers(),
+        cartToken: "fresh-cart-token",
+        nonce: "next-cart-nonce",
+        total: null,
+        totalPages: null,
+      });
+
+    await expect(addCartItem({ id: 42 })).resolves.toEqual(added);
+    expect(storeFetch).toHaveBeenNthCalledWith(
+      1,
+      expect.objectContaining({ path: "/cart", cartToken: "legacy-cart-token" }),
+    );
+    expect(storeFetch).toHaveBeenNthCalledWith(
+      2,
+      expect.objectContaining({
+        path: "/cart/add-item",
+        cartToken: "fresh-cart-token",
+        nonce: "fresh-cart-nonce",
+        sendNonce: true,
+      }),
+    );
+  });
+
   it("refreshes rejected cart auth and retries with the returned nonce", async () => {
     const refreshedCart = emptyStoreCart();
     const addedCart = { ...emptyStoreCart(), items_count: 1 };

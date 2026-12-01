@@ -229,8 +229,16 @@ async function ensureCartToken(session: {
   cartToken: string | null;
   nonce: string | null;
 }) {
-  if (session.cartToken) return session;
-  const primed = await fetchStoreCart({ cartToken: null, nonce: null });
+  // WooCommerce mutations on this store require the Store API nonce even
+  // when a Cart-Token exists. Refresh old token-only sessions before a write.
+  if (session.cartToken && session.nonce) return session;
+  const primed = await storeFetch<StoreCart>({
+    path: "/cart",
+    cartToken: session.cartToken,
+    cache: "no-store",
+    timeoutMs: CART_READ_TIMEOUT_MS,
+    retries: 1,
+  });
   return {
     cartToken: primed.cartToken ?? session.cartToken,
     nonce: primed.nonce ?? session.nonce,
@@ -245,16 +253,15 @@ async function postAddItem(
     variation?: Array<{ attribute: string; value: string }>;
   },
   mode: "json" | "query",
+  sendNonce: boolean,
 ) {
   const res = await storeFetch<StoreCart>({
     method: "POST",
     path: "/cart/add-item",
     cartToken: session.cartToken,
     nonce: session.nonce,
-    // Cart-Token is sufficient for Store API cart requests. Do not send a
-    // persisted nonce with it: stale nonces are rejected even when the token
-    // identifies the cart. Fall back to nonce auth only if no token exists.
-    sendNonce: Boolean(session.nonce && !session.cartToken),
+    // This WooCommerce host requires a valid nonce alongside Cart-Token.
+    sendNonce,
     query:
       mode === "query"
         ? { id: input.id, quantity: input.quantity }
@@ -293,7 +300,7 @@ export async function addCartItem(input: {
     let current = await ensureCartToken(session);
 
     try {
-      return await postAddItem(current, payload, "json");
+      return await postAddItem(current, payload, "json", Boolean(current.nonce));
     } catch (error) {
       if (!isStoreMutationBlocked(error)) throw error;
       // A rejected Cart-Token must be allowed to rotate here. fetchStoreCart
@@ -311,12 +318,12 @@ export async function addCartItem(input: {
         nonce: primed.nonce ?? current.nonce,
       };
       try {
-        return await postAddItem(current, payload, "json");
+        return await postAddItem(current, payload, "json", true);
       } catch (retryError) {
         if (!isStoreMutationBlocked(retryError) || payload.variation?.length) {
           throw retryError;
         }
-        return await postAddItem(current, payload, "query");
+        return await postAddItem(current, payload, "query", true);
       }
     }
   });
