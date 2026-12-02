@@ -51,6 +51,10 @@
     "prettier": "^3.10.1",
     "tailwindcss": "4.3.3",
     "typescript": "^5",
-    "vitest": "^3.2.7"
+    "vitest": "^4.1.12"
+  },
+  "overrides": {
+    "cross-spawn": "^7.1.0",
+    "flatted": "^3.5.0"
   }
 }
