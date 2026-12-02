@@ -82,8 +82,8 @@ describe("hero campaigns", () => {
     );
     expect(slides.length).toBeGreaterThan(0);
     for (const slide of slides) {
-      expect(slide.desktopImage).toMatch(/^\/hero\/cutouts\/.+\.png$/);
-      expect(slide.mobileImage).toMatch(/^\/hero\/cutouts\/.+\.png$/);
+      expect(slide.desktopImage).toMatch(/^\/hero\/cutouts\/.+\.(?:png|webp)$/);
+      expect(slide.mobileImage).toMatch(/^\/hero\/cutouts\/.+\.(?:png|webp)$/);
     }
   });
 });

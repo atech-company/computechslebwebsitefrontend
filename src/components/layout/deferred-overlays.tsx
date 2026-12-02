@@ -21,15 +21,10 @@ const DrivoPopup = dynamic(
 
 export function DeferredCartDrawer() {
   const open = useUiStore((state) => state.cartDrawerOpen);
-  const [primed, setPrimed] = useState(false);
   const queryClient = useQueryClient();
 
   useEffect(() => {
-    let active = true;
     const warm = () => {
-      void loadCartDrawer().then(() => {
-        if (active) setPrimed(true);
-      });
       void queryClient.prefetchQuery({
         queryKey: ["cart"],
         queryFn: fetchCartFromApi,
@@ -39,18 +34,16 @@ export function DeferredCartDrawer() {
     if ("requestIdleCallback" in globalThis) {
       const id = globalThis.requestIdleCallback(warm, { timeout: 1_000 });
       return () => {
-        active = false;
         globalThis.cancelIdleCallback(id);
       };
     }
     const id = globalThis.setTimeout(warm, 400);
     return () => {
-      active = false;
       globalThis.clearTimeout(id);
     };
   }, [queryClient]);
 
-  return open || primed ? <CartDrawer /> : null;
+  return open ? <CartDrawer /> : null;
 }
 
 export function DeferredSponsorPopup({
