@@ -24,15 +24,23 @@ type Props = {
 };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { slug } = await params;
+  const { locale, slug } = await params;
   const product = await getProductBySlug(slug).catch(() => null);
   if (!product) return { title: "Product" };
+  const title = formatProductDisplayName(product.name);
+  const description = product.shortDescription.slice(0, 160);
+  const url = `/${locale}/product/${slug}`;
+
   return {
-    title: formatProductDisplayName(product.name),
-    description: product.shortDescription.slice(0, 160),
+    title,
+    description,
+    alternates: { canonical: url },
     openGraph: {
-      title: formatProductDisplayName(product.name),
-      images: product.image ? [product.image.src] : [],
+      title,
+      description,
+      url,
+      siteName: "Computechs",
+      type: "website",
     },
   };
 }
