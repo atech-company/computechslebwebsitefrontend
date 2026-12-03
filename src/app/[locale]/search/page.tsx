@@ -20,6 +20,7 @@ export async function generateMetadata({ params, searchParams }: Props) {
   const q = sp.q?.trim();
   return {
     title: q ? `${t("search")}: ${q}` : t("search"),
+    robots: { index: false, follow: true },
   };
 }
 

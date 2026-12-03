@@ -8,6 +8,7 @@ import { ProductGallery } from "@/components/products/product-gallery";
 import { ProductSpecificationIcon } from "@/components/products/product-specification-icon";
 import { ProductSpecifications } from "@/components/products/product-specifications";
 import { ProductPurchasePanel } from "@/components/products/product-purchase-panel";
+import { ProductPageScrollReset } from "@/components/products/product-page-scroll-reset";
 import { RecordRecentlyViewed } from "@/components/products/record-recently-viewed";
 import { ProductGrid } from "@/components/products/product-grid";
 import { Badge } from "@/components/ui/badge";
@@ -17,7 +18,12 @@ import {
   getSpecificationPresentation,
 } from "@/lib/product-specs";
 import { getProductBySlug, getRelatedProducts } from "@/lib/woocommerce/products";
-import { formatProductDisplayName, getProductHeadline } from "@/lib/utils";
+import { getServerEnv } from "@/lib/env";
+import {
+  formatProductDisplayName,
+  getProductHeadline,
+  stripHtml,
+} from "@/lib/utils";
 
 type Props = {
   params: Promise<{ locale: string; slug: string }>;
@@ -28,19 +34,45 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const product = await getProductBySlug(slug).catch(() => null);
   if (!product) return { title: "Product" };
   const title = formatProductDisplayName(product.name);
-  const description = product.shortDescription.slice(0, 160);
+  const description =
+    product.shortDescription.slice(0, 160) ||
+    (locale === "ar"
+      ? `تسوق ${title} من كمبيوتركس لبنان.`
+      : `Shop ${title} from Computechs Lebanon.`);
   const url = `/${locale}/product/${slug}`;
+  const alternateProductUrl = (language: string) =>
+    `/${language}/product/${slug}`;
 
   return {
     title,
     description,
-    alternates: { canonical: url },
+    alternates: {
+      canonical: url,
+      languages: {
+        en: alternateProductUrl("en"),
+        ar: alternateProductUrl("ar"),
+        "x-default": alternateProductUrl("en"),
+      },
+    },
+    robots: {
+      index: true,
+      follow: true,
+      googleBot: {
+        index: true,
+        follow: true,
+        "max-image-preview": "large",
+        "max-snippet": -1,
+        "max-video-preview": -1,
+      },
+    },
     openGraph: {
       title,
       description,
       url,
       siteName: "Computechs",
       type: "website",
+      locale: locale === "ar" ? "ar_LB" : "en_LB",
+      alternateLocale: locale === "ar" ? "en_LB" : "ar_LB",
     },
   };
 }
@@ -57,6 +89,118 @@ export default async function ProductPage({ params }: Props) {
   const related = await getRelatedProducts(product.id, 8).catch(() => []);
   const specifications = extractProductSpecifications(product);
   const highlights = specifications.slice(0, 4);
+  const site = getServerEnv().NEXT_PUBLIC_SITE_URL.replace(/\/$/, "");
+  const productUrl = `${site}/${locale}/product/${slug}`;
+  const description =
+    product.shortDescription || stripHtml(product.description).slice(0, 5000);
+  const conditionText = [
+    product.name,
+    ...product.categories.map((category) => category.name),
+    ...product.attributes
+      .filter((attribute) => /condition/i.test(attribute.name))
+      .flatMap((attribute) => attribute.terms.map((term) => term.name)),
+  ]
+    .join(" ")
+    .toLowerCase();
+  const itemCondition = conditionText.includes("refurbished")
+    ? "https://schema.org/RefurbishedCondition"
+    : conditionText.includes("used")
+      ? "https://schema.org/UsedCondition"
+      : conditionText.includes("new")
+        ? "https://schema.org/NewCondition"
+        : undefined;
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebPage",
+        "@id": `${productUrl}#webpage`,
+        url: productUrl,
+        name: displayName,
+        description,
+        inLanguage: locale,
+        isPartOf: { "@id": `${site}/#website` },
+        breadcrumb: { "@id": `${productUrl}#breadcrumb` },
+        mainEntity: { "@id": `${productUrl}#product` },
+      },
+      {
+        "@type": "BreadcrumbList",
+        "@id": `${productUrl}#breadcrumb`,
+        itemListElement: [
+          {
+            "@type": "ListItem",
+            position: 1,
+            name: t("home"),
+            item: `${site}/${locale}`,
+          },
+          {
+            "@type": "ListItem",
+            position: 2,
+            name: t("shop"),
+            item: `${site}/${locale}/shop`,
+          },
+          {
+            "@type": "ListItem",
+            position: 3,
+            name: displayName,
+            item: productUrl,
+          },
+        ],
+      },
+      {
+        "@type": "Product",
+        "@id": `${productUrl}#product`,
+        name: displayName,
+        description,
+        url: productUrl,
+        image: product.images.map((image) => image.src),
+        ...(product.sku ? { sku: product.sku } : {}),
+        ...(product.brands[0]
+          ? {
+              brand: {
+                "@type": "Brand",
+                name: product.brands[0].name,
+              },
+            }
+          : {}),
+        ...(product.categories.length
+          ? { category: product.categories.map((category) => category.name).join(" > ") }
+          : {}),
+        additionalProperty: specifications.map((attribute) => ({
+          "@type": "PropertyValue",
+          name: attribute.name,
+          value: attribute.terms.map((term) => term.name).join(", "),
+        })),
+        offers: {
+          "@type": "Offer",
+          url: productUrl,
+          price: product.price.toFixed(product.currencyMinorUnit),
+          priceCurrency: product.currencyCode,
+          availability: product.isInStock
+            ? "https://schema.org/InStock"
+            : "https://schema.org/OutOfStock",
+          ...(itemCondition ? { itemCondition } : {}),
+          seller: {
+            "@type": "Organization",
+            "@id": `${site}/#organization`,
+            name: "Computechs Technology",
+            url: site,
+          },
+        },
+        ...(product.reviewCount > 0 && product.averageRating > 0
+          ? {
+              aggregateRating: {
+                "@type": "AggregateRating",
+                ratingValue: product.averageRating,
+                reviewCount: product.reviewCount,
+                bestRating: 5,
+                worstRating: 1,
+              },
+            }
+          : {}),
+      },
+    ],
+  };
   const wa = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER;
   const waUrl = wa
     ? `https://wa.me/${wa}?text=${encodeURIComponent(`Hi Computechs, I'm interested in: ${product.name}`)}`
@@ -64,6 +208,13 @@ export default async function ProductPage({ params }: Props) {
 
   return (
     <main className="min-w-0">
+      <ProductPageScrollReset productSlug={slug} />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{
+          __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
+        }}
+      />
       <div className="site-container py-5 sm:py-8">
         <RecordRecentlyViewed productId={product.id} />
 

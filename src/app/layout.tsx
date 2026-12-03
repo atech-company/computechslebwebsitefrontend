@@ -19,6 +19,21 @@ export const metadata: Metadata = {
   },
   description:
     "Shop laptops, PC components, monitors, and creative tech from Computechs Lebanon.",
+  applicationName: "Computechs",
+  creator: "Computechs Technology",
+  publisher: "Computechs Technology",
+  category: "electronics",
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
+  },
 };
 
 export default function RootLayout({

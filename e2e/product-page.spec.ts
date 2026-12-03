@@ -118,4 +118,39 @@ test.describe("product details layout", () => {
     );
     expect(overflow).toBeLessThanOrEqual(1);
   });
+
+  test("product navigation resets scroll and exposes product structured data", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 720 });
+    await page.goto("/en/shop", { waitUntil: "domcontentloaded" });
+    await dismissSponsor(page);
+
+    const productLink = page.locator('article a[href*="/en/product/"]').first();
+    await page.evaluate(() => window.scrollTo(0, 800));
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+    await productLink.evaluate((link) => (link as HTMLAnchorElement).click());
+    await page.getByTestId("product-gallery-stage").waitFor({
+      state: "visible",
+      timeout: 30_000,
+    });
+
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeLessThanOrEqual(1);
+
+    const productSchema = await page
+      .locator('script[type="application/ld+json"]')
+      .evaluateAll((scripts) =>
+        scripts
+          .map((script) => JSON.parse(script.textContent || "{}"))
+          .find((value) =>
+            value?.["@graph"]?.some(
+              (item: { "@type"?: string }) => item["@type"] === "Product",
+            ),
+          ),
+      );
+    const product = productSchema["@graph"].find(
+      (item: { "@type"?: string }) => item["@type"] === "Product",
+    );
+    expect(product.name).toBeTruthy();
+    expect(product.offers.priceCurrency).toBe("USD");
+    expect(product.offers.availability).toMatch(/schema\.org\/(InStock|OutOfStock)$/);
+  });
 });
