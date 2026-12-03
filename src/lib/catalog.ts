@@ -1,6 +1,7 @@
 import type { ProductListParams } from "@/lib/woocommerce/products";
 
 export type CatalogSearchParams = {
+  [key: string]: string | undefined;
   page?: string;
   orderby?: string;
   order?: string;
@@ -14,6 +15,17 @@ export type CatalogSearchParams = {
   per_page?: string;
   view?: string;
 };
+
+export type AttributeSelection = { taxonomy: string; slugs: string[] };
+export function attributeSelections(sp: CatalogSearchParams): AttributeSelection[] {
+  return Object.entries(sp).flatMap(([key, value]) => {
+    if (!key.startsWith("filter_") || !value) return [];
+    const taxonomy = key.slice("filter_".length);
+    if (!/^pa_[a-z0-9_-]+$/i.test(taxonomy)) return [];
+    const slugs = value.split(",").map((item) => item.trim()).filter((item) => /^[a-z0-9_-]+$/i.test(item));
+    return slugs.length ? [{ taxonomy, slugs }] : [];
+  });
+}
 
 export const PER_PAGE_OPTIONS = [12, 24, 36, 48] as const;
 export const GRID_VIEW_OPTIONS = [2, 3, 4, 5] as const;
@@ -102,6 +114,7 @@ export function parseCatalogSearchParams(
     minPrice: dollarsToMinorUnits(sp.min_price) || defaults.minPrice,
     maxPrice: dollarsToMinorUnits(sp.max_price) || defaults.maxPrice,
     stockStatus,
+    attributes: attributeSelections(sp),
   };
 }
 
@@ -125,6 +138,10 @@ export function buildCatalogQuery(
     page: sp.page,
     ...overrides,
   };
+
+  for (const [key, value] of Object.entries(sp)) {
+    if (key.startsWith("filter_") && value) merged[key] = value;
+  }
 
   for (const [key, value] of Object.entries(merged)) {
     if (value !== undefined && value !== "") params.set(key, value);

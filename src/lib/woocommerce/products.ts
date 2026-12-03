@@ -26,6 +26,7 @@ export interface ProductListParams {
   minPrice?: string;
   maxPrice?: string;
   stockStatus?: "instock" | "outofstock" | "onbackorder";
+  attributes?: Array<{ taxonomy: string; slugs: string[] }>;
   attribute?: string;
   attributeTerm?: string;
   slug?: string;
@@ -55,12 +56,17 @@ export async function getProducts(params: ProductListParams = {}): Promise<{
     min_price: params.minPrice,
     max_price: params.maxPrice,
     stock_status: params.stockStatus,
-    attribute: params.attribute,
-    attribute_term: params.attributeTerm,
     slug: params.slug,
     type: params.type,
     featured: params.featured,
   };
+
+  for (const [index, filter] of (params.attributes || []).entries()) {
+    query[`attributes[${index}][attribute]`] = filter.taxonomy;
+    query[`attributes[${index}][slug]`] = filter.slugs.join(",");
+    query[`attributes[${index}][operator]`] = "in";
+  }
+  if ((params.attributes?.length || 0) > 1) query.attribute_relation = "and";
 
   if (params.include?.length) {
     query.include = params.include.join(",");
@@ -224,6 +230,19 @@ export async function getProductAttributes() {
     next: { revalidate: 600, tags: ["attributes"] },
   });
   return result.data || [];
+}
+
+export type CatalogFacet = { key: string; label: string; options: Array<{ value: string; label: string; count: number }> };
+export async function getCatalogFacets(): Promise<CatalogFacet[]> {
+  const [brands, attributes] = await Promise.all([getBrands(), getProductAttributes()]);
+  const groups: CatalogFacet[] = [];
+  if (brands.length) groups.push({ key: "brand", label: "Brand", options: brands.map((brand) => ({ value: brand.slug, label: brand.name, count: brand.count })) });
+  const terms = await Promise.all(attributes.filter((attribute) => attribute.count > 0).map(async (attribute) => {
+    const result = await storeFetch<Array<{ id: number; name: string; slug: string; count?: number }>>({ path: `/products/attributes/${attribute.id}/terms`, cache: "force-cache", next: { revalidate: 300, tags: ["attributes"] } });
+    const options = (result.data || []).filter((term) => (term.count ?? 1) > 0).map((term) => ({ value: term.slug, label: term.name, count: term.count ?? 0 }));
+    return options.length ? { key: `filter_${attribute.taxonomy}`, label: attribute.name.replace(/[-_]/g, " "), options } : null;
+  }));
+  return [...groups, ...terms.filter((group): group is CatalogFacet => Boolean(group))];
 }
 
 export async function getCollectionData(params: {

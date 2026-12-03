@@ -8,6 +8,7 @@ import { ProductGrid } from "@/components/products/product-grid";
 import { FadeIn } from "@/components/animations/fade-in";
 import { RecentlyViewedSection } from "@/components/homepage/recently-viewed";
 import { CategoryIconSlider } from "@/components/homepage/category-icon-slider";
+import { PublishedBlocks } from "@/components/homepage/published-blocks";
 import {
   getBrands,
   getCategories,
@@ -82,6 +83,7 @@ export default async function HomePage({ params }: Props) {
     logo: `${site}/computechs-logo.png`,
     description:
       "Lebanon electronics retailer for laptops, PC components, monitors, 3D printers, and accessories.",
+    email: env.NEXT_PUBLIC_CONTACT_EMAIL,
     areaServed: { "@type": "Country", name: "Lebanon" },
     sameAs: SOCIAL_PROFILES,
     ...(telephone
@@ -94,7 +96,15 @@ export default async function HomePage({ params }: Props) {
             availableLanguage: ["English", "Arabic"],
           },
         }
-      : {}),
+      : {
+          contactPoint: {
+            "@type": "ContactPoint",
+            email: env.NEXT_PUBLIC_CONTACT_EMAIL,
+            contactType: "customer service",
+            areaServed: "LB",
+            availableLanguage: ["English", "Arabic"],
+          },
+        }),
   };
   const jsonLd = {
     "@context": "https://schema.org",
@@ -150,6 +160,8 @@ export default async function HomePage({ params }: Props) {
       />
 
       <CategoryIconSlider categories={topCategories} locale={locale} />
+
+      <PublishedBlocks locale={locale as "en" | "ar"} />
 
       <section className="content-auto-section bg-surface-subtle py-16 lg:py-20">
         <div className="site-container">

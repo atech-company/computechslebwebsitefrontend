@@ -6,7 +6,7 @@ import { CatalogPagination } from "@/components/products/catalog-pagination";
 import { ProductGrid } from "@/components/products/product-grid";
 import { type CatalogSearchParams, parseGridView } from "@/lib/catalog";
 import { resolveCatalogListParams } from "@/lib/catalog-server";
-import { getCategories, getProducts } from "@/lib/woocommerce/products";
+import { getCategories, getCatalogFacets, getProducts } from "@/lib/woocommerce/products";
 
 type Props = {
   params: Promise<{ locale: string }>;
@@ -33,9 +33,10 @@ export default async function ShopPage({ params, searchParams }: Props) {
     order: "desc",
   });
 
-  const [result, categories] = await Promise.all([
+  const [result, categories, facets] = await Promise.all([
     getProducts(listParams),
     getCategories({ hideEmpty: true }),
+    getCatalogFacets(),
   ]);
 
   return (
@@ -61,6 +62,7 @@ export default async function ShopPage({ params, searchParams }: Props) {
           values={sp}
           categories={categories}
           resultCount={result.total}
+          facets={facets}
         >
           {result.products.length ? (
             <ProductGrid

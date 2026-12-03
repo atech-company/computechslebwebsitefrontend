@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import {
   BadgeDollarSign,
   Boxes,
+  ChevronDown,
   LayoutGrid,
   PackageCheck,
   RotateCcw,
@@ -36,6 +37,7 @@ import {
   type CatalogSearchParams,
 } from "@/lib/catalog";
 import type { StoreCategory } from "@/types/woocommerce";
+import type { CatalogFacet } from "@/lib/woocommerce/products";
 
 interface CatalogFiltersProps {
   values: CatalogSearchParams;
@@ -45,6 +47,7 @@ interface CatalogFiltersProps {
   showCategory?: boolean;
   hiddenFields?: Record<string, string>;
   resultCount?: number;
+  facets?: CatalogFacet[];
   children: ReactNode;
 }
 
@@ -59,6 +62,7 @@ export function CatalogFilters({
   showCategory = true,
   hiddenFields,
   resultCount,
+  facets = [],
   children,
 }: CatalogFiltersProps) {
   const t = useTranslations("catalog");
@@ -147,6 +151,13 @@ export function CatalogFilters({
       label: category?.name || t("category"),
       clear: { category: undefined },
     });
+  }
+  for (const facet of facets) {
+    const selected = (values[facet.key] || "").split(",").filter(Boolean);
+    for (const value of selected) {
+      const option = facet.options.find((item) => item.value === value);
+      if (option) activeChips.push({ key: `${facet.key}-${value}`, label: option.label, clear: { [facet.key]: selected.filter((item) => item !== value).join(",") || undefined } });
+    }
   }
 
   const handleFilterSubmit = (
@@ -240,6 +251,25 @@ export function CatalogFilters({
             </select>
           </div>
         ) : null}
+
+        {facets.map((facet) => {
+          const selected = (values[facet.key] || "").split(",").filter(Boolean);
+          const visible = facet.options.slice(0, 7);
+          return <details key={facet.key} className="group rounded-xl border border-border bg-card/50" open>
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-3.5 py-3 text-sm font-semibold capitalize marker:content-none">
+              {facet.label}<ChevronDown className="h-4 w-4 text-muted transition-transform duration-200 group-open:rotate-180" />
+            </summary>
+            <div className="space-y-1 border-t border-border px-3.5 pb-3 pt-2">
+              {visible.map((option) => {
+                const checked = selected.includes(option.value);
+                return <label key={option.value} className="flex cursor-pointer items-center justify-between gap-3 rounded-lg px-1 py-1.5 text-sm hover:bg-surface-subtle">
+                  <span className="flex min-w-0 items-center gap-2"><input type="checkbox" checked={checked} onChange={() => { const next = checked ? selected.filter((item) => item !== option.value) : [...selected, option.value]; pushFilters({ [facet.key]: next.join(",") || undefined }); }} className="h-4 w-4 rounded border-border accent-accent" /><span className="truncate">{option.label}</span></span><span className="text-xs tabular-nums text-muted">{option.count}</span>
+                </label>;
+              })}
+              {facet.options.length > visible.length ? <p className="px-1 pt-1 text-xs text-muted">{facet.options.length - visible.length} more values available</p> : null}
+            </div>
+          </details>;
+        })}
 
         <div>
           <p className="mb-2 flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-slate-500">

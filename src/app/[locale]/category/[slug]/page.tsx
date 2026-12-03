@@ -13,6 +13,7 @@ import { isWooCommerceError } from "@/lib/woocommerce/errors";
 import {
   getCategoryBySlug,
   getCategoryFilterIds,
+  getCatalogFacets,
   getProducts,
 } from "@/lib/woocommerce/products";
 import type { StoreCategory } from "@/types/woocommerce";
@@ -73,7 +74,7 @@ export default async function CategoryPage({ params, searchParams }: Props) {
       order: "desc",
     });
     page = listParams.page ?? 1;
-    result = await getProducts(listParams);
+    [result] = await Promise.all([getProducts(listParams)]);
   } catch {
     return (
       <CatalogUnavailable

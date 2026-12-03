@@ -1,5 +1,5 @@
 import createMiddleware from "next-intl/middleware";
-import type { NextRequest } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 import { routing } from "@/i18n/routing";
 
 const intlMiddleware = createMiddleware(routing);
@@ -40,6 +40,17 @@ Prices and availability come from the live WooCommerce catalog and should be ver
 }
 
 export default function proxy(request: NextRequest) {
+  const host = request.headers.get("host")?.toLowerCase() || "";
+  if (host.startsWith("admin.")) {
+    const target = request.nextUrl.clone();
+    if (!target.pathname.startsWith("/admin")) {
+      target.pathname = target.pathname === "/" ? "/admin" : `/admin${target.pathname}`;
+      return NextResponse.rewrite(target);
+    }
+  }
+  if (request.nextUrl.pathname === "/admin" || request.nextUrl.pathname.startsWith("/admin/")) {
+    return NextResponse.next();
+  }
   const accept = request.headers.get("accept") || "";
   const match = request.nextUrl.pathname.match(/^\/(en|ar)\/?$/);
   const isRoot = request.nextUrl.pathname === "/";

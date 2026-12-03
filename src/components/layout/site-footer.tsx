@@ -12,6 +12,7 @@ export async function SiteFooter() {
     "",
   );
   const telephone = whatsappNumber ? `+${whatsappNumber}` : null;
+  const email = process.env.NEXT_PUBLIC_CONTACT_EMAIL || "computechs@computechs.shop";
 
   const serviceLinks = [
     { href: "/contact", label: t("shipping"), external: false },
@@ -62,6 +63,12 @@ export async function SiteFooter() {
               {telephone}
             </a>
           ) : null}
+          <a
+            href={`mailto:${email}`}
+            className="mt-2 block text-sm font-medium text-accent hover:underline"
+          >
+            {email}
+          </a>
         </div>
 
         <div className="lg:col-span-2">

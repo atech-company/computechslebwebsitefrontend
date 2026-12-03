@@ -10,6 +10,10 @@ const serverSchema = z.object({
   WC_WEBHOOK_SECRET: z.string().optional().default(""),
   NEXT_PUBLIC_SITE_URL: z.string().url().default("http://localhost:3000"),
   NEXT_PUBLIC_WHATSAPP_NUMBER: z.string().optional().default(""),
+  NEXT_PUBLIC_CONTACT_EMAIL: z
+    .string()
+    .email()
+    .default("computechs@computechs.shop"),
   AUTH_SECRET: z.string().optional().default(""),
   AUTH_GOOGLE_CLIENT_ID: z.string().optional().default(""),
   AUTH_GOOGLE_CLIENT_SECRET: z.string().optional().default(""),
@@ -18,6 +22,16 @@ const serverSchema = z.object({
   AUTH_TWILIO_FROM: z.string().optional().default(""),
   SPONSOR_POPUP_ENABLED: z.string().optional().default(""),
   ADMIN_CAMPAIGN_TOKEN: z.string().optional().default(""),
+  ADMIN_DATABASE_URL: z.string().optional().default(""),
+  ADMIN_SESSION_SECRET: z.string().optional().default(""),
+  ADMIN_OWNER_EMAIL: z.string().optional().default(""),
+  ADMIN_OWNER_PASSWORD: z.string().optional().default(""),
+  ADMIN_MEDIA_ENDPOINT: z.string().optional().default(""),
+  ADMIN_MEDIA_REGION: z.string().optional().default("auto"),
+  ADMIN_MEDIA_BUCKET: z.string().optional().default(""),
+  ADMIN_MEDIA_ACCESS_KEY_ID: z.string().optional().default(""),
+  ADMIN_MEDIA_SECRET_ACCESS_KEY: z.string().optional().default(""),
+  ADMIN_MEDIA_PUBLIC_URL: z.string().optional().default(""),
 });
 
 export type ServerEnv = z.infer<typeof serverSchema>;
@@ -33,6 +47,7 @@ export function getServerEnv(): ServerEnv {
     WC_WEBHOOK_SECRET: process.env.WC_WEBHOOK_SECRET,
     NEXT_PUBLIC_SITE_URL: process.env.NEXT_PUBLIC_SITE_URL,
     NEXT_PUBLIC_WHATSAPP_NUMBER: process.env.NEXT_PUBLIC_WHATSAPP_NUMBER,
+    NEXT_PUBLIC_CONTACT_EMAIL: process.env.NEXT_PUBLIC_CONTACT_EMAIL,
     AUTH_SECRET: process.env.AUTH_SECRET,
     AUTH_GOOGLE_CLIENT_ID: process.env.AUTH_GOOGLE_CLIENT_ID,
     AUTH_GOOGLE_CLIENT_SECRET: process.env.AUTH_GOOGLE_CLIENT_SECRET,
@@ -41,6 +56,16 @@ export function getServerEnv(): ServerEnv {
     AUTH_TWILIO_FROM: process.env.AUTH_TWILIO_FROM,
     SPONSOR_POPUP_ENABLED: process.env.SPONSOR_POPUP_ENABLED,
     ADMIN_CAMPAIGN_TOKEN: process.env.ADMIN_CAMPAIGN_TOKEN,
+    ADMIN_DATABASE_URL: process.env.ADMIN_DATABASE_URL,
+    ADMIN_SESSION_SECRET: process.env.ADMIN_SESSION_SECRET,
+    ADMIN_OWNER_EMAIL: process.env.ADMIN_OWNER_EMAIL,
+    ADMIN_OWNER_PASSWORD: process.env.ADMIN_OWNER_PASSWORD,
+    ADMIN_MEDIA_ENDPOINT: process.env.ADMIN_MEDIA_ENDPOINT,
+    ADMIN_MEDIA_REGION: process.env.ADMIN_MEDIA_REGION,
+    ADMIN_MEDIA_BUCKET: process.env.ADMIN_MEDIA_BUCKET,
+    ADMIN_MEDIA_ACCESS_KEY_ID: process.env.ADMIN_MEDIA_ACCESS_KEY_ID,
+    ADMIN_MEDIA_SECRET_ACCESS_KEY: process.env.ADMIN_MEDIA_SECRET_ACCESS_KEY,
+    ADMIN_MEDIA_PUBLIC_URL: process.env.ADMIN_MEDIA_PUBLIC_URL,
   });
   if (!parsed.success) {
     throw new Error(
