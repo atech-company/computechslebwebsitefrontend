@@ -1,17 +1,84 @@
 "use client";
 
-import { useState } from "react";
-import { GripVertical, Plus, Save, Send, Trash2 } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Copy, EyeOff, GripVertical, Plus, Save, Send, Trash2 } from "lucide-react";
 import type { AdminBlock, AdminPage } from "@/lib/admin/pages";
 
-const choices: Array<{ type: AdminBlock["type"]; label: string }> = [{ type: "hero", label: "Hero / slideshow" }, { type: "product-collection", label: "Product collection" }, { type: "category-slider", label: "Category slider" }, { type: "banner", label: "Promo banner" }, { type: "text", label: "Rich text" }];
+const choices: Array<{ type: AdminBlock["type"]; label: string }> = [
+  { type: "hero", label: "Hero" },
+  { type: "product-collection", label: "Product grid" },
+  { type: "category-slider", label: "Category rail" },
+  { type: "banner", label: "Banner" },
+  { type: "text", label: "Rich text" },
+  { type: "media", label: "Media" },
+  { type: "testimonial", label: "Testimonial" },
+  { type: "faq", label: "FAQ" },
+  { type: "countdown", label: "Countdown" },
+];
+
 const empty = (): AdminPage => ({ id: "", slug: "home", locale: "en", title: "Homepage", seoDescription: "", status: "draft", blocks: [], version: 0, updatedAt: "" });
+type Revision = { version: number; title: string; createdAt: string };
 
 export function PageBuilder({ initial }: { initial: AdminPage[] }) {
-  const [pages, setPages] = useState(initial); const [page, setPage] = useState(initial[0] || empty()); const [message, setMessage] = useState(""); const [saving, setSaving] = useState(false);
-  function updateBlock(index: number, patch: Partial<AdminBlock>) { setPage((current) => ({ ...current, blocks: current.blocks.map((block, item) => item === index ? { ...block, ...patch } : block) })); }
-  function add(type: AdminBlock["type"]) { setPage((current) => ({ ...current, blocks: [...current.blocks, { id: crypto.randomUUID(), type, title: "", body: "", ctaLabel: "", ctaHref: "", image: "", settings: {} }] })); }
-  async function upload(index: number, file: File) { setMessage("Preparing upload…"); const response = await fetch("/api/admin/media/sign", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: file.name, type: file.type, size: file.size }) }); const signed = await response.json() as { uploadUrl?: string; publicUrl?: string; message?: string }; if (!response.ok || !signed.uploadUrl || !signed.publicUrl) { setMessage(signed.message || "Could not prepare upload."); return; } const uploaded = await fetch(signed.uploadUrl, { method: "PUT", headers: { "Content-Type": file.type, "Cache-Control": "public, max-age=31536000, immutable" }, body: file }); if (!uploaded.ok) { setMessage("Image upload failed. Check the object-storage CORS policy."); return; } updateBlock(index, { image: signed.publicUrl }); setMessage("Image uploaded. Save or publish the page to keep it."); }
-  async function save(status: "draft" | "published") { setSaving(true); setMessage(""); const response = await fetch("/api/admin/pages", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...page, id: page.id || undefined, status }) }); const data = await response.json() as { page?: AdminPage; message?: string }; setSaving(false); if (!response.ok || !data.page) { setMessage(data.message || "Could not save page."); return; } setPage(data.page); setPages((items) => [data.page!, ...items.filter((item) => item.id !== data.page!.id)]); setMessage(status === "published" ? "Published." : "Draft saved."); }
-  return <div className="admin-builder"><aside className="admin-builder-list"><div className="flex items-center justify-between"><b>Pages</b><button className="admin-icon" onClick={() => setPage(empty())}><Plus size={16}/></button></div>{pages.map((item) => <button key={item.id} onClick={() => setPage(item)} className={item.id === page.id ? "selected" : ""}><span>{item.title}</span><small>{item.locale.toUpperCase()} · {item.status}</small></button>)}</aside><section className="admin-builder-workspace"><header><div><p className="admin-kicker">VISUAL BUILDER</p><input value={page.title} onChange={(event) => setPage({ ...page, title: event.target.value })} className="admin-title-input" placeholder="Page title"/></div><div className="flex gap-2"><button onClick={() => void save("draft")} className="admin-quiet" disabled={saving}><Save size={16}/>Save draft</button><button onClick={() => void save("published")} className="admin-primary" disabled={saving}><Send size={16}/>{saving ? "Saving" : "Publish"}</button></div></header><div className="admin-page-meta"><input value={page.slug} onChange={(event) => setPage({ ...page, slug: event.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-") })} placeholder="URL slug"/><select value={page.locale} onChange={(event) => setPage({ ...page, locale: event.target.value as "en" | "ar" })}><option value="en">English</option><option value="ar">Arabic</option></select><input value={page.seoDescription} onChange={(event) => setPage({ ...page, seoDescription: event.target.value })} placeholder="SEO description"/></div>{message ? <p className="text-sm text-emerald-700">{message}</p> : null}<div className="admin-block-canvas">{page.blocks.map((block, index) => <article key={block.id} className="admin-builder-block"><div className="admin-block-head"><GripVertical size={18}/><b>{choices.find((choice) => choice.type === block.type)?.label}</b><button onClick={() => setPage((current) => ({ ...current, blocks: current.blocks.filter((_, item) => item !== index) }))}><Trash2 size={16}/></button></div><div className="grid gap-3 md:grid-cols-2"><input value={block.title} onChange={(event) => updateBlock(index, { title: event.target.value })} placeholder="Heading"/><div className="grid gap-2"><input value={block.image} onChange={(event) => updateBlock(index, { image: event.target.value })} placeholder="Image URL"/><input type="file" accept="image/jpeg,image/png,image/webp,image/avif" onChange={(event) => { const file = event.target.files?.[0]; if (file) void upload(index, file); }}/></div><textarea value={block.body} onChange={(event) => updateBlock(index, { body: event.target.value })} placeholder="Body copy"/><div className="grid gap-3"><input value={block.ctaLabel} onChange={(event) => updateBlock(index, { ctaLabel: event.target.value })} placeholder="Button label"/><input value={block.ctaHref} onChange={(event) => updateBlock(index, { ctaHref: event.target.value })} placeholder="Button link"/></div></div></article>)}</div><div className="admin-block-add">{choices.map((choice) => <button key={choice.type} onClick={() => add(choice.type)}><Plus size={15}/>{choice.label}</button>)}</div></section></div>;
+  const [pages, setPages] = useState(initial);
+  const [page, setPage] = useState<AdminPage>(initial[0] || empty());
+  const [revisions, setRevisions] = useState<Revision[]>([]);
+  const [message, setMessage] = useState("");
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (!page.id) { setRevisions([]); return; }
+    fetch(`/api/admin/pages/revisions?pageId=${page.id}`).then((response) => response.ok ? response.json() : null).then((data: { revisions?: Revision[] } | null) => setRevisions(data?.revisions || [])).catch(() => undefined);
+  }, [page.id, page.version]);
+
+  function updateBlock(index: number, patch: Partial<AdminBlock>) {
+    setPage((current) => ({ ...current, blocks: current.blocks.map((block, item) => item === index ? { ...block, ...patch } : block) }));
+  }
+  function add(type: AdminBlock["type"]) {
+    setPage((current) => ({ ...current, blocks: [...current.blocks, { id: crypto.randomUUID(), type, title: "", body: "", ctaLabel: "", ctaHref: "", image: "", hidden: false, settings: {} }] }));
+  }
+  function move(index: number, direction: -1 | 1) {
+    setPage((current) => {
+      const next = index + direction;
+      if (next < 0 || next >= current.blocks.length) return current;
+      const blocks = [...current.blocks];
+      const [item] = blocks.splice(index, 1);
+      blocks.splice(next, 0, item);
+      return { ...current, blocks };
+    });
+  }
+  async function upload(index: number, file: File) {
+    setMessage("Preparing upload…");
+    const response = await fetch("/api/admin/media/sign", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: file.name, type: file.type, size: file.size }) });
+    const signed = await response.json() as { uploadUrl?: string; publicUrl?: string; message?: string };
+    if (!response.ok || !signed.uploadUrl || !signed.publicUrl) { setMessage(signed.message || "Could not prepare upload."); return; }
+    const uploaded = await fetch(signed.uploadUrl, { method: "PUT", headers: { "Content-Type": file.type, "Cache-Control": "public, max-age=31536000, immutable" }, body: file });
+    if (!uploaded.ok) { setMessage("Image upload failed. Check the object-storage CORS policy."); return; }
+    updateBlock(index, { image: signed.publicUrl });
+    setMessage("Image uploaded. Save or publish the page to keep it.");
+  }
+  async function save(status: "draft" | "published") {
+    setSaving(true);
+    setMessage("");
+    const response = await fetch("/api/admin/pages", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...page, id: page.id || undefined, status }) });
+    const data = await response.json() as { page?: AdminPage; message?: string };
+    setSaving(false);
+    if (!response.ok || !data.page) { setMessage(data.message || "Could not save page."); return; }
+    setPage(data.page);
+    setPages((items) => [data.page!, ...items.filter((item) => item.id !== data.page!.id)]);
+    setMessage(status === "published" ? "Published to the storefront." : "Draft saved.");
+  }
+  async function restore(version: number) {
+    if (!page.id) return;
+    setSaving(true);
+    const response = await fetch("/api/admin/pages/revisions", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pageId: page.id, version }) });
+    const data = await response.json() as { page?: AdminPage; message?: string };
+    setSaving(false);
+    if (!response.ok || !data.page) { setMessage(data.message || "Could not restore that revision."); return; }
+    setPage(data.page);
+    setPages((items) => [data.page!, ...items.filter((item) => item.id !== data.page!.id)]);
+    setMessage(`Restored version ${version} and published it.`);
+  }
+
+  return <div className="admin-builder"><aside className="admin-builder-list"><div className="flex items-center justify-between"><b>Pages</b><button className="admin-icon" onClick={() => setPage(empty())}><Plus size={16}/></button></div>{pages.map((item) => <button key={item.id} onClick={() => setPage(item)} className={item.id === page.id ? "selected" : ""}><span>{item.title}</span><small>{item.locale.toUpperCase()} · v{item.version} · {item.status}</small></button>)}{revisions.length ? <div className="admin-revision-list"><b>Revisions</b>{revisions.map((revision) => <button key={revision.version} onClick={() => void restore(revision.version)} disabled={saving}><span>Version {revision.version}</span><small>{new Date(revision.createdAt).toLocaleString()}</small></button>)}</div> : null}</aside><section className="admin-builder-workspace"><header><div><p className="admin-kicker">VISUAL BUILDER</p><input value={page.title} onChange={(event) => setPage({ ...page, title: event.target.value })} className="admin-title-input" placeholder="Page title"/></div><div className="flex gap-2"><button onClick={() => void save("draft")} className="admin-quiet" disabled={saving}><Save size={16}/>Save draft</button><button onClick={() => void save("published")} className="admin-primary" disabled={saving}><Send size={16}/>{saving ? "Saving" : "Publish"}</button></div></header><div className="admin-page-meta"><input value={page.slug} onChange={(event) => setPage({ ...page, slug: event.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-") })} placeholder="URL slug"/><select value={page.locale} onChange={(event) => setPage({ ...page, locale: event.target.value as "en" | "ar" })}><option value="en">English</option><option value="ar">Arabic</option></select><input value={page.seoDescription} onChange={(event) => setPage({ ...page, seoDescription: event.target.value })} placeholder="SEO description"/></div>{message ? <p className="admin-feedback">{message}</p> : null}<div className="admin-block-canvas">{page.blocks.map((block, index) => <article key={block.id} className={`admin-builder-block ${block.hidden ? "is-hidden" : ""}`}><div className="admin-block-head"><GripVertical size={18}/><b>{choices.find((choice) => choice.type === block.type)?.label}</b><button type="button" onClick={() => move(index, -1)} aria-label="Move up">↑</button><button type="button" onClick={() => move(index, 1)} aria-label="Move down">↓</button><button type="button" onClick={() => setPage((current) => ({ ...current, blocks: [...current.blocks.slice(0, index + 1), { ...block, id: crypto.randomUUID() }, ...current.blocks.slice(index + 1)] }))} aria-label="Duplicate"><Copy size={15}/></button><button type="button" onClick={() => updateBlock(index, { hidden: !block.hidden })} aria-label="Hide section"><EyeOff size={15}/></button><button type="button" onClick={() => setPage((current) => ({ ...current, blocks: current.blocks.filter((_, item) => item !== index) }))} aria-label="Remove"><Trash2 size={16}/></button></div>{block.hidden ? <p className="admin-feedback">Hidden on the storefront.</p> : null}<div className="grid gap-3 md:grid-cols-2"><input value={block.title} onChange={(event) => updateBlock(index, { title: event.target.value })} placeholder="Heading"/><div className="grid gap-2"><input value={block.image} onChange={(event) => updateBlock(index, { image: event.target.value })} placeholder="Image URL"/><input type="file" accept="image/jpeg,image/png,image/webp,image/avif" onChange={(event) => { const file = event.target.files?.[0]; if (file) void upload(index, file); }}/></div><textarea value={block.body} onChange={(event) => updateBlock(index, { body: event.target.value })} placeholder={block.type === "countdown" ? "End date, shown as text" : "Body copy"}/><div className="grid gap-3"><input value={block.ctaLabel} onChange={(event) => updateBlock(index, { ctaLabel: event.target.value })} placeholder="Button label"/><input value={block.ctaHref} onChange={(event) => updateBlock(index, { ctaHref: event.target.value })} placeholder="Button link"/></div></div></article>)}</div><div className="admin-block-add">{choices.map((choice) => <button key={choice.type} onClick={() => add(choice.type)}><Plus size={15}/>{choice.label}</button>)}</div></section></div>;
 }

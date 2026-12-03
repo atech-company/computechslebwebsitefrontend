@@ -5,7 +5,7 @@ import { z } from "zod";
 import type { RowDataPacket } from "mysql2/promise";
 import { ensureAdminSchema, getAdminDb } from "@/lib/admin/db";
 
-export const blockSchema = z.object({ id: z.string().min(1).max(80), type: z.enum(["hero", "banner", "text", "category-slider", "product-collection"]), title: z.string().max(180).default(""), body: z.string().max(1200).default(""), ctaLabel: z.string().max(80).default(""), ctaHref: z.string().max(240).default(""), image: z.string().max(600).default(""), settings: z.record(z.string(), z.unknown()).default({}) });
+export const blockSchema = z.object({ id: z.string().min(1).max(80), type: z.enum(["hero", "banner", "text", "category-slider", "product-collection", "testimonial", "faq", "countdown", "media"]), title: z.string().max(180).default(""), body: z.string().max(1200).default(""), ctaLabel: z.string().max(80).default(""), ctaHref: z.string().max(240).default(""), image: z.string().max(600).default(""), hidden: z.boolean().default(false), settings: z.record(z.string(), z.unknown()).default({}) });
 export const pageSchema = z.object({ id: z.string().uuid().optional(), slug: z.string().regex(/^[a-z0-9-]+$/).max(160), locale: z.enum(["en", "ar"]), title: z.string().min(1).max(180), seoDescription: z.string().max(320).default(""), status: z.enum(["draft", "published"]), blocks: z.array(blockSchema).max(40) });
 export type AdminBlock = z.infer<typeof blockSchema>; export type AdminPage = z.infer<typeof pageSchema> & { id: string; version: number; updatedAt: string };
 
@@ -18,5 +18,24 @@ export async function getPublishedAdminPage(slug: string, locale: "en" | "ar"): 
   const [rows] = await getAdminDb().execute<Array<RowDataPacket & { title: string; blocks: string | AdminBlock[] }>>("SELECT title, blocks FROM admin_pages WHERE slug = ? AND locale = ? AND status = 'published' LIMIT 1", [slug, locale]);
   const page = rows[0];
   if (!page) return null;
-  return { title: page.title, blocks: typeof page.blocks === "string" ? JSON.parse(page.blocks) : page.blocks };
+  const blocks = typeof page.blocks === "string" ? JSON.parse(page.blocks) as AdminBlock[] : page.blocks;
+  return { title: page.title, blocks: blocks.filter((block) => !block.hidden) };
+}
+
+export async function listPageRevisions(pageId: string) {
+  await ensureAdminSchema();
+  const [rows] = await getAdminDb().execute<Array<RowDataPacket & { version: number; title: string; created_at: Date }>>("SELECT version, title, created_at FROM admin_page_revisions WHERE page_id = ? ORDER BY version DESC LIMIT 20", [pageId]);
+  return rows.map((row) => ({ version: Number(row.version), title: row.title, createdAt: new Date(row.created_at).toISOString() }));
+}
+
+export async function restorePageRevision(pageId: string, version: number, actorId: number) {
+  await ensureAdminSchema();
+  const [rows] = await getAdminDb().execute<Array<RowDataPacket & { title: string; seo_description: string; blocks: string | AdminBlock[] }>>("SELECT title, seo_description, blocks FROM admin_page_revisions WHERE page_id = ? AND version = ? LIMIT 1", [pageId, version]);
+  const revision = rows[0];
+  if (!revision) throw new Error("That revision was not found.");
+  const [pages] = await getAdminDb().execute<Array<RowDataPacket & { slug: string; locale: "en" | "ar" }>>("SELECT slug, locale FROM admin_pages WHERE id = ? LIMIT 1", [pageId]);
+  const page = pages[0];
+  if (!page) throw new Error("That page was not found.");
+  const blocks = pageSchema.shape.blocks.parse(typeof revision.blocks === "string" ? JSON.parse(revision.blocks) : revision.blocks);
+  return saveAdminPage({ id: pageId, slug: page.slug, locale: page.locale, title: revision.title, seoDescription: revision.seo_description, status: "published", blocks }, actorId);
 }

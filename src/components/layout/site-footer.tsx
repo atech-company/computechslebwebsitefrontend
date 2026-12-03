@@ -2,7 +2,7 @@ import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { Separator } from "@/components/ui/separator";
 
-export async function SiteFooter() {
+export async function SiteFooter({ note, supportEmail, returnsUrl, privacyUrl }: { note?: string; supportEmail?: string; returnsUrl?: string; privacyUrl?: string }) {
   const t = await getTranslations("footer");
   const tNav = await getTranslations("nav");
   const tMeta = await getTranslations("meta");
@@ -12,18 +12,18 @@ export async function SiteFooter() {
     "",
   );
   const telephone = whatsappNumber ? `+${whatsappNumber}` : null;
-  const email = process.env.NEXT_PUBLIC_CONTACT_EMAIL || "computechs@computechs.shop";
+  const email = supportEmail || process.env.NEXT_PUBLIC_CONTACT_EMAIL || "computechs@computechs.shop";
 
   const serviceLinks = [
     { href: "/contact", label: t("shipping"), external: false },
     { href: "/contact", label: t("warranty"), external: false },
     {
-      href: "https://wp.computechsleb.com/refund_returns-2/",
+      href: returnsUrl || "https://wp.computechsleb.com/refund_returns-2/",
       label: t("returns"),
       external: true,
     },
     {
-      href: "https://wp.computechsleb.com/privacy-policy-2/",
+      href: privacyUrl || "https://wp.computechsleb.com/privacy-policy-2/",
       label: t("privacy"),
       external: true,
     },
@@ -147,7 +147,7 @@ export async function SiteFooter() {
         <p>
           © {year} {tMeta("siteName")}. {t("rights")}
         </p>
-        <p>Lebanon · Premium electronics</p>
+        <p>{note?.trim() || "Lebanon · Premium electronics"}</p>
       </div>
     </footer>
   );

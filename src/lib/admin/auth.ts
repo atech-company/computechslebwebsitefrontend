@@ -6,9 +6,10 @@ import type { RowDataPacket } from "mysql2/promise";
 import { hashPassword, signPayload, verifyPassword, verifySignedPayload } from "@/lib/auth/crypto";
 import { getServerEnv } from "@/lib/env";
 import { ensureAdminSchema, getAdminDb } from "@/lib/admin/db";
+import { ADMIN_ROLES, type AdminRole } from "@/lib/admin/permissions";
 
 export const ADMIN_SESSION_COOKIE = "computechs_admin_session";
-export type AdminRole = "owner" | "manager" | "editor";
+export type { AdminRole };
 export type AdminUser = { id: number; email: string; displayName: string; role: AdminRole };
 type AdminSession = AdminUser & { exp: number };
 
@@ -52,7 +53,7 @@ export async function getAdminSession(): Promise<AdminUser | null> {
     if (!decoded) return null;
     const parsed = JSON.parse(decoded) as AdminSession;
     if (!parsed?.id || !parsed.exp || parsed.exp * 1000 < Date.now()) return null;
-    if (!["owner", "manager", "editor"].includes(parsed.role)) return null;
+    if (!ADMIN_ROLES.includes(parsed.role)) return null;
     return { id: parsed.id, email: parsed.email, displayName: parsed.displayName, role: parsed.role };
   } catch { return null; }
 }

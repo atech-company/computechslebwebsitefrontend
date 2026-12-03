@@ -39,6 +39,7 @@ const SearchDialog = dynamic(
 interface SiteHeaderProps {
   categories?: MegaMenuCategory[];
   cartCount?: number;
+  logoUrl?: string;
 }
 
 function IconBadge({ count }: { count: number }) {
@@ -53,6 +54,7 @@ function IconBadge({ count }: { count: number }) {
 export function SiteHeader({
   categories = [],
   cartCount: cartCountProp,
+  logoUrl,
 }: SiteHeaderProps) {
   const t = useTranslations("nav");
   const setSearchOpen = useUiStore((s) => s.setSearchOpen);
@@ -97,14 +99,18 @@ export function SiteHeader({
             className="wp-brand-logo relative h-11 w-24 shrink-0 overflow-hidden bg-logo-surface sm:h-[3.75rem] sm:w-44"
             aria-label="Computechs home"
           >
-            <Image
-              src="https://wp.computechsleb.com/wp-content/uploads/2026/02/ChatGPT_Image_Dec_7__2025__12_24_50_AM-removebg-preview-removebg-preview.png"
-              alt="Computechs Technology"
-              width={270}
-              height={180}
-              priority
-              className="max-w-none"
-            />
+            {logoUrl ? (
+              <img src={logoUrl} alt="Computechs Technology" className="h-full w-full object-contain" />
+            ) : (
+              <Image
+                src="https://wp.computechsleb.com/wp-content/uploads/2026/02/ChatGPT_Image_Dec_7__2025__12_24_50_AM-removebg-preview-removebg-preview.png"
+                alt="Computechs Technology"
+                width={270}
+                height={180}
+                priority
+                className="max-w-none"
+              />
+            )}
           </Link>
 
           <nav className="hidden items-center gap-1 md:flex lg:hidden xl:flex">

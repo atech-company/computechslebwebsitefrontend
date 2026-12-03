@@ -26,7 +26,7 @@ export async function ensureAdminSchema() {
         id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
         email VARCHAR(190) NOT NULL UNIQUE,
         display_name VARCHAR(120) NOT NULL,
-        role ENUM('owner','manager','editor') NOT NULL,
+        role ENUM('owner','manager','editor','fulfillment','marketing','developer') NOT NULL,
         password_hash VARCHAR(255) NOT NULL,
         active BOOLEAN NOT NULL DEFAULT TRUE,
         created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -67,6 +67,32 @@ export async function ensureAdminSchema() {
         metadata JSON NULL,
         created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
         KEY admin_audit_events_created (created_at)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
+      await db.query("ALTER TABLE admin_users MODIFY COLUMN role ENUM('owner','manager','editor','fulfillment','marketing','developer') NOT NULL");
+      await db.query(`CREATE TABLE IF NOT EXISTS admin_documents (
+        id CHAR(36) NOT NULL PRIMARY KEY,
+        kind VARCHAR(40) NOT NULL,
+        doc_key VARCHAR(160) NOT NULL,
+        title VARCHAR(180) NOT NULL DEFAULT '',
+        status VARCHAR(32) NOT NULL DEFAULT 'draft',
+        body JSON NOT NULL,
+        version INT UNSIGNED NOT NULL DEFAULT 1,
+        updated_by BIGINT UNSIGNED NULL,
+        published_at DATETIME NULL,
+        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        UNIQUE KEY admin_documents_kind_key (kind, doc_key)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
+      await db.query(`CREATE TABLE IF NOT EXISTS admin_document_revisions (
+        id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+        document_id CHAR(36) NOT NULL,
+        version INT UNSIGNED NOT NULL,
+        title VARCHAR(180) NOT NULL,
+        status VARCHAR(32) NOT NULL,
+        body JSON NOT NULL,
+        created_by BIGINT UNSIGNED NULL,
+        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        KEY admin_document_revisions_doc (document_id, version)
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
       await seedOwner();
     })();

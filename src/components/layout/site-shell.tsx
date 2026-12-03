@@ -13,18 +13,30 @@ export function SiteShell({
   categories,
   locale,
   sponsorCampaign,
+  announcement,
+  logoUrl,
+  footerNote,
+  supportEmail,
+  returnsUrl,
+  privacyUrl,
 }: {
   children: React.ReactNode;
   categories: StoreCategory[];
   locale?: string;
   sponsorCampaign?: SponsorCampaign | null;
+  announcement?: string;
+  logoUrl?: string;
+  footerNote?: string;
+  supportEmail?: string;
+  returnsUrl?: string;
+  privacyUrl?: string;
 }) {
   return (
     <>
-      <AnnouncementBar />
-      <SiteHeader categories={categories} />
+      <AnnouncementBar message={announcement} />
+      <SiteHeader categories={categories} logoUrl={logoUrl} />
       <main className="flex-1">{children}</main>
-      <SiteFooter />
+      <SiteFooter note={footerNote} supportEmail={supportEmail} returnsUrl={returnsUrl} privacyUrl={privacyUrl} />
       <DeferredCartDrawer />
       {sponsorCampaign && locale ? (
         <DeferredSponsorPopup campaign={sponsorCampaign} locale={locale} />

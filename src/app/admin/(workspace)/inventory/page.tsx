@@ -1,3 +1,9 @@
-import { getAdminProducts } from "@/lib/admin/commerce";
+import { AccessDenied, allowWorkspace } from "@/components/admin/access";
 import { InventoryTable } from "@/components/admin/inventory-table";
-export default async function InventoryPage() { const products = await getAdminProducts(); return <div className="admin-content"><InventoryTable initial={products}/></div>; }
+import { getAdminProducts } from "@/lib/admin/commerce";
+
+export default async function InventoryPage() {
+  const gate = await allowWorkspace("inventory");
+  if (!gate.allowed) return <AccessDenied workspace="Inventory" />;
+  return <div className="admin-content"><InventoryTable initial={await getAdminProducts()} /></div>;
+}

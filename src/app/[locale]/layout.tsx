@@ -1,6 +1,8 @@
+import type { Metadata } from "next";
 import { NextIntlClientProvider, hasLocale } from "next-intl";
 import { setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
+import { getStorefrontConfig } from "@/lib/admin/storefront";
 import { loadMessages } from "@/i18n/load-messages";
 import { routing } from "@/i18n/routing";
 import { AppProviders } from "@/components/providers/app-providers";
@@ -15,6 +17,12 @@ type Props = {
 };
 
 export const revalidate = 120;
+
+export async function generateMetadata(): Promise<Metadata> {
+  const config = await getStorefrontConfig();
+  if (!config?.faviconUrl) return {};
+  return { icons: { icon: config.faviconUrl } };
+}
 
 export function generateStaticParams() {
   return routing.locales.map((locale) => ({ locale }));
@@ -35,16 +43,29 @@ export default async function LocaleLayout({ children, params }: Props) {
 
   const sponsorCampaign = getActiveSponsorCampaign(locale);
   const dir = locale === "ar" ? "rtl" : "ltr";
+  const storefront = await getStorefrontConfig();
+  const themeStyle = storefront ? {
+    ...(storefront.accent ? { "--store-accent": storefront.accent, "--store-accent-hover": storefront.accentHover || storefront.accent } : {}),
+    ...(storefront.background ? { "--store-bg": storefront.background, "--store-text": storefront.text || storefront.background } : {}),
+    fontFamily: locale === "en" && storefront.fontFamily === "serif" ? "Georgia, 'Times New Roman', serif" : undefined,
+  } as React.CSSProperties : undefined;
 
   return (
     <NextIntlClientProvider locale={locale} messages={messages}>
       <AppProviders>
         <WebMcpTools />
-        <div lang={locale} dir={dir} className={locale === "ar" ? "font-[family-name:var(--font-arabic)]" : undefined}>
+        <div lang={locale} dir={dir} data-radius={storefront?.radius} className={`${locale === "ar" ? "font-[family-name:var(--font-arabic)]" : ""} ${storefront ? "store-theme" : ""}`.trim()} style={themeStyle}>
+          {storefront?.css ? <style dangerouslySetInnerHTML={{ __html: storefront.css }} /> : null}
           <SiteShell
             categories={categories}
             locale={locale}
             sponsorCampaign={sponsorCampaign}
+            announcement={storefront?.announcement}
+            logoUrl={storefront?.logoUrl}
+            footerNote={storefront?.footerNote}
+            supportEmail={storefront?.supportEmail}
+            returnsUrl={storefront?.returnsUrl}
+            privacyUrl={storefront?.privacyUrl}
           >
             {children}
           </SiteShell>
