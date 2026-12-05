@@ -18,7 +18,7 @@ export interface HeroSlide {
   imageAlt: string;
   desktopPosition: string;
   mobilePosition: string;
-  specs: string[];
+  highlights: string[];
 }
 
 export interface HeroCampaignSettings {
@@ -50,7 +50,11 @@ type RawSlide = {
   imageAlt?: string;
   desktopPosition?: string;
   mobilePosition?: string;
+  highlights?: string[];
+  highlightsAr?: string[];
+  /** @deprecated Kept so older campaign files continue to load. */
   specs?: string[];
+  /** @deprecated Kept so older campaign files continue to load. */
   specsAr?: string[];
 };
 
@@ -92,7 +96,10 @@ export function mapCampaignSlides(
 ): { settings: HeroCampaignSettings; slides: HeroSlide[] } {
   const isArabic = locale === "ar";
   const slides = (file.slides || [])
-    .filter((slide) => slide?.title && slide.href && (slide.desktopImage || slide.image))
+    .filter(
+      (slide) =>
+        slide?.title && slide.href && (slide.desktopImage || slide.image),
+    )
     .filter((slide) => isCampaignLive(slide, now))
     .slice()
     .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
@@ -104,9 +111,15 @@ export function mapCampaignSlides(
           ? (slide.layout as HeroLayout)
           : "stage",
         animation: slide.animation === "none" ? "none" : "drift",
-        eyebrow: (isArabic ? slide.eyebrowAr : slide.eyebrow) || slide.eyebrow || "Computechs",
+        eyebrow:
+          (isArabic ? slide.eyebrowAr : slide.eyebrow) ||
+          slide.eyebrow ||
+          "Computechs",
         title: (isArabic ? slide.titleAr : slide.title) || slide.title || "",
-        subtitle: (isArabic ? slide.subtitleAr : slide.subtitle) || slide.subtitle || "",
+        subtitle:
+          (isArabic ? slide.subtitleAr : slide.subtitle) ||
+          slide.subtitle ||
+          "",
         cta: (isArabic ? slide.ctaAr : slide.cta) || slide.cta || "Shop now",
         href: slide.href || "/shop",
         desktopImage: desktop,
@@ -114,8 +127,14 @@ export function mapCampaignSlides(
         imageAlt: slide.imageAlt || slide.title || "Computechs campaign",
         desktopPosition: slide.desktopPosition || "center",
         mobilePosition: slide.mobilePosition || "center",
-        specs:
-          (isArabic ? slide.specsAr : slide.specs)?.filter(Boolean).slice(0, 4) ||
+        highlights:
+          (isArabic ? slide.highlightsAr : slide.highlights)
+            ?.filter(Boolean)
+            .slice(0, 4) ||
+          slide.highlights?.filter(Boolean).slice(0, 4) ||
+          (isArabic ? slide.specsAr : slide.specs)
+            ?.filter(Boolean)
+            .slice(0, 4) ||
           slide.specs?.filter(Boolean).slice(0, 4) ||
           [],
       };
@@ -169,7 +188,7 @@ export function resolveHeroSlides(options: {
       imageAlt: product.image?.alt || product.name,
       desktopPosition: "center",
       mobilePosition: "center",
-      specs: product.attributes
+      highlights: product.attributes
         .flatMap((attribute) => attribute.terms.map((term) => term.name))
         .filter(Boolean)
         .slice(0, 4),

@@ -1,4 +1,5 @@
 import { AnnouncementBar } from "@/components/layout/announcement-bar";
+import { ChristmasExperience } from "@/components/layout/christmas-experience";
 import { SiteHeader } from "@/components/layout/site-header";
 import { SiteFooter } from "@/components/layout/site-footer";
 import {
@@ -34,6 +35,7 @@ export function SiteShell({
   return (
     <>
       <AnnouncementBar message={announcement} />
+      <ChristmasExperience />
       <SiteHeader categories={categories} logoUrl={logoUrl} />
       <main className="flex-1">{children}</main>
       <SiteFooter note={footerNote} supportEmail={supportEmail} returnsUrl={returnsUrl} privacyUrl={privacyUrl} />

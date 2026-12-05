@@ -75,15 +75,20 @@ describe("hero campaigns", () => {
     expect(isCampaignLive({ enabled: false })).toBe(false);
   });
 
-  it("serves local transparent cutouts for live campaigns", () => {
+  it("serves eight local tech-guide campaigns", () => {
     const { slides } = mapCampaignSlides(
       campaignsFile as HeroCampaignFile,
       "en",
     );
-    expect(slides.length).toBeGreaterThan(0);
+    expect(slides).toHaveLength(8);
     for (const slide of slides) {
-      expect(slide.desktopImage).toMatch(/^\/hero\/cutouts\/.+\.(?:png|webp)$/);
-      expect(slide.mobileImage).toMatch(/^\/hero\/cutouts\/.+\.(?:png|webp)$/);
+      expect(slide.desktopImage).toMatch(
+        /^\/hero\/(?:cutouts\/)?[^/]+\.(?:png|webp)$/,
+      );
+      expect(slide.mobileImage).toMatch(
+        /^\/hero\/(?:cutouts\/)?[^/]+\.(?:png|webp)$/,
+      );
+      expect(slide.highlights.length).toBeGreaterThanOrEqual(3);
     }
   });
 });

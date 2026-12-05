@@ -238,6 +238,8 @@ export function CampaignEditor({ initial }: { initial: HeroCampaignFile }) {
             <Field label="Arabic eyebrow" value={slide.eyebrowAr || ""} onChange={(eyebrowAr) => updateSlide(index, { eyebrowAr })} />
             <Field label="English button" value={slide.cta || ""} onChange={(cta) => updateSlide(index, { cta })} />
             <Field label="Arabic button" value={slide.ctaAr || ""} onChange={(ctaAr) => updateSlide(index, { ctaAr })} />
+            <Field label="English guide points (separate with |)" value={(slide.highlights || []).join(" | ")} onChange={(value) => updateSlide(index, { highlights: value.split("|").map((item) => item.trim()).filter(Boolean) })} />
+            <Field label="Arabic guide points (separate with |)" value={(slide.highlightsAr || []).join(" | ")} onChange={(value) => updateSlide(index, { highlightsAr: value.split("|").map((item) => item.trim()).filter(Boolean) })} />
             <Field label="Link" value={slide.href || ""} onChange={(href) => updateSlide(index, { href })} />
             <Field label="Image description" value={slide.imageAlt || ""} onChange={(imageAlt) => updateSlide(index, { imageAlt })} />
             <label className="space-y-1 text-sm">

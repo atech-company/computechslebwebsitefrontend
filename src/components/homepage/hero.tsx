@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getImageProps } from "next/image";
 import useEmblaCarousel from "embla-carousel-react";
-import { ChevronLeft, ChevronRight, MousePointer2, Pause, Play } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight } from "lucide-react";
 import { useLocale } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { useMediaQuery } from "@/hooks/use-media-query";
@@ -150,7 +150,11 @@ function CampaignPhoto({
         </>
       ) : null}
       <picture>
-        <source media="(min-width: 768px)" srcSet={desktopSrcSet || desktopSrc} sizes="58vw" />
+        <source
+          media="(min-width: 768px)"
+          srcSet={desktopSrcSet || desktopSrc}
+          sizes="58vw"
+        />
         <img
           {...mobileProps}
           alt={slide.imageAlt}
@@ -159,7 +163,8 @@ function CampaignPhoto({
             "campaign-photo absolute inset-0 h-full w-full",
             themes[slide.layout].image,
             drift,
-            usesCssKnockout(slide.mobileImage, slide.layout) && "campaign-knockout",
+            usesCssKnockout(slide.mobileImage, slide.layout) &&
+              "campaign-knockout",
           )}
           style={
             {
@@ -173,43 +178,44 @@ function CampaignPhoto({
   );
 }
 
-function LaptopSpecConsole({
+function HeroGuideCard({
   slide,
   active,
+  isArabic,
 }: {
   slide: HeroSlide;
   active: boolean;
+  isArabic: boolean;
 }) {
-  if (!slide.specs.length) return null;
+  if (!slide.highlights.length) return null;
 
   return (
     <div
       className={cn(
-        "hero-spec-console",
-        `hero-spec-console--${slide.layout}`,
+        "hero-guide-card",
+        `hero-guide-card--${slide.layout}`,
         active && "is-active",
       )}
-      aria-label={`${slide.title} specifications`}
+      aria-label={
+        isArabic ? `دليل سريع: ${slide.title}` : `Quick guide: ${slide.title}`
+      }
     >
-      <div className="hero-spec-console__bar">
-        <span />
-        <span />
-        <span />
-        <strong>LIVE SPECS</strong>
+      <div className="hero-guide-card__heading">
+        <span aria-hidden="true">i</span>
+        <strong>{isArabic ? "دليل سريع" : "QUICK GUIDE"}</strong>
       </div>
-      <div className="hero-spec-console__body">
-        {slide.specs.map((spec, specIndex) => (
+      <div className="hero-guide-card__body">
+        {slide.highlights.map((highlight, highlightIndex) => (
           <div
-            key={spec}
-            className="hero-spec-console__row"
-            style={{ "--spec-index": specIndex } as React.CSSProperties}
+            key={highlight}
+            className="hero-guide-card__row"
+            style={{ "--guide-index": highlightIndex } as React.CSSProperties}
           >
-            <span>{String(specIndex + 1).padStart(2, "0")}</span>
-            <strong>{spec}</strong>
+            <Check aria-hidden="true" />
+            <strong>{highlight}</strong>
           </div>
         ))}
       </div>
-      <MousePointer2 className="hero-spec-console__pointer" aria-hidden="true" />
     </div>
   );
 }
@@ -226,7 +232,6 @@ export function HomeHero({
   const locale = useLocale();
   const isArabic = locale === "ar";
   const reduce = useMediaQuery("(prefers-reduced-motion: reduce)", true);
-  const isMobile = useMediaQuery("(max-width: 767px)", true);
   const autoplayMs = settings?.autoplayMs ?? 7000;
   const pauseOnHover = settings?.pauseOnHover !== false;
   const [emblaRef, emblaApi] = useEmblaCarousel({
@@ -262,15 +267,24 @@ export function HomeHero({
     if (
       !emblaApi ||
       reduce ||
-      isMobile ||
       paused ||
       !visible ||
       !pageVisible ||
       slides.length < 2
-    ) return;
+    )
+      return;
     const id = window.setInterval(() => emblaApi.scrollNext(), autoplayMs);
     return () => window.clearInterval(id);
-  }, [emblaApi, reduce, isMobile, paused, visible, pageVisible, slides.length, selected, autoplayMs]);
+  }, [
+    emblaApi,
+    reduce,
+    paused,
+    visible,
+    pageVisible,
+    slides.length,
+    selected,
+    autoplayMs,
+  ]);
 
   useEffect(() => {
     const section = sectionRef.current;
@@ -294,7 +308,10 @@ export function HomeHero({
   return (
     <section
       ref={sectionRef}
-      className="relative bg-[#101114] text-white"
+      className={cn(
+        "christmas-hero relative bg-[#101114] text-white",
+        (paused || !visible || !pageVisible) && "is-paused",
+      )}
       aria-roledescription="carousel"
       aria-label={isArabic ? "العروض المميزة" : "Featured campaigns"}
       tabIndex={0}
@@ -327,7 +344,10 @@ export function HomeHero({
             return (
               <div
                 key={slide.id}
-                className="min-w-0 flex-[0_0_100%]"
+                className={cn(
+                  "campaign-slide min-w-0 flex-[0_0_100%]",
+                  active && "is-active",
+                )}
                 role="group"
                 aria-roledescription="slide"
                 aria-label={`${index + 1} ${isArabic ? "من" : "of"} ${slides.length}: ${slide.title}`}
@@ -335,7 +355,7 @@ export function HomeHero({
               >
                 <div
                   className={cn(
-                    "site-container grid pb-16 md:min-h-[34rem] md:grid-cols-12 md:items-center md:pb-14",
+                    "campaign-slide-surface site-container grid pb-16 md:min-h-[34rem] md:grid-cols-12 md:items-center md:pb-14",
                     theme.section,
                   )}
                 >
@@ -356,12 +376,16 @@ export function HomeHero({
                       active={active}
                       reduce={Boolean(reduce)}
                     />
-                    <LaptopSpecConsole slide={slide} active={active} />
+                    <HeroGuideCard
+                      slide={slide}
+                      active={active}
+                      isArabic={isArabic}
+                    />
                   </div>
 
                   <div
                     className={cn(
-                      "order-1 flex flex-col justify-center px-5 pb-6 pt-8 sm:px-8 md:col-span-5 md:px-10 md:py-16",
+                      "campaign-copy order-1 flex flex-col justify-center px-5 pb-6 pt-8 sm:px-8 md:col-span-5 md:px-10 md:py-16",
                       imageFirst
                         ? "md:order-2 md:col-span-6 md:col-start-7"
                         : "md:col-start-1 md:row-start-1",
@@ -436,58 +460,35 @@ export function HomeHero({
                     aria-label={`${isArabic ? "انتقل إلى الشريحة" : "Go to slide"} ${index + 1}: ${slide.title}`}
                     aria-current={index === selected ? "true" : undefined}
                     className={cn(
-                      "h-2 rounded-full bg-white transition-all",
-                      index === selected ? "w-8" : "w-2 opacity-40",
+                      "hero-carousel-dot",
+                      index === selected && "is-active",
                     )}
+                    style={
+                      {
+                        "--hero-autoplay-ms": `${autoplayMs}ms`,
+                      } as React.CSSProperties
+                    }
                     onClick={() => emblaApi?.scrollTo(index)}
                   />
                 ))}
               </div>
-              <span className="text-xs tabular-nums text-white/80">
-                {String(selected + 1).padStart(2, "0")} /{" "}
-                {String(slides.length).padStart(2, "0")}
-              </span>
-              <span className="h-5 w-px bg-white/15" />
               <div className="flex gap-1">
-              {!reduce ? (
                 <button
                   type="button"
                   className="grid h-10 w-10 place-items-center rounded-full hover:bg-white/10"
-                  aria-label={
-                    paused
-                      ? isArabic
-                        ? "تشغيل العرض التلقائي"
-                        : "Resume autoplay"
-                      : isArabic
-                        ? "إيقاف العرض التلقائي"
-                        : "Pause autoplay"
-                  }
-                  aria-pressed={paused}
-                  onClick={() => setPaused((value) => !value)}
+                  aria-label={isArabic ? "الشريحة السابقة" : "Previous slide"}
+                  onClick={() => emblaApi?.scrollPrev()}
                 >
-                  {paused ? (
-                    <Play className="h-4 w-4" />
-                  ) : (
-                    <Pause className="h-4 w-4" />
-                  )}
+                  <ChevronLeft className="h-5 w-5 rtl:rotate-180" />
                 </button>
-              ) : null}
-              <button
-                type="button"
-                className="grid h-10 w-10 place-items-center rounded-full hover:bg-white/10"
-                aria-label={isArabic ? "الشريحة السابقة" : "Previous slide"}
-                onClick={() => emblaApi?.scrollPrev()}
-              >
-                <ChevronLeft className="h-5 w-5 rtl:rotate-180" />
-              </button>
-              <button
-                type="button"
-                className="grid h-10 w-10 place-items-center rounded-full hover:bg-white/10"
-                aria-label={isArabic ? "الشريحة التالية" : "Next slide"}
-                onClick={() => emblaApi?.scrollNext()}
-              >
-                <ChevronRight className="h-5 w-5 rtl:rotate-180" />
-              </button>
+                <button
+                  type="button"
+                  className="grid h-10 w-10 place-items-center rounded-full hover:bg-white/10"
+                  aria-label={isArabic ? "الشريحة التالية" : "Next slide"}
+                  onClick={() => emblaApi?.scrollNext()}
+                >
+                  <ChevronRight className="h-5 w-5 rtl:rotate-180" />
+                </button>
               </div>
             </div>
           </div>
