@@ -25,6 +25,7 @@ export function assertCustomerApiReady() {
 
 export async function writeOAuthState(input: {
   state: string;
+  codeVerifier: string;
   locale: string;
   returnTo: string;
   source: "login" | "register";
@@ -52,6 +53,7 @@ export async function consumeOAuthState(
   locale: string;
   returnTo: string;
   source: "login" | "register";
+  codeVerifier: string;
 }> {
   const jar = await cookies();
   const token = jar.get(OAUTH_STATE_COOKIE)?.value;
@@ -71,14 +73,21 @@ export async function consumeOAuthState(
     locale?: string;
     returnTo?: string;
     source?: "login" | "register";
+    codeVerifier?: string;
     exp?: number;
   };
-  if (parsed.state !== state || !parsed.exp || parsed.exp < Date.now()) {
+  if (
+    parsed.state !== state ||
+    !parsed.codeVerifier ||
+    !parsed.exp ||
+    parsed.exp < Date.now()
+  ) {
     throw new AuthError("Google sign-in expired. Try again.", 400, "oauth_state");
   }
   return {
     locale: parsed.locale === "ar" ? "ar" : "en",
     returnTo: parsed.returnTo || "/account",
     source: parsed.source === "login" ? "login" : "register",
+    codeVerifier: parsed.codeVerifier,
   };
 }

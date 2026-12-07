@@ -27,7 +27,11 @@ export async function GET(request: Request) {
     if (!code) {
       throw new Error("Missing OAuth code");
     }
-    const profile = await exchangeGoogleCode({ origin: url.origin, code });
+    const profile = await exchangeGoogleCode({
+      origin: url.origin,
+      code,
+      codeVerifier: consumed.codeVerifier,
+    });
     const customer = await upsertGoogleCustomer(profile);
     await createSession(toAuthUser(customer));
     return NextResponse.redirect(

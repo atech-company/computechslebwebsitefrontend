@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { googleAuthorizeUrl } from "@/lib/auth/google";
+import { createGooglePkce, googleAuthorizeUrl } from "@/lib/auth/google";
 import { oauthNonce } from "@/lib/auth/otp";
 import { writeOAuthState } from "@/lib/auth/request";
 import { assertCustomerApiReady } from "@/lib/auth/request";
@@ -13,10 +13,18 @@ export async function GET(request: Request) {
     const source = url.searchParams.get("source") === "login" ? "login" : "register";
     const returnTo = safeAuthReturnPath(url.searchParams.get("next"));
     const state = oauthNonce();
-    await writeOAuthState({ state, locale, returnTo, source });
+    const pkce = createGooglePkce();
+    await writeOAuthState({
+      state,
+      codeVerifier: pkce.verifier,
+      locale,
+      returnTo,
+      source,
+    });
     const destination = googleAuthorizeUrl({
       origin: url.origin,
       state,
+      codeChallenge: pkce.challenge,
     });
     return NextResponse.redirect(destination);
   } catch {

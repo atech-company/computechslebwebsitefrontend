@@ -1,14 +1,25 @@
+import "server-only";
+
 import { googleOAuthConfigured } from "@/lib/auth/config";
 import { AuthError } from "@/lib/auth/errors";
+import { resolveGoogleOAuthOrigin } from "@/lib/auth/google-utils";
 import { getServerEnv } from "@/lib/env";
 
-export function googleRedirectUri(origin: string): string {
-  return `${origin.replace(/\/$/, "")}/api/auth/google/callback`;
+export { createGooglePkce } from "@/lib/auth/google-utils";
+
+export function googleRedirectUri(requestOrigin: string): string {
+  const origin = resolveGoogleOAuthOrigin({
+    requestOrigin,
+    siteUrl: getServerEnv().NEXT_PUBLIC_SITE_URL,
+    production: process.env.NODE_ENV === "production",
+  });
+  return `${origin}/api/auth/google/callback`;
 }
 
 export function googleAuthorizeUrl(input: {
   origin: string;
   state: string;
+  codeChallenge: string;
 }): string {
   if (!googleOAuthConfigured()) {
     throw new AuthError(
@@ -24,8 +35,11 @@ export function googleAuthorizeUrl(input: {
     response_type: "code",
     scope: "openid email profile",
     state: input.state,
+    code_challenge: input.codeChallenge,
+    code_challenge_method: "S256",
     prompt: "select_account",
     access_type: "online",
+    include_granted_scopes: "true",
   });
   return `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`;
 }
@@ -33,6 +47,7 @@ export function googleAuthorizeUrl(input: {
 export async function exchangeGoogleCode(input: {
   origin: string;
   code: string;
+  codeVerifier: string;
 }): Promise<{
   sub: string;
   email: string;
@@ -56,7 +71,10 @@ export async function exchangeGoogleCode(input: {
       client_secret: env.AUTH_GOOGLE_CLIENT_SECRET.trim(),
       redirect_uri: googleRedirectUri(input.origin),
       grant_type: "authorization_code",
+      code_verifier: input.codeVerifier,
     }),
+    cache: "no-store",
+    signal: AbortSignal.timeout(10_000),
   });
   const tokenJson = (await tokenRes.json().catch(() => null)) as {
     access_token?: string;
@@ -68,6 +86,8 @@ export async function exchangeGoogleCode(input: {
 
   const userRes = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", {
     headers: { Authorization: `Bearer ${tokenJson.access_token}` },
+    cache: "no-store",
+    signal: AbortSignal.timeout(10_000),
   });
   const profile = (await userRes.json().catch(() => null)) as {
     sub?: string;
@@ -77,21 +97,18 @@ export async function exchangeGoogleCode(input: {
     family_name?: string;
     name?: string;
   } | null;
-  if (!userRes.ok || !profile?.sub || !profile.email) {
+  if (
+    !userRes.ok ||
+    !profile?.sub ||
+    !profile.email ||
+    profile.email_verified !== true
+  ) {
     throw new AuthError(
       "Google did not return a verified email.",
       401,
       "google_profile_failed",
     );
   }
-  if (profile.email_verified === false) {
-    throw new AuthError(
-      "Verify your Google email before continuing.",
-      401,
-      "google_unverified",
-    );
-  }
-
   const names = (profile.name || "").split(" ").filter(Boolean);
   return {
     sub: profile.sub,
