@@ -1,12 +1,19 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import Image from "next/image";
 import { Music2, Snowflake, TreePine, VolumeX } from "lucide-react";
 import { useLocale } from "next-intl";
 import { cn } from "@/lib/utils";
 
 const CHRISTMAS_THEME_KEY = "computechs-christmas-theme";
 const SNOWFLAKES = [3, 8, 14, 20, 27, 34, 41, 48, 55, 62, 69, 76, 83, 89, 95];
+const CHRISTMAS_LIGHTS = [
+  "#ef4444",
+  "#fbbf24",
+  "#22c55e",
+  "#38bdf8",
+] as const;
 const BEAT_SECONDS = 0.34;
 
 const NOTES = {
@@ -237,8 +244,17 @@ export function ChristmasExperience() {
 
         {themeOn ? (
           <div className="christmas-site-lights" aria-hidden="true">
-            {Array.from({ length: 16 }, (_, index) => (
-              <span key={index} />
+            {Array.from({ length: 20 }, (_, index) => (
+              <span
+                key={index}
+                style={
+                  {
+                    "--bulb-color": CHRISTMAS_LIGHTS[index % CHRISTMAS_LIGHTS.length],
+                    "--bulb-delay": `${(index % 7) * -0.24}s`,
+                    "--bulb-drop": `${0.12 + (index % 3) * 0.12}rem`,
+                  } as React.CSSProperties
+                }
+              />
             ))}
           </div>
         ) : null}
@@ -264,11 +280,28 @@ export function ChristmasExperience() {
 
       {themeOn ? (
         <div className="christmas-santa-flight" aria-hidden="true">
-          <span>🎅🏻</span>
-          <span>🛷</span>
-          <i />
-          <span>🦌</span>
-          <span>🦌</span>
+          <Image
+            src="/christmas/santa-sleigh-realistic.png"
+            alt=""
+            width={2172}
+            height={724}
+            sizes="(max-width: 767px) 30rem, 62rem"
+            className="h-auto w-full"
+          />
+        </div>
+      ) : null}
+
+      {themeOn ? (
+        <div className="christmas-tree-decoration" aria-hidden="true">
+          <span className="christmas-tree-glow" />
+          <Image
+            src="/christmas/christmas-tree-realistic.png"
+            alt=""
+            width={1024}
+            height={1536}
+            sizes="(max-width: 767px) 7.5rem, 12rem"
+            className="relative h-auto w-full"
+          />
         </div>
       ) : null}
     </>
