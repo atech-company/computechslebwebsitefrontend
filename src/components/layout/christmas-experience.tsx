@@ -158,18 +158,26 @@ export function ChristmasExperience() {
     }
   }, []);
 
+  const toggleTheme = useCallback(() => {
+    if (themeOn) stopMusic();
+    setThemeOn(!themeOn);
+  }, [stopMusic, themeOn]);
+
   useEffect(() => {
-    const saved = window.localStorage.getItem(CHRISTMAS_THEME_KEY);
-    setThemeOn(saved === null ? isChristmasSeason() : saved === "on");
-    setPreferenceReady(true);
+    const frame = window.requestAnimationFrame(() => {
+      const saved = window.localStorage.getItem(CHRISTMAS_THEME_KEY);
+      setThemeOn(saved === null ? isChristmasSeason() : saved === "on");
+      setPreferenceReady(true);
+    });
+
+    return () => window.cancelAnimationFrame(frame);
   }, []);
 
   useEffect(() => {
     if (!preferenceReady) return;
     window.localStorage.setItem(CHRISTMAS_THEME_KEY, themeOn ? "on" : "off");
     document.documentElement.dataset.christmas = themeOn ? "on" : "off";
-    if (!themeOn) stopMusic();
-  }, [preferenceReady, stopMusic, themeOn]);
+  }, [preferenceReady, themeOn]);
 
   useEffect(() => {
     return () => {
@@ -198,7 +206,7 @@ export function ChristmasExperience() {
               type="button"
               className={cn("christmas-control", themeOn && "is-on")}
               aria-pressed={themeOn}
-              onClick={() => setThemeOn((value) => !value)}
+              onClick={toggleTheme}
             >
               <TreePine className="h-4 w-4" aria-hidden="true" />
               {themeOn

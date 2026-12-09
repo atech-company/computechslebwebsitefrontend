@@ -520,62 +520,94 @@ html[data-christmas="on"] .christmas-hero .campaign-slide-surface {
 
 .christmas-santa-flight {
   position: fixed;
-  top: clamp(8rem, 18vh, 13rem);
+  top: clamp(12rem, 25vh, 15rem);
   left: 0;
   z-index: 36;
-  display: flex;
-  align-items: center;
-  gap: 0.14em;
-  width: max-content;
-  color: white;
-  font-size: clamp(2.25rem, 5vw, 4.5rem);
-  filter: drop-shadow(0 0.45rem 0.35rem rgb(15 23 42 / 32%));
+  width: clamp(34rem, 58vw, 64rem);
+  filter:
+    drop-shadow(0 0.8rem 0.65rem rgb(15 23 42 / 24%))
+    drop-shadow(0 0 1.2rem rgb(254 215 150 / 14%));
   pointer-events: none;
-  animation: christmas-santa-flight 16s linear infinite;
+  will-change: transform;
+  animation: christmas-santa-flight 19s linear infinite;
 }
 
-.christmas-santa-flight i {
-  width: clamp(1.2rem, 3vw, 2.75rem);
-  border-top: 2px dashed rgba(255, 255, 255, 0.78);
+.christmas-tree-decoration {
+  position: fixed;
+  right: clamp(0.4rem, 1.8vw, 1.5rem);
+  bottom: 0;
+  z-index: 34;
+  width: clamp(9.5rem, 14vw, 13rem);
+  pointer-events: none;
+  filter: drop-shadow(0 0.8rem 1rem rgb(15 23 42 / 22%));
+}
+
+[dir="rtl"] .christmas-tree-decoration {
+  right: auto;
+  left: clamp(0.4rem, 1.8vw, 1.5rem);
+}
+
+.christmas-tree-glow {
+  position: absolute;
+  inset: 12% 8% 4%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgb(250 204 21 / 20%), transparent 68%);
+  filter: blur(1rem);
+  animation: christmas-tree-glow 3.4s ease-in-out infinite;
 }
 
 .christmas-site-lights {
   position: absolute;
-  bottom: -0.58rem;
+  bottom: -1.18rem;
   inset-inline: 0;
   z-index: 1;
   display: flex;
   justify-content: space-around;
-  padding-inline: 2%;
+  height: 1.35rem;
+  padding-inline: 1.5%;
   pointer-events: none;
 }
 
 .christmas-site-lights::before {
   position: absolute;
-  top: 0;
+  top: 0.16rem;
   inset-inline: 0;
-  height: 1px;
-  background: rgba(255, 255, 255, 0.22);
+  height: 0.12rem;
+  background: linear-gradient(#171717, #3f3f46 48%, #09090b);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 45%);
   content: "";
 }
 
 .christmas-site-lights span {
-  width: 0.42rem;
-  height: 0.62rem;
-  border-radius: 0 0 999px 999px;
-  background: #ef4444;
-  box-shadow: 0 0 0.7rem currentColor;
-  color: #ef4444;
+  position: relative;
+  top: 0.36rem;
+  width: 0.58rem;
+  height: 0.82rem;
+  border: 1px solid color-mix(in srgb, var(--bulb-color) 72%, white);
+  border-radius: 44% 44% 52% 52%;
+  background:
+    radial-gradient(circle at 35% 25%, rgb(255 255 255 / 96%) 0 7%, transparent 18%),
+    radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--bulb-color) 68%, white), var(--bulb-color) 72%);
+  box-shadow:
+    inset 0 -0.16rem 0.2rem rgb(0 0 0 / 22%),
+    0 0 0.38rem var(--bulb-color),
+    0 0 0.9rem color-mix(in srgb, var(--bulb-color) 72%, transparent);
+  transform: translateY(var(--bulb-drop));
+  animation: christmas-bulb-glow 2.1s ease-in-out infinite;
+  animation-delay: var(--bulb-delay);
 }
 
-.christmas-site-lights span:nth-child(3n + 2) {
-  background: #facc15;
-  color: #facc15;
-}
-
-.christmas-site-lights span:nth-child(3n) {
-  background: #22c55e;
-  color: #22c55e;
+.christmas-site-lights span::before {
+  position: absolute;
+  top: -0.34rem;
+  left: 50%;
+  width: 0.38rem;
+  height: 0.34rem;
+  border-radius: 0.08rem 0.08rem 0 0;
+  background: linear-gradient(90deg, #27272a, #71717a 48%, #18181b);
+  box-shadow: inset 0 1px rgb(255 255 255 / 18%);
+  content: "";
+  transform: translateX(-50%);
 }
 
 @keyframes christmas-snowfall {
@@ -589,13 +621,37 @@ html[data-christmas="on"] .christmas-hero .campaign-slide-surface {
 
 @keyframes christmas-santa-flight {
   0% {
-    transform: translate3d(-24vw, 2vh, 0) rotate(-4deg);
+    transform: translate3d(-72rem, 2vh, 0) rotate(-2deg);
   }
   45% {
-    transform: translate3d(48vw, -4vh, 0) rotate(2deg);
+    transform: translate3d(48vw, -3vh, 0) rotate(1deg);
   }
   100% {
-    transform: translate3d(124vw, 2vh, 0) rotate(-3deg);
+    transform: translate3d(calc(100vw + 4rem), 2vh, 0) rotate(-1deg);
+  }
+}
+
+@keyframes christmas-bulb-glow {
+  0%,
+  100% {
+    opacity: 0.72;
+    filter: brightness(0.82);
+  }
+  45% {
+    opacity: 1;
+    filter: brightness(1.28);
+  }
+}
+
+@keyframes christmas-tree-glow {
+  0%,
+  100% {
+    opacity: 0.58;
+    transform: scale(0.96);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.04);
   }
 }
 
@@ -641,12 +697,34 @@ html[data-christmas="on"] .christmas-hero .campaign-slide-surface {
     padding-inline: 0.58rem;
     font-size: 0.875rem;
   }
+
+  .christmas-santa-flight {
+    width: 30rem;
+  }
+
+  .christmas-tree-decoration {
+    width: 7.5rem;
+    opacity: 0.92;
+  }
+
+  .christmas-site-lights {
+    padding-inline: 0.5%;
+  }
+
+  .christmas-site-lights span:nth-child(even) {
+    display: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .christmas-site-snow,
   .christmas-santa-flight {
     display: none;
+  }
+
+  .christmas-site-lights span,
+  .christmas-tree-glow {
+    animation: none;
   }
 }
 

@@ -20,6 +20,7 @@ const serverSchema = z.object({
   AUTH_TWILIO_ACCOUNT_SID: z.string().optional().default(""),
   AUTH_TWILIO_AUTH_TOKEN: z.string().optional().default(""),
   AUTH_TWILIO_FROM: z.string().optional().default(""),
+  ORDER_NOTIFICATION_ADMIN_PHONE: z.string().default("76349746"),
   SPONSOR_POPUP_ENABLED: z.string().optional().default(""),
   ADMIN_CAMPAIGN_TOKEN: z.string().optional().default(""),
   ADMIN_DATABASE_URL: z.string().optional().default(""),
@@ -54,6 +55,8 @@ export function getServerEnv(): ServerEnv {
     AUTH_TWILIO_ACCOUNT_SID: process.env.AUTH_TWILIO_ACCOUNT_SID,
     AUTH_TWILIO_AUTH_TOKEN: process.env.AUTH_TWILIO_AUTH_TOKEN,
     AUTH_TWILIO_FROM: process.env.AUTH_TWILIO_FROM,
+    ORDER_NOTIFICATION_ADMIN_PHONE:
+      process.env.ORDER_NOTIFICATION_ADMIN_PHONE,
     SPONSOR_POPUP_ENABLED: process.env.SPONSOR_POPUP_ENABLED,
     ADMIN_CAMPAIGN_TOKEN: process.env.ADMIN_CAMPAIGN_TOKEN,
     ADMIN_DATABASE_URL: process.env.ADMIN_DATABASE_URL,
