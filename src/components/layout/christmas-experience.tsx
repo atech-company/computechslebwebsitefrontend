@@ -293,7 +293,7 @@ export function ChristmasExperience() {
             alt=""
             width={2172}
             height={724}
-            sizes="(max-width: 767px) 30rem, 62rem"
+            sizes="(max-width: 767px) 46vw, 30vw"
             className="h-auto w-full"
           />
         </div>
@@ -307,7 +307,7 @@ export function ChristmasExperience() {
             alt=""
             width={1024}
             height={1536}
-            sizes="(max-width: 767px) 7.5rem, 12rem"
+            sizes="(max-width: 767px) 15vw, 8vw"
             className="relative h-auto w-full"
           />
         </div>

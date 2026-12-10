@@ -519,24 +519,39 @@ html[data-christmas="on"] .christmas-hero .campaign-slide-surface {
 }
 
 .christmas-santa-flight {
+  --santa-start: -32rem;
   position: fixed;
-  top: clamp(8rem, 18vh, 13rem);
+  top: clamp(7rem, 14vh, 9rem);
   left: 0;
   z-index: 36;
-  display: flex;
-  align-items: center;
-  gap: 0.14em;
-  width: max-content;
-  color: white;
-  font-size: clamp(2.25rem, 5vw, 4.5rem);
+  width: clamp(18rem, 30vw, 30rem);
   filter: drop-shadow(0 0.45rem 0.35rem rgb(15 23 42 / 32%));
   pointer-events: none;
+  will-change: transform;
   animation: christmas-santa-flight 16s linear infinite;
 }
 
-.christmas-santa-flight i {
-  width: clamp(1.2rem, 3vw, 2.75rem);
-  border-top: 2px dashed rgba(255, 255, 255, 0.78);
+.christmas-tree-decoration {
+  position: fixed;
+  right: clamp(0.4rem, 1.5vw, 1.25rem);
+  bottom: clamp(0.35rem, 1vh, 0.75rem);
+  z-index: 34;
+  width: clamp(5.5rem, 8vw, 8rem);
+  pointer-events: none;
+  filter: drop-shadow(0 0.65rem 0.8rem rgb(15 23 42 / 22%));
+}
+
+[dir="rtl"] .christmas-tree-decoration {
+  right: auto;
+  left: clamp(0.4rem, 1.5vw, 1.25rem);
+}
+
+.christmas-tree-glow {
+  position: absolute;
+  inset: 14% 8% 3%;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgb(250 204 21 / 18%), transparent 70%);
+  filter: blur(0.75rem);
 }
 
 .christmas-site-lights {
@@ -589,7 +604,7 @@ html[data-christmas="on"] .christmas-hero .campaign-slide-surface {
 
 @keyframes christmas-santa-flight {
   0% {
-    transform: translate3d(-24vw, 2vh, 0) rotate(-4deg);
+    transform: translate3d(var(--santa-start), 2vh, 0) rotate(-4deg);
   }
   45% {
     transform: translate3d(48vw, -4vh, 0) rotate(2deg);
@@ -640,6 +655,26 @@ html[data-christmas="on"] .christmas-hero .campaign-slide-surface {
   .christmas-control {
     padding-inline: 0.58rem;
     font-size: 0.875rem;
+  }
+
+  .christmas-santa-flight {
+    --santa-start: -15rem;
+    top: clamp(6rem, 16vh, 7.5rem);
+    width: clamp(10.5rem, 46vw, 14rem);
+    filter: drop-shadow(0 0.3rem 0.25rem rgb(15 23 42 / 28%));
+    animation-duration: 13s;
+  }
+
+  .christmas-tree-decoration {
+    right: 0.25rem;
+    bottom: 0.25rem;
+    width: clamp(3.75rem, 15vw, 5rem);
+    opacity: 0.94;
+  }
+
+  [dir="rtl"] .christmas-tree-decoration {
+    right: auto;
+    left: 0.25rem;
   }
 }
 
