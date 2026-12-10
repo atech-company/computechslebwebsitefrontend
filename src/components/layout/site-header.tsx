@@ -88,13 +88,20 @@ export function SiteHeader({
 
           <Link
             href="/"
-            className="absolute left-1/2 top-1/2 h-12 w-52 -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-xl bg-white px-4"
+            className="absolute left-1/2 top-1/2 h-12 w-52 -translate-x-1/2 -translate-y-1/2"
             aria-label="Computechs home"
           >
             {logoUrl ? (
               <img src={logoUrl} alt="Computechs Technology" className="h-full w-full object-contain" />
             ) : (
-              <Image src="/computechs-logo.png" alt="Computechs Technology" fill priority className="object-cover" sizes="208px" />
+              <Image
+                src="/computechs-logo.png"
+                alt="Computechs Technology"
+                fill
+                priority
+                className="object-cover"
+                sizes="208px"
+              />
             )}
           </Link>
 
@@ -125,13 +132,20 @@ export function SiteHeader({
 
           <Link
             href="/"
-            className="relative h-11 w-32 shrink-0 overflow-hidden rounded-lg bg-white px-2 lg:hidden"
+            className="relative h-11 w-32 shrink-0 lg:hidden"
             aria-label="Computechs home"
           >
             {logoUrl ? (
               <img src={logoUrl} alt="Computechs Technology" className="h-full w-full object-contain" />
             ) : (
-              <Image src="/computechs-logo.png" alt="Computechs Technology" fill priority className="object-cover" sizes="128px" />
+              <Image
+                src="/computechs-logo.png"
+                alt="Computechs Technology"
+                fill
+                priority
+                  className="object-cover"
+                sizes="128px"
+              />
             )}
           </Link>
 
