@@ -43,36 +43,36 @@ export async function SiteFooter({ note, supportEmail, returnsUrl, privacyUrl }:
   ];
 
   return (
-    <footer className="content-auto-section mt-auto border-t border-border bg-surface-subtle text-foreground">
+    <footer className="content-auto-section mt-auto border-t border-white/10 bg-[#050a35] text-white">
       <div className="site-container grid gap-10 py-14 lg:grid-cols-12">
         <div className="lg:col-span-4">
           <Link
             href="/"
-            className="inline-block text-[17px] font-semibold tracking-[0.12em] text-foreground"
+            className="inline-block text-[17px] font-semibold tracking-[0.12em] text-white"
           >
             COMPUTECHS
           </Link>
-          <p className="mt-4 max-w-sm text-sm leading-relaxed text-muted">
+          <p className="mt-4 max-w-sm text-sm leading-relaxed text-white/65">
             {t("aboutText")}
           </p>
           {telephone ? (
             <a
               href={`tel:${telephone}`}
-              className="mt-3 inline-block text-sm font-medium text-accent hover:underline"
+              className="mt-3 inline-block text-sm font-medium text-cyan hover:underline"
             >
               {telephone}
             </a>
           ) : null}
           <a
             href={`mailto:${email}`}
-            className="mt-2 block text-sm font-medium text-accent hover:underline"
+            className="mt-2 block text-sm font-medium text-cyan hover:underline"
           >
             {email}
           </a>
         </div>
 
         <div className="lg:col-span-2">
-          <h3 className="text-sm font-semibold text-foreground">
+          <h3 className="text-sm font-semibold text-white">
             {t("about")}
           </h3>
           <ul className="mt-4 space-y-2.5">
@@ -80,7 +80,7 @@ export async function SiteFooter({ note, supportEmail, returnsUrl, privacyUrl }:
               <li key={`${link.href}-${link.label}`}>
                 <Link
                   href={link.href}
-                  className="text-sm text-muted transition-colors hover:text-accent"
+                  className="text-sm text-white/65 transition-colors hover:text-cyan"
                 >
                   {link.label}
                 </Link>
@@ -90,7 +90,7 @@ export async function SiteFooter({ note, supportEmail, returnsUrl, privacyUrl }:
         </div>
 
         <div className="lg:col-span-3">
-          <h3 className="text-sm font-semibold text-foreground">
+          <h3 className="text-sm font-semibold text-white">
             {t("customerService")}
           </h3>
           <ul className="mt-4 space-y-2.5">
@@ -101,14 +101,14 @@ export async function SiteFooter({ note, supportEmail, returnsUrl, privacyUrl }:
                     href={link.href}
                     target="_blank"
                     rel="noreferrer"
-                    className="text-sm text-muted transition-colors hover:text-accent"
+                    className="text-sm text-white/65 transition-colors hover:text-cyan"
                   >
                     {link.label}
                   </a>
                 ) : (
                   <Link
                     href="/contact"
-                    className="text-sm text-muted transition-colors hover:text-accent"
+                    className="text-sm text-white/65 transition-colors hover:text-cyan"
                   >
                     {link.label}
                   </Link>
@@ -119,17 +119,17 @@ export async function SiteFooter({ note, supportEmail, returnsUrl, privacyUrl }:
         </div>
 
         <div className="lg:col-span-3">
-          <h3 className="text-sm font-semibold text-foreground">
+          <h3 className="text-sm font-semibold text-white">
             {t("newsletter")}
           </h3>
-          <p className="mt-4 text-sm text-muted">{tMeta("tagline")}</p>
+          <p className="mt-4 text-sm text-white/65">{tMeta("tagline")}</p>
           <form className="mt-4 flex flex-col gap-2 sm:flex-row" action="#">
             <input
               type="email"
               name="email"
               required
               placeholder={t("newsletterPlaceholder")}
-              className="h-11 flex-1 rounded-xl border border-border bg-card px-4 text-sm text-foreground placeholder:text-muted focus-visible:border-accent focus-visible:outline-none"
+              className="h-11 flex-1 rounded-xl border border-white/15 bg-white/10 px-4 text-sm text-white placeholder:text-white/45 focus-visible:border-cyan focus-visible:outline-none"
             />
             <button
               type="submit"
@@ -141,9 +141,9 @@ export async function SiteFooter({ note, supportEmail, returnsUrl, privacyUrl }:
         </div>
       </div>
 
-      <Separator className="bg-border" />
+      <Separator className="bg-white/10" />
 
-      <div className="site-container flex flex-col items-center justify-between gap-2 py-6 text-xs text-muted sm:flex-row">
+      <div className="site-container flex flex-col items-center justify-between gap-2 py-6 text-xs text-white/55 sm:flex-row">
         <p>
           © {year} {tMeta("siteName")}. {t("rights")}
         </p>

@@ -3,11 +3,11 @@ import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { HomeHero } from "@/components/homepage/hero";
+import { CategoryShowcase } from "@/components/homepage/category-showcase";
 import { SectionHeading } from "@/components/homepage/section-heading";
 import { ProductGrid } from "@/components/products/product-grid";
 import { FadeIn } from "@/components/animations/fade-in";
 import { RecentlyViewedSection } from "@/components/homepage/recently-viewed";
-import { CategoryIconSlider } from "@/components/homepage/category-icon-slider";
 import { PublishedBlocks } from "@/components/homepage/published-blocks";
 import {
   getBrands,
@@ -153,15 +153,7 @@ export default async function HomePage({ params }: Props) {
           __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
         }}
       />
-      <HomeHero
-        slides={hero.slides}
-        settings={hero.settings}
-        browseLabel={t("explore")}
-      />
-
-      <CategoryIconSlider categories={topCategories} locale={locale} />
-
-      <PublishedBlocks locale={locale as "en" | "ar"} />
+      <CategoryShowcase slides={hero.slides} locale={locale} />
 
       <section className="content-auto-section bg-surface-subtle py-16 lg:py-20">
         <div className="site-container">
@@ -175,6 +167,18 @@ export default async function HomePage({ params }: Props) {
           </FadeIn>
         </div>
       </section>
+
+      <section className="site-container content-auto-section py-8 sm:py-12">
+        <div className="overflow-hidden rounded-[1.5rem] border border-border">
+          <HomeHero
+            slides={hero.slides}
+            settings={hero.settings}
+            browseLabel={t("explore")}
+          />
+        </div>
+      </section>
+
+      <PublishedBlocks locale={locale as "en" | "ar"} />
 
       <section className="site-container content-auto-section py-16 lg:py-20">
         <FadeIn>
