@@ -43,23 +43,23 @@ export function CategoryShowcase({ slides, locale }: { slides: HeroSlide[]; loca
 
   return (
     <>
-      <section className="bg-[#f5f6f8] py-3 sm:py-4" aria-label={language === "ar" ? "فئات المتجر" : "Shop categories"}>
+      <section className="bg-surface-subtle py-3 sm:py-4" aria-label={language === "ar" ? "فئات المتجر" : "Shop categories"}>
         <div className="site-container">
           <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-12 lg:auto-rows-[13.5rem]">
             {items.map((slide, index) => (
               <Link
                 key={slide.id}
                 href={slide.href}
-                className={`group relative isolate overflow-hidden rounded-[1.15rem] border border-slate-200 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition duration-200 hover:-translate-y-0.5 hover:border-slate-300 ${tileLayout[index] ?? "min-h-[11.5rem] lg:col-span-3"}`}
+                className={`group relative isolate overflow-hidden rounded-[1.15rem] border border-border bg-card shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition duration-200 hover:-translate-y-0.5 hover:border-slate-300 dark:hover:border-slate-600 ${tileLayout[index] ?? "min-h-[11.5rem] lg:col-span-3"}`}
               >
                 <div className="absolute inset-x-0 top-0 z-10 flex items-start justify-between gap-2 p-4 sm:p-5">
                   <div>
-                    <h2 className="max-w-[14ch] text-xl font-bold tracking-[-0.035em] text-slate-950 sm:text-2xl">
+                    <h2 className="max-w-[14ch] text-xl font-bold tracking-[-0.035em] text-foreground sm:text-2xl">
                       {labels[index] || slide.eyebrow}
                     </h2>
-                    {index < 2 ? <p className="mt-1 line-clamp-3 max-w-[24ch] text-sm leading-5 text-slate-500">{slide.subtitle}</p> : null}
+                    {index < 2 ? <p className="mt-1 line-clamp-3 max-w-[24ch] text-sm leading-5 text-muted">{slide.subtitle}</p> : null}
                   </div>
-                  <span className="rounded-full border border-slate-200 bg-white/90 px-3 py-1 text-xs font-semibold text-slate-700">
+                  <span className="rounded-full border border-border bg-card/90 px-3 py-1 text-xs font-semibold text-foreground">
                     {language === "ar" ? "تسوق" : "Shop"}
                   </span>
                 </div>
@@ -80,16 +80,16 @@ export function CategoryShowcase({ slides, locale }: { slides: HeroSlide[]; loca
         </div>
       </section>
 
-      <section className="border-y border-slate-200 bg-white" aria-label={language === "ar" ? "مزايا التسوق" : "Why shop with Computechs"}>
-        <div className="site-container grid gap-px bg-slate-200 sm:grid-cols-2 xl:grid-cols-4">
+      <section className="border-y border-border bg-card" aria-label={language === "ar" ? "مزايا التسوق" : "Why shop with Computechs"}>
+        <div className="site-container grid gap-px bg-border sm:grid-cols-2 xl:grid-cols-4">
           {trustItems[language].map((item) => (
-            <div key={item.title} className="flex min-h-28 items-center gap-4 bg-white px-5 py-5 sm:px-6">
+            <div key={item.title} className="flex min-h-28 items-center gap-4 bg-card px-5 py-5 sm:px-6">
               <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-[#050a35] text-cyan">
                 <item.icon className="h-6 w-6" aria-hidden="true" />
               </span>
               <div>
-                <h2 className="text-base font-semibold text-slate-950">{item.title}</h2>
-                <p className="mt-1 text-sm leading-5 text-slate-500">{item.body}</p>
+                <h2 className="text-base font-semibold text-foreground">{item.title}</h2>
+                <p className="mt-1 text-sm leading-5 text-muted">{item.body}</p>
               </div>
             </div>
           ))}
