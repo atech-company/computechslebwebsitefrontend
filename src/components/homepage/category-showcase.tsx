@@ -24,14 +24,14 @@ const trustItems = {
 } as const;
 
 const tileLayout = [
-  "col-span-2 min-h-[19rem] sm:min-h-[23rem] lg:col-span-8 lg:row-span-2 lg:min-h-[32rem]",
-  "col-span-2 min-h-[18rem] sm:col-span-1 lg:col-span-4 lg:row-span-2 lg:min-h-[32rem]",
-  "min-h-[14rem] sm:min-h-[18rem] lg:col-span-3",
-  "min-h-[14rem] sm:min-h-[18rem] lg:col-span-3",
-  "min-h-[14rem] sm:min-h-[18rem] lg:col-span-3",
-  "min-h-[14rem] sm:min-h-[18rem] lg:col-span-3",
-  "min-h-[14rem] sm:min-h-[18rem] lg:col-span-3",
-  "min-h-[14rem] sm:min-h-[18rem] lg:col-span-3",
+  "col-span-2 min-h-[16rem] sm:min-h-[19rem] md:min-h-[21rem] lg:col-span-8 lg:row-span-2 lg:min-h-[28rem]",
+  "col-span-2 min-h-[16rem] sm:col-span-1 sm:min-h-[17rem] md:min-h-[19rem] lg:col-span-4 lg:row-span-2 lg:min-h-[28rem]",
+  "min-h-[11.5rem] sm:min-h-[14rem] lg:col-span-3 lg:min-h-0",
+  "min-h-[11.5rem] sm:min-h-[14rem] lg:col-span-3 lg:min-h-0",
+  "min-h-[11.5rem] sm:min-h-[14rem] lg:col-span-3 lg:min-h-0",
+  "min-h-[11.5rem] sm:min-h-[14rem] lg:col-span-3 lg:min-h-0",
+  "min-h-[11.5rem] sm:min-h-[14rem] lg:col-span-3 lg:min-h-0",
+  "min-h-[11.5rem] sm:min-h-[14rem] lg:col-span-3 lg:min-h-0",
 ] as const;
 
 export function CategoryShowcase({ slides, locale }: { slides: HeroSlide[]; locale: string }) {
@@ -43,34 +43,34 @@ export function CategoryShowcase({ slides, locale }: { slides: HeroSlide[]; loca
 
   return (
     <>
-      <section className="bg-[#f5f6f8] py-4 sm:py-6" aria-label={language === "ar" ? "فئات المتجر" : "Shop categories"}>
+      <section className="bg-[#f5f6f8] py-3 sm:py-4" aria-label={language === "ar" ? "فئات المتجر" : "Shop categories"}>
         <div className="site-container">
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-12 lg:auto-rows-[15.5rem] lg:gap-4">
+          <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-12 lg:auto-rows-[13.5rem]">
             {items.map((slide, index) => (
               <Link
                 key={slide.id}
                 href={slide.href}
-                className={`group relative isolate overflow-hidden rounded-[1.35rem] border border-slate-200 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition duration-200 hover:-translate-y-0.5 hover:border-slate-300 ${tileLayout[index] ?? "min-h-[14rem] lg:col-span-3"}`}
+                className={`group relative isolate overflow-hidden rounded-[1.15rem] border border-slate-200 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition duration-200 hover:-translate-y-0.5 hover:border-slate-300 ${tileLayout[index] ?? "min-h-[11.5rem] lg:col-span-3"}`}
               >
-                <div className="absolute inset-x-0 top-0 z-10 flex items-start justify-between gap-3 p-5 sm:p-6">
+                <div className="absolute inset-x-0 top-0 z-10 flex items-start justify-between gap-2 p-4 sm:p-5">
                   <div>
                     <h2 className="max-w-[14ch] text-xl font-bold tracking-[-0.035em] text-slate-950 sm:text-2xl">
                       {labels[index] || slide.eyebrow}
                     </h2>
-                    {index < 2 ? <p className="mt-1 max-w-[24ch] text-sm leading-5 text-slate-500">{slide.subtitle}</p> : null}
+                    {index < 2 ? <p className="mt-1 line-clamp-3 max-w-[24ch] text-sm leading-5 text-slate-500">{slide.subtitle}</p> : null}
                   </div>
                   <span className="rounded-full border border-slate-200 bg-white/90 px-3 py-1 text-xs font-semibold text-slate-700">
                     {language === "ar" ? "تسوق" : "Shop"}
                   </span>
                 </div>
 
-                <div className="absolute inset-x-0 bottom-0 top-[4.8rem] sm:top-[5.2rem]">
+                <div className={`absolute inset-x-0 bottom-0 ${index < 2 ? "top-[7.25rem] sm:top-[8rem]" : "top-[4rem] sm:top-[4.5rem]"}`}>
                   <Image
                     src={slide.desktopImage}
                     alt={slide.imageAlt}
                     fill
                     sizes={index === 0 ? "(max-width: 1023px) 100vw, 66vw" : "(max-width: 639px) 50vw, (max-width: 1023px) 50vw, 25vw"}
-                    className="object-contain object-bottom p-3 transition-transform duration-300 group-hover:scale-[1.025] sm:p-5"
+                    className="object-contain object-bottom p-2.5 transition-transform duration-300 group-hover:scale-[1.025] sm:p-4"
                     priority={index < 2}
                   />
                 </div>
