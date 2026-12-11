@@ -81,7 +81,7 @@ export function CategoryShowcase({ slides, locale }: { slides: HeroSlide[]; loca
       </section>
 
       <section className="border-y border-border bg-card" aria-label={language === "ar" ? "مزايا التسوق" : "Why shop with Computechs"}>
-        <div className="site-container grid gap-px bg-border sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid w-full gap-px bg-border sm:grid-cols-2 xl:grid-cols-4">
           {trustItems[language].map((item) => (
             <div key={item.title} className="flex min-h-28 items-center gap-4 bg-card px-5 py-5 sm:px-6">
               <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-[#050a35] text-cyan">
