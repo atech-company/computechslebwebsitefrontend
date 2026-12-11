@@ -35,3 +35,4 @@ export async function deleteAdminProduct(id: number) {
 export async function getAdminCustomers() { return restFetch<AdminCustomer[]>("/customers?per_page=30&orderby=registered_date&order=desc"); }
 export async function getAdminCoupons() { return restFetch<AdminCoupon[]>("/coupons?per_page=30&orderby=date&order=desc"); }
 export async function saveAdminCoupon(input: { code: string; amount: string; discount_type: "percent" | "fixed_cart" | "fixed_product"; description?: string; date_expires?: string | null }, id?: number) { return restFetch<AdminCoupon>(id ? `/coupons/${id}` : "/coupons", { method: id ? "PUT" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(input) }); }
+export async function deleteAdminCoupon(id: number) { return restFetch<AdminCoupon>(`/coupons/${id}?force=true`, { method: "DELETE" }); }

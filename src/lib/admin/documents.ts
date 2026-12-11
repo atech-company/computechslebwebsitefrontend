@@ -90,6 +90,16 @@ export async function restoreDocument(kind: DocumentKind, key: string, version: 
   return saveDocument({ kind, key, title: revision.title, status: kind === "channel" ? "disconnected" : revision.status, body }, actorId);
 }
 
+export async function deleteDocument(kind: "campaign" | "collection", key: string) {
+  await ensureAdminSchema();
+  const document = await getDocument(kind, key);
+  if (!document) throw new Error("That record was not found.");
+  const db = getAdminDb();
+  await db.execute("DELETE FROM admin_document_revisions WHERE document_id = ?", [document.id]);
+  await db.execute("DELETE FROM admin_documents WHERE id = ?", [document.id]);
+  return document;
+}
+
 export function parseDocumentBody(kind: DocumentKind, body: unknown, status: string) {
   if (kind === "theme") return { status, body: themeSchema.parse(body), key: "global" as const };
   if (kind === "code") return { status, body: z.object({ css: z.string().max(20000) }).parse(body) };

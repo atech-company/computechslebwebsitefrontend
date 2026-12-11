@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { getAdminSession, writeAudit } from "@/lib/admin/auth";
 import { inspectCss } from "@/lib/admin/css-policy";
-import { channelKey, documentKinds, getDocument, listDocumentRevisions, listDocuments, parseDocumentBody, restoreDocument, saveDocument, templateKey, type DocumentKind } from "@/lib/admin/documents";
+import { channelKey, deleteDocument, documentKinds, getDocument, listDocumentRevisions, listDocuments, parseDocumentBody, restoreDocument, saveDocument, templateKey, type DocumentKind } from "@/lib/admin/documents";
 import { canAccess, type Workspace } from "@/lib/admin/permissions";
 import { revalidateStorefront } from "@/lib/admin/revalidate-store";
 import { jsonError, jsonOk } from "@/lib/api-response";
@@ -71,6 +71,25 @@ export async function POST(request: Request) {
     const document = await restoreDocument(input.kind, input.key, input.version, user.id);
     await writeAudit(user.id, `${input.kind}.restored`, input.kind, input.key, { version: input.version, current: document.version });
     if (["theme", "code", "template", "collection", "setting"].includes(input.kind)) revalidateStorefront();
+    return jsonOk({ document });
+  } catch (error) { return jsonError(error); }
+}
+
+export async function DELETE(request: Request) {
+  try {
+    const user = await getAdminSession();
+    if (!user) return jsonOk({ message: "Sign in required" }, { status: 401 });
+    const input = z.object({
+      kind: z.enum(["campaign", "collection"]),
+      key: z.string().min(2).max(80),
+    }).parse(await request.json());
+    if (!canAccess(user.role, workspaceFor(input.kind))) {
+      return jsonOk({ message: "Permission denied" }, { status: 403 });
+    }
+    assertKey(input.kind, input.key);
+    const document = await deleteDocument(input.kind, input.key);
+    await writeAudit(user.id, `${input.kind}.deleted`, input.kind, input.key, { title: document.title });
+    if (input.kind === "collection") revalidateStorefront();
     return jsonOk({ document });
   } catch (error) { return jsonError(error); }
 }
