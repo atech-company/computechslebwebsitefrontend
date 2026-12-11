@@ -1,5 +1,9 @@
 import { NextResponse } from "next/server";
-import { createGooglePkce, googleAuthorizeUrl } from "@/lib/auth/google";
+import {
+  createGooglePkce,
+  googleAuthorizeUrl,
+  googleOAuthOrigin,
+} from "@/lib/auth/google";
 import { oauthNonce } from "@/lib/auth/otp";
 import { writeOAuthState } from "@/lib/auth/request";
 import { assertCustomerApiReady } from "@/lib/auth/request";
@@ -21,8 +25,9 @@ export async function GET(request: Request) {
       returnTo,
       source,
     });
+    const origin = googleOAuthOrigin(url.origin);
     const destination = googleAuthorizeUrl({
-      origin: url.origin,
+      origin,
       state,
       codeChallenge: pkce.challenge,
     });
@@ -31,6 +36,11 @@ export async function GET(request: Request) {
     const url = new URL(request.url);
     const locale = url.searchParams.get("locale") === "ar" ? "ar" : "en";
     const source = url.searchParams.get("source") === "login" ? "login" : "register";
-    return NextResponse.redirect(new URL(`/${locale}/account/${source}?error=google_config`, url.origin));
+    return NextResponse.redirect(
+      new URL(
+        `/${locale}/account/${source}?error=google_config`,
+        googleOAuthOrigin(url.origin),
+      ),
+    );
   }
 }

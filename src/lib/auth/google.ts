@@ -7,13 +7,16 @@ import { getServerEnv } from "@/lib/env";
 
 export { createGooglePkce } from "@/lib/auth/google-utils";
 
-export function googleRedirectUri(requestOrigin: string): string {
-  const origin = resolveGoogleOAuthOrigin({
+export function googleOAuthOrigin(requestOrigin: string): string {
+  return resolveGoogleOAuthOrigin({
     requestOrigin,
     siteUrl: getServerEnv().NEXT_PUBLIC_SITE_URL,
     production: process.env.NODE_ENV === "production",
   });
-  return `${origin}/api/auth/google/callback`;
+}
+
+export function googleRedirectUri(requestOrigin: string): string {
+  return `${googleOAuthOrigin(requestOrigin)}/api/auth/google/callback`;
 }
 
 export function googleAuthorizeUrl(input: {
