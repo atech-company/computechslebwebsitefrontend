@@ -1,15 +1,292 @@
 "use client";
 
-import { FormEvent, useMemo, useState } from "react";
-import type { AdminProduct } from "@/lib/admin/commerce";
+/* eslint-disable @next/next/no-img-element */
 
-type FormProduct = Partial<AdminProduct> & { name: string; regular_price: string; stock_quantity: number | null; stock_status: "instock" | "outofstock" | "onbackorder" };
-const blank: FormProduct = { name: "", sku: "", description: "", regular_price: "", sale_price: "", stock_quantity: 0, stock_status: "outofstock" };
+import { ChangeEvent, FormEvent, useMemo, useState } from "react";
+import { ArrowLeft, ChevronDown, ChevronUp, ExternalLink, ImagePlus, Plus, Trash2, Upload } from "lucide-react";
+import type { AdminProduct, AdminProductCategory, AdminProductImage, CommerceId } from "@/lib/admin/commerce";
 
-export function ProductWorkspace({ initial }: { initial: AdminProduct[] }) {
-  const [products, setProducts] = useState(initial); const [editing, setEditing] = useState<FormProduct | null>(null); const [query, setQuery] = useState(""); const [message, setMessage] = useState(""); const [pending, setPending] = useState(false); const [deleting, setDeleting] = useState<number | null>(null);
-  const visible = useMemo(() => products.filter((item) => `${item.name} ${item.sku}`.toLowerCase().includes(query.toLowerCase())), [products, query]);
-  async function save(event: FormEvent<HTMLFormElement>) { event.preventDefault(); if (!editing) return; setPending(true); setMessage(""); const form = new FormData(event.currentTarget); const stock = Number(form.get("stock") || 0); const body = { id: editing.id, name: form.get("name"), sku: form.get("sku") || undefined, regular_price: form.get("regularPrice"), sale_price: form.get("salePrice") || undefined, stock_quantity: stock, stock_status: stock > 0 ? "instock" : "outofstock", description: form.get("description") || undefined }; const response = await fetch("/api/admin/commerce/products", { method: editing.id ? "PUT" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); const data = await response.json() as { product?: AdminProduct; message?: string }; setPending(false); if (!response.ok || !data.product) return setMessage(data.message || "Could not save product."); setProducts((items) => editing.id ? items.map((item) => item.id === data.product!.id ? data.product! : item) : [data.product!, ...items]); setEditing(null); setMessage(editing.id ? "Product updated in WooCommerce." : "Product created in WooCommerce."); }
-  async function remove(product: AdminProduct) { if (!window.confirm(`Delete “${product.name}” from WooCommerce? This cannot be undone.`)) return; setDeleting(product.id); const response = await fetch("/api/admin/commerce/products", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: product.id }) }); const data = await response.json() as { message?: string }; setDeleting(null); if (!response.ok) return setMessage(data.message || "Could not delete product."); setProducts((items) => items.filter((item) => item.id !== product.id)); setMessage("Product deleted."); }
-  return <div className="admin-content space-y-5"><div className="flex justify-end"><button className="admin-primary" onClick={() => setEditing(blank)}>New product</button></div>{editing ? <form className="admin-panel grid gap-3 md:grid-cols-2" onSubmit={save}><div className="admin-section-title md:col-span-2"><div><p className="admin-kicker">{editing.id ? "EDIT PRODUCT" : "NEW PRODUCT"}</p><h2>{editing.id ? editing.name : "Create product"}</h2></div><button type="button" className="admin-quiet" onClick={() => setEditing(null)}>Cancel</button></div><input className="admin-input" required name="name" defaultValue={editing.name} placeholder="Product name"/><input className="admin-input" name="sku" defaultValue={editing.sku || ""} placeholder="SKU"/><input className="admin-input" required name="regularPrice" inputMode="decimal" defaultValue={editing.regular_price} placeholder="Regular price"/><input className="admin-input" name="salePrice" inputMode="decimal" defaultValue={editing.sale_price || ""} placeholder="Sale price (optional)"/><input className="admin-input" required name="stock" type="number" min="0" defaultValue={editing.stock_quantity ?? 0}/><textarea className="admin-input min-h-24 md:col-span-2" name="description" defaultValue={editing.description || editing.short_description || ""} placeholder="Product description"/><div className="md:col-span-2"><button className="admin-primary" disabled={pending}>{pending ? "Saving…" : editing.id ? "Save changes" : "Create product"}</button></div></form> : null}{message ? <p className="admin-feedback">{message}</p> : null}<div className="admin-panel overflow-hidden"><div className="admin-section-title"><div><p className="admin-kicker">WOOCOMMERCE CATALOG</p><h2>Products</h2></div><span>{visible.length} shown</span></div><div className="admin-workspace-tools"><input className="admin-input" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search product or SKU"/></div><div className="admin-table admin-products-table">{visible.map((item) => <div key={item.id}><div><b>{item.name}</b><span>{item.sku || `WooCommerce #${item.id}`}</span></div><span className={`admin-status ${item.stock_status}`}>{item.stock_status}</span><span>${item.price || item.regular_price}</span><div className="admin-row-actions"><button className="admin-quiet" onClick={() => setEditing({ ...item, stock_status: item.stock_status as FormProduct["stock_status"] })}>Edit</button><button className="admin-danger" disabled={deleting === item.id} onClick={() => void remove(item)}>{deleting === item.id ? "Deleting" : "Delete"}</button></div></div>)}</div></div></div>;
+type ProductStatus = AdminProduct["status"];
+type StockStatus = AdminProduct["stock_status"];
+type CatalogVisibility = AdminProduct["catalog_visibility"];
+
+type EditorProduct = {
+  id?: CommerceId;
+  slug?: string;
+  permalink?: string;
+  name: string;
+  status: ProductStatus;
+  featured: boolean;
+  catalogVisibility: CatalogVisibility;
+  description: string;
+  shortDescription: string;
+  sku: string;
+  regularPrice: string;
+  salePrice: string;
+  manageStock: boolean;
+  stockQuantity: number;
+  stockStatus: StockStatus;
+  weight: string;
+  length: string;
+  width: string;
+  height: string;
+  purchaseNote: string;
+  categoryIds: CommerceId[];
+  tagsText: string;
+  images: AdminProductImage[];
+};
+
+function blankProduct(): EditorProduct {
+  return {
+    name: "",
+    status: "draft",
+    featured: false,
+    catalogVisibility: "visible",
+    description: "",
+    shortDescription: "",
+    sku: "",
+    regularPrice: "",
+    salePrice: "",
+    manageStock: true,
+    stockQuantity: 0,
+    stockStatus: "outofstock",
+    weight: "",
+    length: "",
+    width: "",
+    height: "",
+    purchaseNote: "",
+    categoryIds: [],
+    tagsText: "",
+    images: [],
+  };
+}
+
+function editProduct(product: AdminProduct): EditorProduct {
+  return {
+    id: product.id,
+    slug: product.slug,
+    permalink: product.permalink,
+    name: product.name,
+    status: product.status || "draft",
+    featured: Boolean(product.featured),
+    catalogVisibility: product.catalog_visibility || "visible",
+    description: product.description || "",
+    shortDescription: product.short_description || "",
+    sku: product.sku || "",
+    regularPrice: product.regular_price || product.price || "",
+    salePrice: product.sale_price || "",
+    manageStock: Boolean(product.manage_stock),
+    stockQuantity: product.stock_quantity ?? 0,
+    stockStatus: product.stock_status || "outofstock",
+    weight: product.weight || "",
+    length: product.dimensions?.length || "",
+    width: product.dimensions?.width || "",
+    height: product.dimensions?.height || "",
+    purchaseNote: product.purchase_note || "",
+    categoryIds: (product.categories || []).map((category) => category.id),
+    tagsText: (product.tags || []).map((tag) => tag.name).join(", "),
+    images: product.images || [],
+  };
+}
+
+export function ProductWorkspace({ initial, categories, initialQuery = "" }: { initial: AdminProduct[]; categories: AdminProductCategory[]; initialQuery?: string }) {
+  const [products, setProducts] = useState(initial);
+  const [editing, setEditing] = useState<EditorProduct | null>(null);
+  const [query, setQuery] = useState(initialQuery);
+  const [message, setMessage] = useState("");
+  const [pending, setPending] = useState(false);
+  const [deleting, setDeleting] = useState<CommerceId | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const [imageUrl, setImageUrl] = useState("");
+
+  const visible = useMemo(
+    () => products.filter((item) => `${item.name} ${item.sku} ${item.categories?.map((category) => category.name).join(" ") || ""}`.toLowerCase().includes(query.toLowerCase())),
+    [products, query],
+  );
+
+  function update(patch: Partial<EditorProduct>) {
+    setEditing((current) => current ? { ...current, ...patch } : current);
+  }
+
+  async function save(statusOverride?: ProductStatus) {
+    if (!editing || pending) return;
+    if (editing.name.trim().length < 2) return setMessage("Add a product title.");
+    if (!/^\d+(\.\d{1,2})?$/.test(editing.regularPrice)) return setMessage("Add a valid regular price.");
+
+    setPending(true);
+    setMessage("");
+    const status = statusOverride || editing.status;
+    const body = {
+      id: editing.id,
+      name: editing.name.trim(),
+      status,
+      featured: editing.featured,
+      catalog_visibility: editing.catalogVisibility,
+      description: editing.description || undefined,
+      short_description: editing.shortDescription || undefined,
+      sku: editing.sku.trim() || undefined,
+      regular_price: editing.regularPrice,
+      sale_price: editing.salePrice || undefined,
+      manage_stock: editing.manageStock,
+      stock_quantity: editing.manageStock ? editing.stockQuantity : null,
+      stock_status: editing.manageStock ? (editing.stockQuantity > 0 ? "instock" : editing.stockStatus) : editing.stockStatus,
+      weight: editing.weight || undefined,
+      dimensions: { length: editing.length || "", width: editing.width || "", height: editing.height || "" },
+      purchase_note: editing.purchaseNote || undefined,
+      categories: editing.categoryIds.map((id) => ({ id })),
+      tags: editing.tagsText.split(",").map((name) => name.trim()).filter(Boolean).map((name) => ({ name })),
+      images: editing.images,
+    };
+    const response = await fetch("/api/admin/commerce/products", {
+      method: editing.id ? "PUT" : "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const data = await response.json() as { product?: AdminProduct; message?: string };
+    setPending(false);
+    if (!response.ok || !data.product) return setMessage(data.message || "Could not save product.");
+
+    const wasNew = !editing.id;
+    setProducts((items) => wasNew ? [data.product!, ...items] : items.map((item) => item.id === data.product!.id ? data.product! : item));
+    setEditing(editProduct(data.product));
+    setMessage(status === "publish" ? (wasNew ? "Product published in WooCommerce." : "Product changes published.") : "Product saved as a draft.");
+  }
+
+  async function uploadImages(event: ChangeEvent<HTMLInputElement>) {
+    const files = Array.from(event.target.files || []);
+    event.target.value = "";
+    if (!files.length || !editing) return;
+    setUploading(true);
+    setMessage("");
+    const uploaded: AdminProductImage[] = [];
+    for (const file of files) {
+      const form = new FormData();
+      form.append("image", file);
+      const response = await fetch("/api/admin/commerce/products/images", { method: "POST", body: form });
+      const data = await response.json() as { image?: AdminProductImage; message?: string };
+      if (!response.ok || !data.image) {
+        setUploading(false);
+        setMessage(data.message || `Could not upload ${file.name}.`);
+        return;
+      }
+      uploaded.push(data.image);
+    }
+    setEditing((current) => current ? { ...current, images: [...current.images, ...uploaded] } : current);
+    setUploading(false);
+    setMessage(`${uploaded.length} image${uploaded.length === 1 ? "" : "s"} uploaded. Save the product to keep them.`);
+  }
+
+  function addImageUrl() {
+    if (!editing) return;
+    try {
+      const src = new URL(imageUrl.trim()).toString();
+      update({ images: [...editing.images, { src, alt: editing.name }] });
+      setImageUrl("");
+    } catch {
+      setMessage("Enter a complete image URL beginning with http:// or https://.");
+    }
+  }
+
+  function moveImage(index: number, direction: -1 | 1) {
+    if (!editing) return;
+    const destination = index + direction;
+    if (destination < 0 || destination >= editing.images.length) return;
+    const images = [...editing.images];
+    const [image] = images.splice(index, 1);
+    images.splice(destination, 0, image);
+    update({ images });
+  }
+
+  async function remove(product: AdminProduct) {
+    if (!window.confirm(`Delete “${product.name}” from WooCommerce? This cannot be undone.`)) return;
+    setDeleting(product.id);
+    const response = await fetch("/api/admin/commerce/products", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: product.id }) });
+    const data = await response.json() as { message?: string };
+    setDeleting(null);
+    if (!response.ok) return setMessage(data.message || "Could not delete product.");
+    setProducts((items) => items.filter((item) => item.id !== product.id));
+    setMessage("Product deleted.");
+  }
+
+  if (editing) {
+    return (
+      <form className="admin-product-editor" onSubmit={(event: FormEvent<HTMLFormElement>) => { event.preventDefault(); void save(); }}>
+        <div className="admin-product-editor-head">
+          <div>
+            <button type="button" className="admin-product-back" onClick={() => { setEditing(null); setMessage(""); }}><ArrowLeft size={16}/> Products</button>
+            <div className="admin-product-heading"><h2>{editing.id ? editing.name : "Add product"}</h2>{editing.id ? <span className={`admin-status ${editing.status === "publish" ? "instock" : ""}`}>{editing.status === "publish" ? "Active" : editing.status}</span> : null}</div>
+          </div>
+          <div className="admin-product-actions">
+            {editing.id && editing.slug ? <a className="admin-quiet" href={editing.permalink || `/en/product/${editing.slug}`} target="_blank" rel="noreferrer">View <ExternalLink size={14}/></a> : null}
+            <button type="button" className="admin-quiet" disabled={pending} onClick={() => void save("draft")}>Save draft</button>
+            <button className="admin-primary" disabled={pending}>{pending ? "Saving…" : editing.status === "publish" ? (editing.id ? "Save changes" : "Publish") : "Save product"}</button>
+          </div>
+        </div>
+
+        {message ? <p className="admin-feedback admin-product-feedback">{message}</p> : null}
+
+        <div className="admin-product-layout">
+          <div className="admin-product-main">
+            <section className="admin-panel admin-product-section">
+              <label>Title<input className="admin-input" required value={editing.name} onChange={(event) => update({ name: event.target.value })} placeholder="Short sleeve t-shirt"/></label>
+              <label>Description <small>Full product details shown lower on the product page.</small><textarea className="admin-input admin-rich-text" value={editing.description} onChange={(event) => update({ description: event.target.value })} placeholder="Describe materials, features, specifications, and what is included."/></label>
+              <label>Short description <small>Quick summary shown near the price and Add to cart button.</small><textarea className="admin-input admin-short-text" value={editing.shortDescription} onChange={(event) => update({ shortDescription: event.target.value })} placeholder="The most important product benefits in a few lines."/></label>
+            </section>
+
+            <section className="admin-panel admin-product-section">
+              <div className="admin-section-title"><div><h2>Media</h2><p>Add up to 30 images. The first image is the product cover.</p></div><label className="admin-quiet admin-upload-button"><Upload size={14}/>{uploading ? "Uploading…" : "Upload images"}<input type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple disabled={uploading} onChange={(event) => void uploadImages(event)}/></label></div>
+              {editing.images.length ? <div className="admin-product-media-grid">{editing.images.map((image, index) => <article key={`${image.id || image.src}-${index}`} className={index === 0 ? "is-cover" : ""}><img src={image.src} alt={image.alt || editing.name}/><div className="admin-product-media-meta"><span>{index === 0 ? "Cover" : `Image ${index + 1}`}</span><div><button type="button" aria-label="Move image up" disabled={index === 0} onClick={() => moveImage(index, -1)}><ChevronUp size={14}/></button><button type="button" aria-label="Move image down" disabled={index === editing.images.length - 1} onClick={() => moveImage(index, 1)}><ChevronDown size={14}/></button><button type="button" aria-label="Remove image" onClick={() => update({ images: editing.images.filter((_, item) => item !== index) })}><Trash2 size={14}/></button></div></div><input className="admin-input" value={image.alt || ""} onChange={(event) => update({ images: editing.images.map((item, itemIndex) => itemIndex === index ? { ...item, alt: event.target.value } : item) })} placeholder="Alt text"/></article>)}</div> : <label className="admin-product-dropzone"><ImagePlus size={30}/><b>Add product images</b><span>JPG, PNG, WebP, or AVIF · maximum 8 MB each</span><input type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple disabled={uploading} onChange={(event) => void uploadImages(event)}/></label>}
+              <div className="admin-image-url"><input className="admin-input" type="url" value={imageUrl} onChange={(event) => setImageUrl(event.target.value)} placeholder="Or paste an image URL"/><button type="button" className="admin-quiet" onClick={addImageUrl}><Plus size={14}/> Add URL</button></div>
+            </section>
+
+            <section className="admin-panel admin-product-section">
+              <h2>Pricing</h2>
+              <div className="admin-product-fields two"><label>Regular price ($)<input className="admin-input" required inputMode="decimal" value={editing.regularPrice} onChange={(event) => update({ regularPrice: event.target.value })} placeholder="0.00"/></label><label>Sale price ($)<input className="admin-input" inputMode="decimal" value={editing.salePrice} onChange={(event) => update({ salePrice: event.target.value })} placeholder="Optional"/></label></div>
+            </section>
+
+            <section className="admin-panel admin-product-section">
+              <h2>Inventory</h2>
+              <label>SKU<input className="admin-input" value={editing.sku} onChange={(event) => update({ sku: event.target.value })} placeholder="Example: LAPTOP-001"/></label>
+              <label className="admin-check-row"><input type="checkbox" checked={editing.manageStock} onChange={(event) => update({ manageStock: event.target.checked })}/><span><b>Track quantity</b><small>WooCommerce reduces the available quantity after each order.</small></span></label>
+              {editing.manageStock ? <div className="admin-product-fields two"><label>Quantity<input className="admin-input" type="number" min="0" value={editing.stockQuantity} onChange={(event) => update({ stockQuantity: Math.max(0, Number(event.target.value)) })}/></label><label>When quantity reaches zero<select className="admin-input" value={editing.stockStatus} onChange={(event) => update({ stockStatus: event.target.value as StockStatus })}><option value="outofstock">Out of stock</option><option value="onbackorder">Allow backorders</option><option value="instock">Keep in stock</option></select></label></div> : <label>Stock status<select className="admin-input" value={editing.stockStatus} onChange={(event) => update({ stockStatus: event.target.value as StockStatus })}><option value="instock">In stock</option><option value="outofstock">Out of stock</option><option value="onbackorder">On backorder</option></select></label>}
+            </section>
+
+            <section className="admin-panel admin-product-section">
+              <h2>Shipping</h2>
+              <div className="admin-product-fields four"><label>Weight (kg)<input className="admin-input" inputMode="decimal" value={editing.weight} onChange={(event) => update({ weight: event.target.value })}/></label><label>Length (cm)<input className="admin-input" inputMode="decimal" value={editing.length} onChange={(event) => update({ length: event.target.value })}/></label><label>Width (cm)<input className="admin-input" inputMode="decimal" value={editing.width} onChange={(event) => update({ width: event.target.value })}/></label><label>Height (cm)<input className="admin-input" inputMode="decimal" value={editing.height} onChange={(event) => update({ height: event.target.value })}/></label></div>
+              <label>Purchase note<textarea className="admin-input admin-short-text" value={editing.purchaseNote} onChange={(event) => update({ purchaseNote: event.target.value })} placeholder="Optional note sent to the customer after purchase."/></label>
+            </section>
+          </div>
+
+          <aside className="admin-product-side">
+            <section className="admin-panel admin-product-section">
+              <h2>Status</h2>
+              <label>Product status<select className="admin-input" value={editing.status} onChange={(event) => update({ status: event.target.value as ProductStatus })}><option value="draft">Draft</option><option value="publish">Active</option><option value="pending">Pending review</option><option value="private">Private</option></select></label>
+              <label>Catalog visibility<select className="admin-input" value={editing.catalogVisibility} onChange={(event) => update({ catalogVisibility: event.target.value as CatalogVisibility })}><option value="visible">Shop and search</option><option value="catalog">Shop only</option><option value="search">Search only</option><option value="hidden">Hidden</option></select></label>
+              <label className="admin-check-row"><input type="checkbox" checked={editing.featured} onChange={(event) => update({ featured: event.target.checked })}/><span><b>Featured product</b><small>Highlight this product in featured catalog sections.</small></span></label>
+            </section>
+
+            <section className="admin-panel admin-product-section">
+              <h2>Product organization</h2>
+              <div className="admin-product-category-list">{categories.length ? categories.map((category) => <label key={category.id} className="admin-check-row compact"><input type="checkbox" checked={editing.categoryIds.includes(category.id)} onChange={(event) => update({ categoryIds: event.target.checked ? [...editing.categoryIds, category.id] : editing.categoryIds.filter((id) => id !== category.id) })}/><span><b>{category.name}</b></span></label>) : <p className="admin-empty">No WooCommerce categories found.</p>}</div>
+              <label>Tags <small>Separate tags with commas.</small><input className="admin-input" value={editing.tagsText} onChange={(event) => update({ tagsText: event.target.value })} placeholder="Laptop, Gaming, New arrival"/></label>
+            </section>
+          </aside>
+        </div>
+      </form>
+    );
+  }
+
+  return (
+    <div className="admin-content space-y-5">
+      <div className="flex justify-end"><button className="admin-primary" onClick={() => { setEditing(blankProduct()); setMessage(""); }}><Plus size={15}/> Add product</button></div>
+      {message ? <p className="admin-feedback">{message}</p> : null}
+      <div className="admin-panel overflow-hidden">
+        <div className="admin-section-title"><div><p className="admin-kicker">WOOCOMMERCE CATALOG</p><h2>Products</h2></div><span>{visible.length} shown</span></div>
+        <div className="admin-workspace-tools"><input className="admin-input" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search product, SKU, or category"/></div>
+        <div className="admin-table admin-products-table admin-products-rich">{visible.map((item) => <div key={item.id}><img src={item.images?.[0]?.src || "/logo.png"} alt=""/><div><b>{item.name}</b><span>{item.sku || `WooCommerce #${item.id}`}</span></div><span className={`admin-status ${item.status === "publish" ? "instock" : ""}`}>{item.status === "publish" ? "Active" : item.status}</span><span className={`admin-status ${item.stock_status}`}>{item.stock_status}</span><strong>$ {item.price || item.regular_price || "0.00"}</strong><div className="admin-row-actions"><button className="admin-quiet" onClick={() => { setEditing(editProduct(item)); setMessage(""); }}>Edit</button><button className="admin-danger" disabled={deleting === item.id} onClick={() => void remove(item)}>{deleting === item.id ? "Deleting" : "Delete"}</button></div></div>)}</div>
+        {!visible.length ? <p className="admin-empty">No products match your search.</p> : null}
+      </div>
+    </div>
+  );
 }

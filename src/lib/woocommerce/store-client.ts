@@ -1,4 +1,4 @@
-import { getServerEnv, storeApiBase } from "@/lib/env";
+import { getStoreControlSettings } from "@/lib/admin/store-control";
 import {
   parseWooErrorBody,
   WooCommerceError,
@@ -32,10 +32,10 @@ const BROWSER_UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 
 function buildUrl(
+  base: string,
   path: string,
   query?: StoreRequestOptions["query"],
 ): string {
-  const base = storeApiBase();
   const url = new URL(
     path.startsWith("/") ? `${base}${path}` : `${base}/${path}`,
   );
@@ -70,8 +70,10 @@ async function storeFetchOnce<T>(
     next,
     timeoutMs = 8_000,
   } = options;
+  const storeControl = await getStoreControlSettings();
   const sendNonce = options.sendNonce ?? Boolean(nonce && !cartToken);
-  const wooOrigin = getServerEnv().WOOCOMMERCE_URL.replace(/\/$/, "");
+  const wooOrigin = storeControl.wooUrl.replace(/\/$/, "");
+  const storeApiBase = `${wooOrigin}/wp-json/wc/store/v1`;
 
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -94,7 +96,7 @@ async function storeFetchOnce<T>(
   }
 
   try {
-    const response = await fetch(buildUrl(path, query), {
+    const response = await fetch(buildUrl(storeApiBase, path, query), {
       method,
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
@@ -155,7 +157,7 @@ async function storeFetchOnce<T>(
     if (error instanceof WooCommerceError) throw error;
     if (error instanceof Error && error.name === "AbortError") {
       throw new WooCommerceError(
-        `WooCommerce Store API timeout after ${timeoutMs}ms (${getServerEnv().WOOCOMMERCE_URL})`,
+        `WooCommerce Store API timeout after ${timeoutMs}ms (${storeControl.wooUrl})`,
         408,
         "timeout",
       );

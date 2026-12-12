@@ -13,14 +13,16 @@ import {
   Palette,
   Share2,
   ShoppingCart,
+  Server,
   Truck,
   Users,
 } from "lucide-react";
 import { AccessDenied, allowWorkspace } from "@/components/admin/access";
 import { RecordWorkspace } from "@/components/admin/record-workspace";
+import { StoreControlWorkspace } from "@/components/admin/store-control-workspace";
 import { adminDatabaseConfigured } from "@/lib/admin/db";
 import { getDocument } from "@/lib/admin/documents";
-import { getServerEnv } from "@/lib/env";
+import { getStoreControlAdminView } from "@/lib/admin/store-control";
 import { settingsDefaults, settingsSchema } from "@/lib/admin/theme";
 
 type SettingsItem = {
@@ -38,16 +40,17 @@ export default async function SettingsPage() {
     return <div className="admin-content"><section className="admin-panel"><h2>The admin database is not configured.</h2></section></div>;
   }
 
-  const document = await getDocument("setting", "store");
+  const [document, storeControl] = await Promise.all([getDocument("setting", "store"), getStoreControlAdminView()]);
   const parsed = settingsSchema.safeParse(document?.body || {});
   const body = parsed.success ? parsed.data : settingsDefaults;
-  const wordpress = `${getServerEnv().WOOCOMMERCE_URL.replace(/\/$/, "")}/wp-admin`;
+  const wordpress = `${storeControl.wooUrl.replace(/\/$/, "")}/wp-admin`;
   const commerce = `${wordpress}/admin.php?page=wc-settings`;
 
   const groups: Array<{ title: string; items: SettingsItem[] }> = [
     {
       title: "Organization",
       items: [
+        { title: "Store connections", description: "WooCommerce, Shopify, database, synchronization, and cache", href: "#store-control", icon: Server },
         { title: "Store details", description: "Store name, contact details, SEO defaults, and policies", href: "#store-profile", icon: Building2 },
         { title: "Users and permissions", description: "Staff accounts, roles, and workspace access", href: "/admin/staff", icon: Users },
         { title: "Locations", description: "Inventory locations and the default selling location", href: `${commerce}&tab=general`, icon: MapPin, external: true },
@@ -117,6 +120,8 @@ export default async function SettingsPage() {
           </section>
         ))}
       </div>
+
+      <StoreControlWorkspace initial={storeControl} />
 
       <section id="store-profile" className="scroll-mt-20">
         <RecordWorkspace

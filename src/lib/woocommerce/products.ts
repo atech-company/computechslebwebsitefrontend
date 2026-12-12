@@ -1,4 +1,5 @@
 import { cache } from "react";
+import { getStoreControlSettings } from "@/lib/admin/store-control";
 import { storeFetch } from "@/lib/woocommerce/store-client";
 import { normalizeProduct, normalizeProducts } from "@/lib/woocommerce/normalize";
 import type {
@@ -36,7 +37,10 @@ export interface ProductListParams {
   fresh?: boolean;
 }
 
-const CATALOG_REVALIDATE = 120;
+async function catalogRevalidate(multiplier = 1) {
+  const settings = await getStoreControlSettings();
+  return Math.max(15, Math.min(3600, settings.cacheSeconds * multiplier));
+}
 
 export async function getProducts(params: ProductListParams = {}): Promise<{
   products: ProductCardModel[];
@@ -72,13 +76,14 @@ export async function getProducts(params: ProductListParams = {}): Promise<{
     query.include = params.include.join(",");
   }
 
+  const revalidate = await catalogRevalidate();
   const result = await storeFetch<StoreProduct[]>({
     path: "/products",
     query,
     cache: params.fresh ? "no-store" : "force-cache",
     next: params.fresh
       ? undefined
-      : { revalidate: CATALOG_REVALIDATE, tags: ["products"] },
+      : { revalidate, tags: ["products"] },
   });
 
   return {
@@ -98,10 +103,11 @@ export async function getProductBySlug(
 export async function getProductById(
   id: number,
 ): Promise<ProductCardModel | null> {
+  const revalidate = await catalogRevalidate();
   const result = await storeFetch<StoreProduct>({
     path: `/products/${id}`,
     cache: "force-cache",
-    next: { revalidate: CATALOG_REVALIDATE, tags: [`product-${id}`] },
+    next: { revalidate, tags: [`product-${id}`] },
   });
   return normalizeProduct(result.data);
 }
@@ -110,11 +116,12 @@ export async function getRelatedProducts(
   id: number,
   perPage = 8,
 ): Promise<ProductCardModel[]> {
+  const revalidate = await catalogRevalidate();
   const result = await storeFetch<StoreProduct[]>({
     path: "/products",
     query: { related: id, per_page: perPage },
     cache: "force-cache",
-    next: { revalidate: CATALOG_REVALIDATE, tags: [`related-${id}`] },
+    next: { revalidate, tags: [`related-${id}`] },
   });
   return normalizeProducts(result.data || []);
 }
@@ -129,11 +136,12 @@ function uniqueById<T extends { id: number }>(items: T[]): T[] {
 }
 
 const fetchAllCategories = cache(async function fetchAllCategories() {
+  const revalidate = await catalogRevalidate(2);
   const result = await storeFetch<StoreCategory[]>({
     path: "/products/categories",
     query: { per_page: 100, hide_empty: false },
     cache: "force-cache",
-    next: { revalidate: 300, tags: ["categories"] },
+    next: { revalidate, tags: ["categories"] },
   });
   return uniqueById(result.data || []);
 });
@@ -196,11 +204,12 @@ export async function expandCategoryFilter(
 export const getBrands = cache(async function getBrands(
   perPage = 100,
 ): Promise<StoreBrand[]> {
+  const revalidate = await catalogRevalidate(2);
   const result = await storeFetch<StoreBrand[]>({
     path: "/products/brands",
     query: { per_page: perPage, hide_empty: true },
     cache: "force-cache",
-    next: { revalidate: 300, tags: ["brands"] },
+    next: { revalidate, tags: ["brands"] },
   });
   return uniqueById(result.data || []);
 });
@@ -214,6 +223,7 @@ export async function getBrandBySlug(
 }
 
 export async function getProductAttributes() {
+  const revalidate = await catalogRevalidate(3);
   const result = await storeFetch<
     Array<{
       id: number;
@@ -227,7 +237,7 @@ export async function getProductAttributes() {
   >({
     path: "/products/attributes",
     cache: "force-cache",
-    next: { revalidate: 600, tags: ["attributes"] },
+    next: { revalidate, tags: ["attributes"] },
   });
   return result.data || [];
 }
@@ -237,8 +247,9 @@ export async function getCatalogFacets(): Promise<CatalogFacet[]> {
   const [brands, attributes] = await Promise.all([getBrands(), getProductAttributes()]);
   const groups: CatalogFacet[] = [];
   if (brands.length) groups.push({ key: "brand", label: "Brand", options: brands.map((brand) => ({ value: brand.slug, label: brand.name, count: brand.count })) });
+  const revalidate = await catalogRevalidate(2);
   const terms = await Promise.all(attributes.filter((attribute) => attribute.count > 0).map(async (attribute) => {
-    const result = await storeFetch<Array<{ id: number; name: string; slug: string; count?: number }>>({ path: `/products/attributes/${attribute.id}/terms`, cache: "force-cache", next: { revalidate: 300, tags: ["attributes"] } });
+    const result = await storeFetch<Array<{ id: number; name: string; slug: string; count?: number }>>({ path: `/products/attributes/${attribute.id}/terms`, cache: "force-cache", next: { revalidate, tags: ["attributes"] } });
     const options = (result.data || []).filter((term) => (term.count ?? 1) > 0).map((term) => ({ value: term.slug, label: term.name, count: term.count ?? 0 }));
     return options.length ? { key: `filter_${attribute.taxonomy}`, label: attribute.name.replace(/[-_]/g, " "), options } : null;
   }));
@@ -251,6 +262,7 @@ export async function getCollectionData(params: {
   calculateStockStatusCounts?: boolean;
   calculateAttributeCounts?: boolean;
 }) {
+  const revalidate = await catalogRevalidate();
   return storeFetch({
     path: "/products/collection-data",
     query: {
@@ -262,7 +274,7 @@ export async function getCollectionData(params: {
         : undefined,
     },
     cache: "force-cache",
-    next: { revalidate: 120, tags: ["collection-data"] },
+    next: { revalidate, tags: ["collection-data"] },
   });
 }
 

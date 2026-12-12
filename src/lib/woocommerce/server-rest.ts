@@ -1,6 +1,6 @@
 import "server-only";
 
-import { getServerEnv, hasWcRestCredentials, restApiBase } from "@/lib/env";
+import { getStoreControlSettings } from "@/lib/admin/store-control";
 import { WooCommerceError } from "@/lib/woocommerce/errors";
 
 export interface PaymentGateway {
@@ -17,7 +17,8 @@ export async function restFetch<T>(
   path: string,
   init?: RequestInit & { timeoutMs?: number },
 ): Promise<T> {
-  if (!hasWcRestCredentials()) {
+  const settings = await getStoreControlSettings();
+  if (!settings.wooConsumerKey || !settings.wooConsumerSecret) {
     throw new WooCommerceError(
       "WC_CONSUMER_KEY and WC_CONSUMER_SECRET are required for this operation",
       401,
@@ -25,17 +26,16 @@ export async function restFetch<T>(
     );
   }
 
-  const env = getServerEnv();
   const timeoutMs = init?.timeoutMs ?? 20_000;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
 
   const auth = Buffer.from(
-    `${env.WC_CONSUMER_KEY}:${env.WC_CONSUMER_SECRET}`,
+    `${settings.wooConsumerKey}:${settings.wooConsumerSecret}`,
   ).toString("base64");
 
   try {
-    const url = `${restApiBase()}${path.startsWith("/") ? path : `/${path}`}`;
+    const url = `${settings.wooUrl.replace(/\/$/, "")}/wp-json/wc/v3${path.startsWith("/") ? path : `/${path}`}`;
     const response = await fetch(url, {
       ...init,
       headers: {
@@ -91,7 +91,8 @@ export async function auditPaymentGateways(): Promise<{
     });
     const storePaymentMethods = cart.data.payment_methods || [];
 
-    if (!hasWcRestCredentials()) {
+    const settings = await getStoreControlSettings();
+    if (!settings.wooConsumerKey || !settings.wooConsumerSecret) {
       notes.push(
         "WC REST credentials missing — only Store API payment method ids are available.",
       );

@@ -1,22 +1,83 @@
 import "server-only";
 
+import { getStoreControlSettings, type CommerceSource } from "@/lib/admin/store-control";
+import { deleteDatabaseProduct, deleteShopifyProduct, findProviderProductBySku, getDatabaseCategories, getDatabaseProducts, getShopifyCollections, getShopifyProducts, saveDatabaseProduct, saveShopifyProduct, updateDatabaseStock, updateShopifyStock } from "@/lib/admin/catalog-providers";
 import { restFetch } from "@/lib/woocommerce/server-rest";
 
 export type AdminOrder = { id: number; number: string; status: string; date_created: string; total: string; currency: string; billing: { first_name: string; last_name: string; email: string; phone?: string }; line_items: Array<{ name: string; quantity: number; total?: string }> };
-export type AdminProduct = { id: number; name: string; slug?: string; sku: string; description?: string; short_description?: string; price: string; regular_price: string; sale_price?: string; stock_status: string; stock_quantity: number | null; manage_stock: boolean; images: Array<{ src: string }> };
+export type CommerceId = number | string;
+export type AdminProductImage = { id?: CommerceId; src: string; name?: string; alt?: string };
+export type AdminProductCategory = { id: CommerceId; name: string; slug: string; count?: number };
+export type AdminProduct = {
+  id: CommerceId;
+  name: string;
+  slug?: string;
+  permalink?: string;
+  status: "draft" | "pending" | "private" | "publish";
+  featured: boolean;
+  catalog_visibility: "visible" | "catalog" | "search" | "hidden";
+  sku: string;
+  description?: string;
+  short_description?: string;
+  price: string;
+  regular_price: string;
+  sale_price?: string;
+  stock_status: "instock" | "outofstock" | "onbackorder";
+  stock_quantity: number | null;
+  manage_stock: boolean;
+  weight?: string;
+  dimensions?: { length?: string; width?: string; height?: string };
+  purchase_note?: string;
+  categories: Array<{ id: CommerceId; name: string; slug: string }>;
+  tags: Array<{ id?: number; name: string; slug?: string }>;
+  images: AdminProductImage[];
+  sync_warnings?: string[];
+};
 export type AdminCustomer = { id: number; email: string; first_name: string; last_name: string; date_created: string; orders_count: number; total_spent: string };
 export type AdminCoupon = { id: number; code: string; amount: string; discount_type: string; description: string; date_expires: string | null; usage_count: number };
-export type ProductInput = { name: string; description?: string; sku?: string; regular_price: string; sale_price?: string; stock_quantity?: number | null; stock_status: "instock" | "outofstock" | "onbackorder" };
+export type ProductInput = {
+  name: string;
+  status: "draft" | "pending" | "private" | "publish";
+  featured: boolean;
+  catalog_visibility: "visible" | "catalog" | "search" | "hidden";
+  description?: string;
+  short_description?: string;
+  sku?: string;
+  regular_price: string;
+  sale_price?: string;
+  manage_stock: boolean;
+  stock_quantity?: number | null;
+  stock_status: "instock" | "outofstock" | "onbackorder";
+  weight?: string;
+  dimensions?: { length?: string; width?: string; height?: string };
+  purchase_note?: string;
+  categories: Array<{ id: CommerceId }>;
+  tags: Array<{ name: string }>;
+  images: AdminProductImage[];
+};
 
 export async function getAdminOrders(page = 1) {
   return restFetch<AdminOrder[]>(`/orders?per_page=20&page=${page}&orderby=date&order=desc`);
 }
 
 export async function getAdminProducts(page = 1) {
+  const source = (await getStoreControlSettings()).primarySource;
+  if (source === "shopify") return getShopifyProducts();
+  if (source === "database") return getDatabaseProducts();
   return restFetch<AdminProduct[]>(`/products?per_page=30&page=${page}&orderby=modified&order=desc`);
 }
 
-export async function updateAdminProductStock(id: number, stockQuantity: number | null, stockStatus: "instock" | "outofstock" | "onbackorder") {
+export async function getAdminProductCategories() {
+  const source = (await getStoreControlSettings()).primarySource;
+  if (source === "shopify") return getShopifyCollections();
+  if (source === "database") return getDatabaseCategories();
+  return restFetch<AdminProductCategory[]>("/products/categories?per_page=100&orderby=name&order=asc&hide_empty=false");
+}
+
+export async function updateAdminProductStock(id: CommerceId, stockQuantity: number | null, stockStatus: "instock" | "outofstock" | "onbackorder") {
+  const source = (await getStoreControlSettings()).primarySource;
+  if (source === "shopify") return updateShopifyStock(String(id), stockQuantity, stockStatus);
+  if (source === "database") return updateDatabaseStock(Number(id), stockQuantity, stockStatus);
   return restFetch<AdminProduct>(`/products/${id}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ manage_stock: stockQuantity !== null, stock_quantity: stockQuantity, stock_status: stockStatus }) });
 }
 
@@ -24,11 +85,32 @@ export async function updateAdminOrderStatus(id: number, status: string) {
   return restFetch<AdminOrder>(`/orders/${id}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status }) });
 }
 
-export async function saveAdminProduct(input: ProductInput, id?: number) {
-  return restFetch<AdminProduct>(id ? `/products/${id}` : "/products", { method: id ? "PUT" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...input, manage_stock: input.stock_quantity !== undefined && input.stock_quantity !== null }) });
+async function saveProductTo(provider: CommerceSource, input: ProductInput, id?: CommerceId) {
+  if (provider === "shopify") return saveShopifyProduct(input, id ? String(id) : undefined);
+  if (provider === "database") return saveDatabaseProduct(input, typeof id === "number" ? id : undefined);
+  return restFetch<AdminProduct>(id ? `/products/${id}` : "/products", { method: id ? "PUT" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(input) });
 }
 
-export async function deleteAdminProduct(id: number) {
+export async function saveAdminProduct(input: ProductInput, id?: CommerceId) {
+  const settings = await getStoreControlSettings();
+  const saved = await saveProductTo(settings.primarySource, input, id);
+  if (!settings.syncOnSave || settings.writeTargets.length < 2) return saved;
+  const warnings: string[] = [];
+  for (const target of settings.writeTargets.filter((provider) => provider !== settings.primarySource)) {
+    try {
+      const existing = input.sku ? await findProviderProductBySku(target, input.sku) : null;
+      await saveProductTo(target, input, existing?.id);
+    } catch (error) {
+      warnings.push(`${target}: ${error instanceof Error ? error.message : "Synchronization failed"}`);
+    }
+  }
+  return warnings.length ? { ...saved, sync_warnings: warnings } : saved;
+}
+
+export async function deleteAdminProduct(id: CommerceId) {
+  const source = (await getStoreControlSettings()).primarySource;
+  if (source === "shopify") return deleteShopifyProduct(String(id));
+  if (source === "database") return deleteDatabaseProduct(Number(id));
   return restFetch<AdminProduct>(`/products/${id}?force=true`, { method: "DELETE" });
 }
 

@@ -33,6 +33,12 @@ const serverSchema = z.object({
   ADMIN_MEDIA_ACCESS_KEY_ID: z.string().optional().default(""),
   ADMIN_MEDIA_SECRET_ACCESS_KEY: z.string().optional().default(""),
   ADMIN_MEDIA_PUBLIC_URL: z.string().optional().default(""),
+  CATALOG_SOURCE: z.enum(["woocommerce", "shopify", "database"]).optional().default("woocommerce"),
+  CATALOG_CACHE_SECONDS: z.coerce.number().int().min(15).max(3600).optional().default(120),
+  SHOPIFY_STORE_DOMAIN: z.string().optional().default(""),
+  SHOPIFY_ADMIN_ACCESS_TOKEN: z.string().optional().default(""),
+  SHOPIFY_STOREFRONT_ACCESS_TOKEN: z.string().optional().default(""),
+  SHOPIFY_API_VERSION: z.string().regex(/^\d{4}-\d{2}$/).optional().default("2026-07"),
 });
 
 export type ServerEnv = z.infer<typeof serverSchema>;
@@ -69,6 +75,12 @@ export function getServerEnv(): ServerEnv {
     ADMIN_MEDIA_ACCESS_KEY_ID: process.env.ADMIN_MEDIA_ACCESS_KEY_ID,
     ADMIN_MEDIA_SECRET_ACCESS_KEY: process.env.ADMIN_MEDIA_SECRET_ACCESS_KEY,
     ADMIN_MEDIA_PUBLIC_URL: process.env.ADMIN_MEDIA_PUBLIC_URL,
+    CATALOG_SOURCE: process.env.CATALOG_SOURCE,
+    CATALOG_CACHE_SECONDS: process.env.CATALOG_CACHE_SECONDS,
+    SHOPIFY_STORE_DOMAIN: process.env.SHOPIFY_STORE_DOMAIN,
+    SHOPIFY_ADMIN_ACCESS_TOKEN: process.env.SHOPIFY_ADMIN_ACCESS_TOKEN,
+    SHOPIFY_STOREFRONT_ACCESS_TOKEN: process.env.SHOPIFY_STOREFRONT_ACCESS_TOKEN,
+    SHOPIFY_API_VERSION: process.env.SHOPIFY_API_VERSION,
   });
   if (!parsed.success) {
     throw new Error(

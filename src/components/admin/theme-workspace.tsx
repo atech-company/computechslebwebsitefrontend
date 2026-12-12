@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { AdminBlock } from "@/lib/admin/pages";
 import { themeDefaults, type TemplateName, type ThemeTokens } from "@/lib/admin/theme";
@@ -53,12 +53,16 @@ export function ThemeWorkspace({ initial, revisions, templates }: { initial: The
 
 function TemplateEditor({ name, slot, saving, onChange, onSave }: { name: TemplateName; slot: TemplateState; saving: boolean; onChange: (slot: TemplateState) => void; onSave: (locale: "en" | "ar", status: "draft" | "published") => void }) {
   const [locale, setLocale] = useState<"en" | "ar">("en");
+  const onChangeRef = useRef(onChange);
+  useEffect(() => {
+    onChangeRef.current = onChange;
+  }, [onChange]);
   useEffect(() => {
     let cancelled = false;
     fetch(`/api/admin/documents?kind=template&key=${name}:${locale}`).then((response) => response.ok ? response.json() : null).then((data: { document?: { title?: string; status?: "draft" | "published"; body?: { blocks?: AdminBlock[] } } } | null) => {
       if (cancelled || !data) return;
-      if (!data.document) { onChange({ title: name, status: "draft", blocks: [] }); return; }
-      onChange({ title: data.document.title || name, status: data.document.status === "published" ? "published" : "draft", blocks: data.document.body?.blocks || [] });
+      if (!data.document) { onChangeRef.current({ title: name, status: "draft", blocks: [] }); return; }
+      onChangeRef.current({ title: data.document.title || name, status: data.document.status === "published" ? "published" : "draft", blocks: data.document.body?.blocks || [] });
     }).catch(() => undefined);
     return () => { cancelled = true; };
   }, [locale, name]);
