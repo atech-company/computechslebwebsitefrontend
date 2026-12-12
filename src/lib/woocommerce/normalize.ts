@@ -49,7 +49,7 @@ export function normalizeProduct(product: StoreProduct): ProductCardModel {
       ? discountPercent(regular, sale)
       : null,
     image: primary
-      ? { src: primary.src, alt: primary.alt || product.name }
+      ? { src: primary.src, thumbnail: primary.thumbnail || undefined, alt: primary.alt || product.name }
       : null,
     images: product.images
       .filter(
@@ -61,6 +61,9 @@ export function normalizeProduct(product: StoreProduct): ProductCardModel {
       .map((img) => ({
         id: img.id,
         src: img.src,
+        thumbnail: img.thumbnail || undefined,
+        srcset: img.srcset || undefined,
+        sizes: img.sizes || undefined,
         alt: img.alt || product.name,
       })),
     categories: product.categories || [],

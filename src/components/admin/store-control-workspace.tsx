@@ -22,6 +22,8 @@ function initialForm(initial: StoreControlAdminView): StoreControlSettings {
     wooUrl: initial.wooUrl,
     wooConsumerKey: "",
     wooConsumerSecret: "",
+    wooMediaUsername: initial.wooMediaUsername,
+    wooMediaApplicationPassword: "",
     shopifyDomain: initial.shopifyDomain,
     shopifyAdminAccessToken: "",
     shopifyStorefrontAccessToken: "",
@@ -106,7 +108,8 @@ export function StoreControlWorkspace({ initial }: { initial: StoreControlAdminV
 
         <section className="admin-panel admin-control-panel is-wide">
           <div className="admin-control-title"><span><Store size={18}/></span><div><h3>WooCommerce</h3><p>Environment values are fallbacks. Saving here creates encrypted database overrides.</p></div><button className="admin-quiet" disabled={testing === "woocommerce"} onClick={() => void test("woocommerce")}><PlugZap size={14}/>{testing === "woocommerce" ? "Testing…" : "Test connection"}</button></div>
-          <div className="admin-connection-fields"><label className="full">WordPress / WooCommerce URL<input className="admin-input" type="url" value={form.wooUrl} onChange={(event) => setForm({ ...form, wooUrl: event.target.value })}/></label><label>Consumer key {configured("wooConsumerKey")}<input className="admin-input" type="password" value={form.wooConsumerKey} onChange={(event) => setForm({ ...form, wooConsumerKey: event.target.value })} placeholder={secrets.wooConsumerKey ? "Leave blank to keep saved key" : "ck_…"}/></label><label>Consumer secret {configured("wooConsumerSecret")}<input className="admin-input" type="password" value={form.wooConsumerSecret} onChange={(event) => setForm({ ...form, wooConsumerSecret: event.target.value })} placeholder={secrets.wooConsumerSecret ? "Leave blank to keep saved secret" : "cs_…"}/></label></div>
+          <div className="admin-connection-fields"><label className="full">WordPress / WooCommerce URL<input className="admin-input" type="url" value={form.wooUrl} onChange={(event) => setForm({ ...form, wooUrl: event.target.value })}/></label><label>Consumer key {configured("wooConsumerKey")}<input className="admin-input" type="password" value={form.wooConsumerKey} onChange={(event) => setForm({ ...form, wooConsumerKey: event.target.value })} placeholder={secrets.wooConsumerKey ? "Leave blank to keep saved key" : "ck_…"}/></label><label>Consumer secret {configured("wooConsumerSecret")}<input className="admin-input" type="password" value={form.wooConsumerSecret} onChange={(event) => setForm({ ...form, wooConsumerSecret: event.target.value })} placeholder={secrets.wooConsumerSecret ? "Leave blank to keep saved secret" : "cs_…"}/></label><label>WordPress media username<input className="admin-input" value={form.wooMediaUsername} onChange={(event) => setForm({ ...form, wooMediaUsername: event.target.value })} placeholder="WordPress administrator username"/></label><label>WordPress application password {configured("wooMediaApplicationPassword")}<input className="admin-input" type="password" value={form.wooMediaApplicationPassword} onChange={(event) => setForm({ ...form, wooMediaApplicationPassword: event.target.value })} placeholder={secrets.wooMediaApplicationPassword ? "Leave blank to keep saved password" : "xxxx xxxx xxxx xxxx xxxx xxxx"}/></label></div>
+          <p className="admin-control-note">The media credentials send product images directly to WordPress Media Library. Create an application password in WordPress → Users → Profile → Application Passwords.</p>
           <ConnectionStatus result={results.woocommerce}/>
         </section>
 

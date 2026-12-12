@@ -1,5 +1,5 @@
 import { cache } from "react";
-import { getStoreControlSettings } from "@/lib/admin/store-control";
+import { getRuntimeStoreControlSettings } from "@/lib/admin/store-control";
 import { storeFetch } from "@/lib/woocommerce/store-client";
 import { normalizeProduct, normalizeProducts } from "@/lib/woocommerce/normalize";
 import type {
@@ -38,7 +38,7 @@ export interface ProductListParams {
 }
 
 async function catalogRevalidate(multiplier = 1) {
-  const settings = await getStoreControlSettings();
+  const settings = await getRuntimeStoreControlSettings();
   return Math.max(15, Math.min(3600, settings.cacheSeconds * multiplier));
 }
 

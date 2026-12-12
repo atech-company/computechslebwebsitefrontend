@@ -1,6 +1,7 @@
 import "server-only";
 
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "crypto";
+import { cache } from "react";
 import type { RowDataPacket } from "mysql2/promise";
 import { z } from "zod";
 import { adminDatabaseConfigured, ensureAdminSchema, getAdminDb } from "@/lib/admin/db";
@@ -18,6 +19,8 @@ export const storeControlSchema = z.object({
   wooUrl: z.string().url(),
   wooConsumerKey: z.string().max(300),
   wooConsumerSecret: z.string().max(300),
+  wooMediaUsername: z.string().max(190),
+  wooMediaApplicationPassword: z.string().max(300),
   shopifyDomain: z.string().max(190),
   shopifyAdminAccessToken: z.string().max(300),
   shopifyStorefrontAccessToken: z.string().max(300),
@@ -27,8 +30,8 @@ export const storeControlSchema = z.object({
 });
 
 export type StoreControlSettings = z.infer<typeof storeControlSchema>;
-type SecretKey = "wooConsumerKey" | "wooConsumerSecret" | "shopifyAdminAccessToken" | "shopifyStorefrontAccessToken";
-const secretKeys: SecretKey[] = ["wooConsumerKey", "wooConsumerSecret", "shopifyAdminAccessToken", "shopifyStorefrontAccessToken"];
+type SecretKey = "wooConsumerKey" | "wooConsumerSecret" | "wooMediaApplicationPassword" | "shopifyAdminAccessToken" | "shopifyStorefrontAccessToken";
+const secretKeys: SecretKey[] = ["wooConsumerKey", "wooConsumerSecret", "wooMediaApplicationPassword", "shopifyAdminAccessToken", "shopifyStorefrontAccessToken"];
 
 function cleanShopifyDomain(value: string) {
   return value.trim().replace(/^https?:\/\//, "").replace(/\/$/, "").split("/")[0] || "";
@@ -45,6 +48,8 @@ function envDefaults(): StoreControlSettings {
     wooUrl: env.WOOCOMMERCE_URL,
     wooConsumerKey: env.WC_CONSUMER_KEY,
     wooConsumerSecret: env.WC_CONSUMER_SECRET,
+    wooMediaUsername: env.WORDPRESS_MEDIA_USERNAME,
+    wooMediaApplicationPassword: env.WORDPRESS_MEDIA_APPLICATION_PASSWORD,
     shopifyDomain: cleanShopifyDomain(env.SHOPIFY_STORE_DOMAIN),
     shopifyAdminAccessToken: env.SHOPIFY_ADMIN_ACCESS_TOKEN,
     shopifyStorefrontAccessToken: env.SHOPIFY_STOREFRONT_ACCESS_TOKEN,
@@ -97,6 +102,9 @@ export async function getStoreControlSettings(): Promise<StoreControlSettings> {
   return storeControlSchema.parse({ ...defaults, ...stored, shopifyDomain: cleanShopifyDomain(stored.shopifyDomain ?? defaults.shopifyDomain) });
 }
 
+/** Request-scoped memoization for storefront reads that may issue several WooCommerce calls. */
+export const getRuntimeStoreControlSettings = cache(getStoreControlSettings);
+
 export type StoreControlAdminView = Omit<StoreControlSettings, SecretKey> & {
   secrets: Record<SecretKey, boolean>;
   envFallbacks: Record<string, boolean>;
@@ -105,12 +113,13 @@ export type StoreControlAdminView = Omit<StoreControlSettings, SecretKey> & {
 export async function getStoreControlAdminView(): Promise<StoreControlAdminView> {
   const settings = await getStoreControlSettings();
   const env = getServerEnv();
-  const { wooConsumerKey, wooConsumerSecret, shopifyAdminAccessToken, shopifyStorefrontAccessToken, ...safe } = settings;
+  const { wooConsumerKey, wooConsumerSecret, wooMediaApplicationPassword, shopifyAdminAccessToken, shopifyStorefrontAccessToken, ...safe } = settings;
   return {
     ...safe,
     secrets: {
       wooConsumerKey: Boolean(wooConsumerKey),
       wooConsumerSecret: Boolean(wooConsumerSecret),
+      wooMediaApplicationPassword: Boolean(wooMediaApplicationPassword),
       shopifyAdminAccessToken: Boolean(shopifyAdminAccessToken),
       shopifyStorefrontAccessToken: Boolean(shopifyStorefrontAccessToken),
     },
@@ -119,6 +128,8 @@ export async function getStoreControlAdminView(): Promise<StoreControlAdminView>
       WOOCOMMERCE_URL: Boolean(process.env.WOOCOMMERCE_URL),
       WC_CONSUMER_KEY: Boolean(env.WC_CONSUMER_KEY),
       WC_CONSUMER_SECRET: Boolean(env.WC_CONSUMER_SECRET),
+      WORDPRESS_MEDIA_USERNAME: Boolean(env.WORDPRESS_MEDIA_USERNAME),
+      WORDPRESS_MEDIA_APPLICATION_PASSWORD: Boolean(env.WORDPRESS_MEDIA_APPLICATION_PASSWORD),
       SHOPIFY_STORE_DOMAIN: Boolean(env.SHOPIFY_STORE_DOMAIN),
       SHOPIFY_ADMIN_ACCESS_TOKEN: Boolean(env.SHOPIFY_ADMIN_ACCESS_TOKEN),
       SHOPIFY_STOREFRONT_ACCESS_TOKEN: Boolean(env.SHOPIFY_STOREFRONT_ACCESS_TOKEN),
@@ -138,6 +149,7 @@ export async function saveStoreControlSettings(input: StoreControlSettings, acto
     shopifyDomain: cleanShopifyDomain(input.shopifyDomain),
     wooConsumerKey: input.wooConsumerKey || current.wooConsumerKey,
     wooConsumerSecret: input.wooConsumerSecret || current.wooConsumerSecret,
+    wooMediaApplicationPassword: input.wooMediaApplicationPassword || current.wooMediaApplicationPassword,
     shopifyAdminAccessToken: input.shopifyAdminAccessToken || current.shopifyAdminAccessToken,
     shopifyStorefrontAccessToken: input.shopifyStorefrontAccessToken || current.shopifyStorefrontAccessToken,
   });

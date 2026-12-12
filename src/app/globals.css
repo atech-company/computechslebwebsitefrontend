@@ -2783,6 +2783,17 @@ html:not(.dark) .store-theme { --background: var(--store-bg, var(--background));
   color: #0c6b43;
 }
 
+.admin-control-note {
+  margin: 0;
+  border-left: 3px solid #91c8ff;
+  border-radius: 0 8px 8px 0;
+  padding: 9px 12px;
+  background: #f4f9ff;
+  color: var(--admin-muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
 .admin-connection-result {
   display: flex;
   align-items: center;

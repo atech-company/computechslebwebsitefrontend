@@ -231,8 +231,8 @@ export interface ProductCardModel {
   formattedPrice: string;
   formattedRegularPrice: string;
   discountPercent: number | null;
-  image: { src: string; alt: string } | null;
-  images: Array<{ id: number; src: string; alt: string }>;
+  image: { src: string; thumbnail?: string; alt: string } | null;
+  images: Array<{ id: number; src: string; thumbnail?: string; srcset?: string; sizes?: string; alt: string }>;
   categories: StoreTerm[];
   brands: StoreTerm[];
   attributes: StoreAttribute[];

@@ -1,4 +1,4 @@
-import { getStoreControlSettings } from "@/lib/admin/store-control";
+import { getRuntimeStoreControlSettings } from "@/lib/admin/store-control";
 import {
   parseWooErrorBody,
   WooCommerceError,
@@ -70,7 +70,7 @@ async function storeFetchOnce<T>(
     next,
     timeoutMs = 8_000,
   } = options;
-  const storeControl = await getStoreControlSettings();
+  const storeControl = await getRuntimeStoreControlSettings();
   const sendNonce = options.sendNonce ?? Boolean(nonce && !cartToken);
   const wooOrigin = storeControl.wooUrl.replace(/\/$/, "");
   const storeApiBase = `${wooOrigin}/wp-json/wc/store/v1`;

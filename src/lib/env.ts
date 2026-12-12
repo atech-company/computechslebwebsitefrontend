@@ -39,6 +39,8 @@ const serverSchema = z.object({
   SHOPIFY_ADMIN_ACCESS_TOKEN: z.string().optional().default(""),
   SHOPIFY_STOREFRONT_ACCESS_TOKEN: z.string().optional().default(""),
   SHOPIFY_API_VERSION: z.string().regex(/^\d{4}-\d{2}$/).optional().default("2026-07"),
+  WORDPRESS_MEDIA_USERNAME: z.string().optional().default(""),
+  WORDPRESS_MEDIA_APPLICATION_PASSWORD: z.string().optional().default(""),
 });
 
 export type ServerEnv = z.infer<typeof serverSchema>;
@@ -81,6 +83,8 @@ export function getServerEnv(): ServerEnv {
     SHOPIFY_ADMIN_ACCESS_TOKEN: process.env.SHOPIFY_ADMIN_ACCESS_TOKEN,
     SHOPIFY_STOREFRONT_ACCESS_TOKEN: process.env.SHOPIFY_STOREFRONT_ACCESS_TOKEN,
     SHOPIFY_API_VERSION: process.env.SHOPIFY_API_VERSION,
+    WORDPRESS_MEDIA_USERNAME: process.env.WORDPRESS_MEDIA_USERNAME,
+    WORDPRESS_MEDIA_APPLICATION_PASSWORD: process.env.WORDPRESS_MEDIA_APPLICATION_PASSWORD,
   });
   if (!parsed.success) {
     throw new Error(

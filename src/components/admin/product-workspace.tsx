@@ -153,27 +153,47 @@ export function ProductWorkspace({ initial, categories, initialQuery = "" }: { i
   }
 
   async function uploadImages(event: ChangeEvent<HTMLInputElement>) {
-    const files = Array.from(event.target.files || []);
+    const selectedFiles = Array.from(event.target.files || []);
     event.target.value = "";
-    if (!files.length || !editing) return;
+    if (!selectedFiles.length || !editing) return;
+    const availableSlots = Math.max(0, 30 - editing.images.length);
+    const files = selectedFiles.slice(0, availableSlots);
+    if (!files.length) return setMessage("A product can contain up to 30 images.");
     setUploading(true);
-    setMessage("");
+    setMessage(`Uploading ${files.length} image${files.length === 1 ? "" : "s"}…`);
     const uploaded: AdminProductImage[] = [];
-    for (const file of files) {
-      const form = new FormData();
-      form.append("image", file);
-      const response = await fetch("/api/admin/commerce/products/images", { method: "POST", body: form });
-      const data = await response.json() as { image?: AdminProductImage; message?: string };
-      if (!response.ok || !data.image) {
-        setUploading(false);
-        setMessage(data.message || `Could not upload ${file.name}.`);
-        return;
+    const failures: string[] = [];
+    const concurrency = 3;
+
+    for (let start = 0; start < files.length; start += concurrency) {
+      const batch = files.slice(start, start + concurrency);
+      const results = await Promise.all(batch.map(async (file) => {
+        try {
+          const form = new FormData();
+          form.append("image", file);
+          const response = await fetch("/api/admin/commerce/products/images", { method: "POST", body: form });
+          const data = await response.json() as { image?: AdminProductImage; message?: string };
+          if (!response.ok || !data.image) throw new Error(data.message || `Could not upload ${file.name}.`);
+          return { image: data.image };
+        } catch (error) {
+          return { error: error instanceof Error ? error.message : `Could not upload ${file.name}.` };
+        }
+      }));
+      for (const result of results) {
+        if (result.image) uploaded.push(result.image);
+        else if (result.error) failures.push(result.error);
       }
-      uploaded.push(data.image);
+      setMessage(`Uploaded ${uploaded.length} of ${files.length}…`);
     }
-    setEditing((current) => current ? { ...current, images: [...current.images, ...uploaded] } : current);
+
+    if (uploaded.length) setEditing((current) => current ? { ...current, images: [...current.images, ...uploaded] } : current);
     setUploading(false);
-    setMessage(`${uploaded.length} image${uploaded.length === 1 ? "" : "s"} uploaded. Save the product to keep them.`);
+    if (failures.length) {
+      setMessage(`${uploaded.length} uploaded; ${failures.length} failed. ${failures[0]}`);
+    } else {
+      const skipped = selectedFiles.length - files.length;
+      setMessage(`${uploaded.length} image${uploaded.length === 1 ? "" : "s"} uploaded${skipped ? `; ${skipped} skipped because the 30-image limit was reached` : ""}. Save the product to keep them.`);
+    }
   }
 
   function addImageUrl() {

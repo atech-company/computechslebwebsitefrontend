@@ -55,12 +55,16 @@ export function ProductCard({
   const addToCart = useAddToCart();
   const [quickViewOpen, setQuickViewOpen] = useState(false);
   const [hoveringImage, setHoveringImage] = useState(false);
+  const [alternateRequested, setAlternateRequested] = useState(false);
+  const [alternateReady, setAlternateReady] = useState(false);
 
   const isWished = mounted && wished;
   const isCompared = mounted && compared;
   const gallery = (product.images || []).filter((image) => image.src);
   const primary = gallery[0] || (product.image?.src ? product.image : null);
   const alternate = gallery.find((image) => image.src !== primary?.src) || null;
+  const primarySrc = primary?.thumbnail || primary?.src;
+  const alternateSrc = alternate?.thumbnail || alternate?.src;
   const displayName = getProductCardTitle(product);
   const specification = getProductCardSpecs(product);
   const added = addToCart.isSuccess && !addToCart.isPending;
@@ -87,7 +91,7 @@ export function ProductCard({
     >
       <div
         className="catalog-stage relative aspect-[4/3] overflow-hidden border-b border-border bg-photo-surface"
-        onMouseEnter={() => setHoveringImage(true)}
+        onMouseEnter={() => { setHoveringImage(true); setAlternateRequested(true); }}
         onMouseLeave={() => setHoveringImage(false)}
       >
         <Link
@@ -95,28 +99,29 @@ export function ProductCard({
           className="absolute inset-0 block"
           aria-label={displayName}
         >
-          {primary ? (
+          {primarySrc ? (
             <span className="absolute inset-0 p-2.5 sm:p-4">
               <span className="relative block h-full w-full">
                 <Image
-                  src={primary.src}
+                  src={primarySrc}
                   alt={primary.alt || displayName}
                   fill
                   sizes="(max-width: 767px) 50vw, (max-width: 1279px) 33vw, (max-width: 1679px) 25vw, 20vw"
                   className={cn(
                     "object-contain object-center transition-opacity duration-200 motion-reduce:transition-none",
-                    hoveringImage && alternate && "opacity-0",
+                    hoveringImage && alternateReady && "opacity-0",
                   )}
                 />
-                {alternate ? (
+                {alternateRequested && alternateSrc ? (
                   <Image
-                    src={alternate.src}
+                    src={alternateSrc}
                     alt=""
                     fill
                     sizes="(max-width: 767px) 50vw, (max-width: 1279px) 33vw, (max-width: 1679px) 25vw, 20vw"
+                    onLoad={() => setAlternateReady(true)}
                     className={cn(
                       "object-contain object-center transition-opacity duration-200 motion-reduce:transition-none",
-                      hoveringImage ? "opacity-100" : "opacity-0",
+                      hoveringImage && alternateReady ? "opacity-100" : "opacity-0",
                     )}
                   />
                 ) : null}
