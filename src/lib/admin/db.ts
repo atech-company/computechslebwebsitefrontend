@@ -11,12 +11,48 @@ export function adminDatabaseConfigured() {
   return Boolean(getServerEnv().ADMIN_DATABASE_URL);
 }
 
+
 export function getAdminDb(): Pool {
   const url = getServerEnv().ADMIN_DATABASE_URL;
-  if (!url) throw new Error("The custom dashboard database is not configured.");
-  if (!pool) pool = mysql.createPool({ uri: url, connectionLimit: 8, charset: "utf8mb4" });
+
+  if (!url) {
+    throw new Error("The custom dashboard database is not configured.");
+  }
+
+  if (!pool) {
+    const config = new URL(url);
+
+    const useSSL = process.env.ADMIN_DATABASE_SSL === "true";
+    const ca = process.env.ADMIN_DATABASE_SSL_CA;
+
+    pool = mysql.createPool({
+      host: config.hostname,
+      port: Number(config.port || 3306),
+      user: decodeURIComponent(config.username),
+      password: decodeURIComponent(config.password),
+      database: decodeURIComponent(config.pathname.slice(1)),
+
+      connectionLimit: 8,
+      charset: "utf8mb4",
+      waitForConnections: true,
+      queueLimit: 0,
+      enableKeepAlive: true,
+      keepAliveInitialDelay: 0,
+      connectTimeout: 15000,
+
+      ssl: useSSL
+        ? {
+            rejectUnauthorized: true,
+            verifyIdentity: true,
+            ...(ca ? { ca: ca.replace(/\\n/g, "\n") } : {}),
+          }
+        : undefined,
+    });
+  }
+
   return pool;
 }
+
 
 export async function ensureAdminSchema() {
   if (!migration) {
