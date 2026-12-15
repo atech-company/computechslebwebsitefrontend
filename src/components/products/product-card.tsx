@@ -63,8 +63,10 @@ export function ProductCard({
   const gallery = (product.images || []).filter((image) => image.src);
   const primary = gallery[0] || (product.image?.src ? product.image : null);
   const alternate = gallery.find((image) => image.src !== primary?.src) || null;
-  const primarySrc = primary?.thumbnail || primary?.src;
-  const alternateSrc = alternate?.thumbnail || alternate?.src;
+  // WooCommerce thumbnails can be pre-cropped. Use the original image first so
+  // object-contain can display the complete product without cutting off edges.
+  const primarySrc = primary?.src || primary?.thumbnail;
+  const alternateSrc = alternate?.src || alternate?.thumbnail;
   const displayName = getProductCardTitle(product);
   const specification = getProductCardSpecs(product);
   const added = addToCart.isSuccess && !addToCart.isPending;
