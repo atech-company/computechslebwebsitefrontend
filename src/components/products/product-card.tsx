@@ -90,7 +90,7 @@ export function ProductCard({
       data-locale={locale}
     >
       <div
-        className="catalog-stage relative aspect-square overflow-hidden border-b border-border bg-photo-surface sm:aspect-[4/3]"
+        className="catalog-stage relative aspect-[5/4] overflow-hidden border-b border-border bg-photo-surface sm:aspect-[4/3]"
         onMouseEnter={() => { setHoveringImage(true); setAlternateRequested(true); }}
         onMouseLeave={() => setHoveringImage(false)}
       >
@@ -100,7 +100,7 @@ export function ProductCard({
           aria-label={displayName}
         >
           {primarySrc ? (
-            <span className="absolute inset-0 p-1 sm:p-4">
+            <span className="absolute inset-0 p-2 sm:p-4">
               <span className="relative block h-full w-full">
                 <Image
                   src={primarySrc}
