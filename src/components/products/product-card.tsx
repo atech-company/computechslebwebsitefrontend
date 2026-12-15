@@ -102,7 +102,7 @@ export function ProductCard({
           aria-label={displayName}
         >
           {primarySrc ? (
-            <span className="absolute inset-0 p-2 sm:p-4">
+            <span className="absolute inset-0 py-3 ps-3 pe-12 sm:p-4">
               <span className="relative block h-full w-full">
                 <Image
                   src={primarySrc}
