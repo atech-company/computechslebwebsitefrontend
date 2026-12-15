@@ -16,6 +16,7 @@ import {
   getCategories,
   getProducts,
 } from "@/lib/woocommerce/products";
+import { readCampaignFile } from "@/lib/homepage/campaign-admin";
 import { resolveHeroSlides } from "@/lib/homepage/hero-slides";
 import homepage from "../../../content/homepage.json";
 import { getServerEnv } from "@/lib/env";
@@ -61,11 +62,13 @@ export default async function HomePage({ params }: Props) {
     getBrands(),
   ]);
 
+  const campaignFile = await readCampaignFile().catch(() => undefined);
   const hero = resolveHeroSlides({
     deals: deals.products,
     featured: featured.products,
     ctaFallback: t("shopNow"),
     locale,
+    file: campaignFile,
   });
   const topCategories = categories.filter((c) => c.parent === 0).slice(0, 8);
   const dealIds = new Set(deals.products.map((product) => product.id));

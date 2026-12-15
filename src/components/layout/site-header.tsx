@@ -6,7 +6,6 @@ import Image from "next/image";
 import {
   GitCompareArrows,
   Heart,
-  MapPin,
   Menu,
   Search,
   ShoppingCart,
@@ -79,47 +78,13 @@ export function SiteHeader({
 
   return (
     <>
-      <header className="sticky top-0 z-40 isolate border-b border-white/10 bg-[#050a35] text-white shadow-[0_12px_30px_rgba(2,6,31,0.12)]">
-        <div className="site-container relative hidden h-14 items-center justify-between border-b border-white/10 lg:flex">
-          <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-white/70">
-            <MapPin className="h-4 w-4 text-cyan" />
-            <span>Lebanon delivery</span>
-          </div>
-
-          <Link
-            href="/"
-            className="absolute left-1/2 top-1/2 h-12 w-52 -translate-x-1/2 -translate-y-1/2"
-            aria-label="Computechs home"
-          >
-            {logoUrl ? (
-              <img src={logoUrl} alt="Computechs Technology" className="h-full w-full object-contain" />
-            ) : (
-              <Image
-                src="/computechs-logo.png"
-                alt="Computechs Technology"
-                fill
-                priority
-                className="object-cover"
-                sizes="208px"
-              />
-            )}
-          </Link>
-
-          <nav className="flex items-center gap-1">
-            {navLinks.map((link) => (
-              <Link key={link.href} href={link.href} className="rounded-lg px-3 py-2 text-sm font-medium text-white/75 transition-colors hover:bg-white/10 hover:text-white">
-                {link.label}
-              </Link>
-            ))}
-          </nav>
-        </div>
-
-        <div className="site-container flex min-h-[4.75rem] flex-wrap items-center gap-2 py-3 sm:gap-3 lg:flex-nowrap lg:gap-5">
+      <header className="sticky top-0 z-40 isolate border-b border-border bg-header">
+        <div className="site-container flex h-16 items-center gap-3 lg:h-[4.25rem] lg:gap-5">
           <Button
             type="button"
             variant="ghost"
             size="icon"
-            className="text-white hover:bg-white/10 hover:text-white lg:h-11 lg:w-auto lg:gap-2 lg:rounded-xl lg:border lg:border-white/15 lg:px-4"
+            className="lg:hidden"
             aria-label={t("menu")}
             onClick={() => {
               setMobileNavLoaded(true);
@@ -127,49 +92,47 @@ export function SiteHeader({
             }}
           >
             <Menu className="h-5 w-5" />
-            <span className="hidden text-sm font-semibold lg:inline">{t("menu")}</span>
           </Button>
 
           <Link
             href="/"
-            className="relative h-11 w-32 shrink-0 lg:hidden"
+            className="wp-brand-logo relative h-11 w-24 shrink-0 overflow-hidden bg-logo-surface sm:h-[3.75rem] sm:w-44"
             aria-label="Computechs home"
           >
             {logoUrl ? (
               <img src={logoUrl} alt="Computechs Technology" className="h-full w-full object-contain" />
             ) : (
               <Image
-                src="/computechs-logo.png"
+                src="https://wp.computechsleb.com/wp-content/uploads/2026/02/ChatGPT_Image_Dec_7__2025__12_24_50_AM-removebg-preview-removebg-preview.png"
                 alt="Computechs Technology"
-                fill
+                width={270}
+                height={180}
                 priority
-                  className="object-cover"
-                sizes="128px"
+                className="max-w-none"
               />
             )}
           </Link>
 
-          <DesktopSearch />
+          <nav className="hidden items-center gap-1 md:flex lg:hidden xl:flex">
+            {navLinks.map((link) => (
+              <Link
+                key={link.href}
+                href={link.href}
+                className="rounded-lg px-3 py-2 text-sm font-medium text-muted transition-colors hover:bg-surface-subtle hover:text-foreground"
+              >
+                {link.label}
+              </Link>
+            ))}
+          </nav>
 
-          <button
-            type="button"
-            className="order-5 flex h-11 w-full basis-full items-center gap-3 rounded-full border border-white/20 bg-white px-4 text-start text-sm text-slate-500 lg:hidden"
-            aria-label={t("search")}
-            onClick={() => {
-              setSearchLoaded(true);
-              setSearchOpen(true);
-            }}
-          >
-            <Search className="h-4 w-4 shrink-0" />
-            <span className="truncate">{t("search")}</span>
-          </button>
+          <DesktopSearch />
 
           <div className="ml-auto flex items-center gap-0.5 sm:gap-1">
             <Button
               type="button"
               variant="ghost"
               size="icon"
-              className="hidden"
+              className="lg:hidden"
               aria-label={t("search")}
               onClick={() => {
                 setSearchLoaded(true);
@@ -183,7 +146,6 @@ export function SiteHeader({
               type="button"
               variant="ghost"
               size="icon"
-              className="text-white hover:bg-white/10 hover:text-white"
               aria-label={t("account")}
               asChild
             >
@@ -196,7 +158,7 @@ export function SiteHeader({
               type="button"
               variant="ghost"
               size="icon"
-              className="relative hidden text-white hover:bg-white/10 hover:text-white sm:inline-flex"
+              className="relative hidden sm:inline-flex"
               aria-label={t("wishlist")}
               asChild
             >
@@ -210,7 +172,7 @@ export function SiteHeader({
               type="button"
               variant="ghost"
               size="icon"
-              className="relative hidden text-white hover:bg-white/10 hover:text-white xl:inline-flex"
+              className="relative"
               aria-label={t("compare")}
               asChild
             >
@@ -224,7 +186,7 @@ export function SiteHeader({
               type="button"
               variant="ghost"
               size="icon"
-              className="relative text-white hover:bg-white/10 hover:text-white"
+              className="relative"
               aria-label={t("cart")}
               onClick={() => toggleCartDrawer()}
             >
@@ -232,15 +194,15 @@ export function SiteHeader({
               <IconBadge count={cartCount} />
             </Button>
 
-            <div className="mx-1 hidden h-6 w-px bg-white/15 sm:block" />
+            <div className="mx-1 hidden h-6 w-px bg-border sm:block" />
 
-            <ThemeToggle className="hidden text-white hover:bg-white/10 hover:text-white sm:inline-flex" />
-            <LocaleSwitcher className="ml-1 hidden border-white/15 bg-white/10 text-white md:inline-flex" />
+            <ThemeToggle className="hidden sm:inline-flex" />
+            <LocaleSwitcher className="ml-1 hidden md:inline-flex" />
           </div>
         </div>
 
         {categories.length > 0 ? (
-          <div className="hidden border-t border-white/10 bg-white text-slate-950 lg:block dark:bg-card dark:text-foreground">
+          <div className="hidden border-t border-border lg:block">
             <div className="site-container">
               <MegaMenu categories={categories} />
             </div>

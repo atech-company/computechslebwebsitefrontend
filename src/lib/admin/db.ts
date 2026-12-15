@@ -11,48 +11,12 @@ export function adminDatabaseConfigured() {
   return Boolean(getServerEnv().ADMIN_DATABASE_URL);
 }
 
-
 export function getAdminDb(): Pool {
   const url = getServerEnv().ADMIN_DATABASE_URL;
-
-  if (!url) {
-    throw new Error("The custom dashboard database is not configured.");
-  }
-
-  if (!pool) {
-    const config = new URL(url);
-
-    const useSSL = process.env.ADMIN_DATABASE_SSL === "true";
-    const ca = process.env.ADMIN_DATABASE_SSL_CA;
-
-    pool = mysql.createPool({
-      host: config.hostname,
-      port: Number(config.port || 3306),
-      user: decodeURIComponent(config.username),
-      password: decodeURIComponent(config.password),
-      database: decodeURIComponent(config.pathname.slice(1)),
-
-      connectionLimit: 8,
-      charset: "utf8mb4",
-      waitForConnections: true,
-      queueLimit: 0,
-      enableKeepAlive: true,
-      keepAliveInitialDelay: 0,
-      connectTimeout: 15000,
-
-      ssl: useSSL
-        ? {
-            rejectUnauthorized: true,
-            verifyIdentity: true,
-            ...(ca ? { ca: ca.replace(/\\n/g, "\n") } : {}),
-          }
-        : undefined,
-    });
-  }
-
+  if (!url) throw new Error("The custom dashboard database is not configured.");
+  if (!pool) pool = mysql.createPool({ uri: url, connectionLimit: 8, charset: "utf8mb4" });
   return pool;
 }
-
 
 export async function ensureAdminSchema() {
   if (!migration) {
@@ -129,29 +93,6 @@ export async function ensureAdminSchema() {
         created_by BIGINT UNSIGNED NULL,
         created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
         KEY admin_document_revisions_doc (document_id, version)
-      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
-      await db.query(`CREATE TABLE IF NOT EXISTS admin_store_control (
-        id TINYINT UNSIGNED NOT NULL PRIMARY KEY,
-        settings_json JSON NOT NULL,
-        updated_by BIGINT UNSIGNED NULL,
-        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-        updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
-      await db.query(`CREATE TABLE IF NOT EXISTS admin_catalog_products (
-        id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
-        slug VARCHAR(190) NOT NULL UNIQUE,
-        name VARCHAR(190) NOT NULL,
-        sku VARCHAR(120) NULL UNIQUE,
-        status VARCHAR(24) NOT NULL DEFAULT 'draft',
-        regular_price DECIMAL(14,2) NOT NULL DEFAULT 0,
-        sale_price DECIMAL(14,2) NULL,
-        stock_quantity INT NULL,
-        stock_status VARCHAR(24) NOT NULL DEFAULT 'outofstock',
-        product_json JSON NOT NULL,
-        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-        updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-        KEY admin_catalog_products_status (status),
-        KEY admin_catalog_products_name (name)
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4`);
       await seedOwner();
     })();

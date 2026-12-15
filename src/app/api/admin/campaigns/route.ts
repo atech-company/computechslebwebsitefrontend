@@ -1,5 +1,6 @@
 import { timingSafeEqual } from "crypto";
 import { z } from "zod";
+import { revalidateStorefront } from "@/lib/admin/revalidate-store";
 import { jsonError, jsonOk } from "@/lib/api-response";
 import {
   grantCampaignAdmin,
@@ -30,13 +31,15 @@ const slideSchema = z.object({
   imageAlt: z.string().min(1).max(180),
   desktopPosition: z.string().max(40).optional(),
   mobilePosition: z.string().max(40).optional(),
+  highlights: z.array(z.string().max(120)).max(8).optional(),
+  highlightsAr: z.array(z.string().max(120)).max(8).optional(),
 });
 
 const fileSchema = z.object({
   autoplayMs: z.number().int().min(3000).max(20000),
   animation: z.enum(["slide", "fade"]),
   pauseOnHover: z.boolean(),
-  slides: z.array(slideSchema).min(1).max(8),
+  slides: z.array(slideSchema).max(8),
 });
 
 function tokensMatch(input: string, expected: string) {
@@ -61,6 +64,7 @@ export async function PUT(request: Request) {
     }
     const file = fileSchema.parse(await request.json());
     await writeCampaignFile(file);
+    revalidateStorefront();
     return jsonOk({ ok: true });
   } catch (error) {
     return jsonError(error);

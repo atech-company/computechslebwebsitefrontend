@@ -22,6 +22,17 @@ export async function getPublishedAdminPage(slug: string, locale: "en" | "ar"): 
   return { title: page.title, blocks: blocks.filter((block) => !block.hidden) };
 }
 
+export async function deleteAdminPage(pageId: string) {
+  await ensureAdminSchema();
+  const db = getAdminDb();
+  const [rows] = await db.execute<Array<RowDataPacket & { id: string; slug: string; locale: string }>>("SELECT id, slug, locale FROM admin_pages WHERE id = ? LIMIT 1", [pageId]);
+  const page = rows[0];
+  if (!page) throw new Error("That page was not found.");
+  await db.execute("DELETE FROM admin_page_revisions WHERE page_id = ?", [pageId]);
+  await db.execute("DELETE FROM admin_pages WHERE id = ?", [pageId]);
+  return { id: page.id, slug: page.slug, locale: page.locale };
+}
+
 export async function listPageRevisions(pageId: string) {
   await ensureAdminSchema();
   const [rows] = await getAdminDb().execute<Array<RowDataPacket & { version: number; title: string; created_at: Date }>>("SELECT version, title, created_at FROM admin_page_revisions WHERE page_id = ? ORDER BY version DESC LIMIT 20", [pageId]);

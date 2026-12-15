@@ -5,7 +5,6 @@ import { notFound } from "next/navigation";
 import { getStorefrontConfig } from "@/lib/admin/storefront";
 import { loadMessages } from "@/i18n/load-messages";
 import { routing } from "@/i18n/routing";
-export const dynamic = "force-dynamic";
 import { AppProviders } from "@/components/providers/app-providers";
 import { SiteShell } from "@/components/layout/site-shell";
 import { getCategories } from "@/lib/woocommerce/products";

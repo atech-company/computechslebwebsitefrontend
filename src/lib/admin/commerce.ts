@@ -60,6 +60,29 @@ export async function getAdminOrders(page = 1) {
   return restFetch<AdminOrder[]>(`/orders?per_page=20&page=${page}&orderby=date&order=desc`);
 }
 
+export type AdminSalesSnapshot = { totalSales: number; totalOrders: number; source: "today" | "latest-page" };
+
+function beirutDay(date = new Date()) {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Beirut", year: "numeric", month: "2-digit", day: "2-digit" }).format(date);
+}
+
+export async function getAdminSalesToday(): Promise<AdminSalesSnapshot> {
+  const day = beirutDay();
+  try {
+    const report = await restFetch<Array<{ total_sales?: string; total_orders?: number }> | { total_sales?: string; total_orders?: number }>(`/reports/sales?date_min=${day}&date_max=${day}`);
+    const row = Array.isArray(report) ? report[0] : report;
+    return { totalSales: Number(row?.total_sales || 0), totalOrders: Number(row?.total_orders || 0), source: "today" };
+  } catch {
+    const orders = await getAdminOrders();
+    const paid = orders.filter((item) => ["processing", "completed"].includes(item.status));
+    return {
+      totalSales: paid.reduce((sum, item) => sum + Number(item.total || 0), 0),
+      totalOrders: paid.length,
+      source: "latest-page",
+    };
+  }
+}
+
 export async function getAdminProducts(page = 1) {
   const source = (await getStoreControlSettings()).primarySource;
   if (source === "shopify") return getShopifyProducts();

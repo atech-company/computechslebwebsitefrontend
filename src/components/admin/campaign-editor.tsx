@@ -80,6 +80,7 @@ function Field({
 
 export function CampaignEditor({ initial }: { initial: HeroCampaignFile }) {
   const [file, setFile] = useState<HeroCampaignFile>(initial);
+  const [editing, setEditing] = useState<number | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
@@ -90,6 +91,18 @@ export function CampaignEditor({ initial }: { initial: HeroCampaignFile }) {
         slideIndex === index ? { ...slide, ...patch } : slide,
       ),
     }));
+  }
+
+  function removeSlide(index: number) {
+    const slide = file.slides?.[index];
+    const label = slide?.title || `Slide ${index + 1}`;
+    if (!window.confirm(`Delete “${label}”? Save campaigns to update the homepage.`)) return;
+    setFile((current) => ({
+      ...current,
+      slides: (current.slides || []).filter((_, slideIndex) => slideIndex !== index).map((item, order) => ({ ...item, order: order + 1 })),
+    }));
+    setEditing((current) => (current === index ? null : current !== null && current > index ? current - 1 : current));
+    setMessage("Slide removed. Save campaigns to update the homepage.");
   }
 
   function move(index: number, direction: -1 | 1) {
@@ -212,7 +225,13 @@ export function CampaignEditor({ initial }: { initial: HeroCampaignFile }) {
         <section key={slide.id || index} className="space-y-4 rounded-2xl border border-border bg-card p-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="font-semibold">{slide.title || `Slide ${index + 1}`}</h2>
-            <div className="flex gap-2 text-sm">
+            <div className="flex flex-wrap gap-2 text-sm">
+              <button type="button" onClick={() => setEditing(editing === index ? null : index)} className="rounded-lg border px-3 py-1">
+                {editing === index ? "Close" : "Edit"}
+              </button>
+              <button type="button" onClick={() => removeSlide(index)} className="rounded-lg border border-red-200 px-3 py-1 text-red-700">
+                Delete
+              </button>
               <button type="button" onClick={() => move(index, -1)} className="rounded-lg border px-3 py-1">
                 Up
               </button>
@@ -229,7 +248,7 @@ export function CampaignEditor({ initial }: { initial: HeroCampaignFile }) {
               </label>
             </div>
           </div>
-          <div className="grid gap-3 sm:grid-cols-2">
+          {editing === index ? <div className="space-y-4"><div className="grid gap-3 sm:grid-cols-2">
             <Field label="English title" value={slide.title || ""} onChange={(title) => updateSlide(index, { title })} />
             <Field label="Arabic title" value={slide.titleAr || ""} onChange={(titleAr) => updateSlide(index, { titleAr })} />
             <Field label="English subtitle" value={slide.subtitle || ""} onChange={(subtitle) => updateSlide(index, { subtitle })} />
@@ -306,6 +325,7 @@ export function CampaignEditor({ initial }: { initial: HeroCampaignFile }) {
               />
             </label>
           </div>
+          </div> : null}
         </section>
       ))}
     </div>
