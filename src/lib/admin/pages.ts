@@ -2,7 +2,7 @@ import "server-only";
 
 import { randomUUID } from "crypto";
 import { z } from "zod";
-import type { RowDataPacket } from "mysql2/promise";
+import type { ResultSetHeader, RowDataPacket } from "mysql2/promise";
 import { ensureAdminSchema, getAdminDb } from "@/lib/admin/db";
 
 export const blockSchema = z.object({ id: z.string().min(1).max(80), type: z.enum(["hero", "banner", "text", "category-slider", "product-collection", "testimonial", "faq", "countdown", "media"]), title: z.string().max(180).default(""), body: z.string().max(1200).default(""), ctaLabel: z.string().max(80).default(""), ctaHref: z.string().max(240).default(""), image: z.string().max(600).default(""), hidden: z.boolean().default(false), settings: z.record(z.string(), z.unknown()).default({}) });
@@ -41,12 +41,34 @@ export async function listPageRevisions(pageId: string) {
 
 export async function restorePageRevision(pageId: string, version: number, actorId: number) {
   await ensureAdminSchema();
-  const [rows] = await getAdminDb().execute<Array<RowDataPacket & { title: string; seo_description: string; blocks: string | AdminBlock[] }>>("SELECT title, seo_description, blocks FROM admin_page_revisions WHERE page_id = ? AND version = ? LIMIT 1", [pageId, version]);
+  const db = getAdminDb();
+  const [rows] = await db.execute<Array<RowDataPacket & { title: string; seo_description: string; blocks: string | AdminBlock[] }>>("SELECT title, seo_description, blocks FROM admin_page_revisions WHERE page_id = ? AND version = ? LIMIT 1", [pageId, version]);
   const revision = rows[0];
   if (!revision) throw new Error("That revision was not found.");
-  const [pages] = await getAdminDb().execute<Array<RowDataPacket & { slug: string; locale: "en" | "ar" }>>("SELECT slug, locale FROM admin_pages WHERE id = ? LIMIT 1", [pageId]);
+  const [pages] = await db.execute<Array<RowDataPacket & { slug: string; locale: "en" | "ar" }>>("SELECT slug, locale FROM admin_pages WHERE id = ? LIMIT 1", [pageId]);
   const page = pages[0];
   if (!page) throw new Error("That page was not found.");
   const blocks = pageSchema.shape.blocks.parse(typeof revision.blocks === "string" ? JSON.parse(revision.blocks) : revision.blocks);
-  return saveAdminPage({ id: pageId, slug: page.slug, locale: page.locale, title: revision.title, seoDescription: revision.seo_description, status: "published", blocks }, actorId);
+  const stored = JSON.stringify(blocks);
+  await db.execute("UPDATE admin_pages SET title = ?, seo_description = ?, status = 'published', blocks = ?, version = ?, published_at = NOW(), updated_by = ? WHERE id = ?", [revision.title, revision.seo_description, stored, version, actorId, pageId]);
+  return { id: pageId, slug: page.slug, locale: page.locale, title: revision.title, seoDescription: revision.seo_description, status: "published" as const, blocks, version, updatedAt: new Date().toISOString() };
+}
+
+export async function deletePageRevision(pageId: string, version: number) {
+  await ensureAdminSchema();
+  const db = getAdminDb();
+  const [pages] = await db.execute<Array<RowDataPacket & { version: number }>>("SELECT version FROM admin_pages WHERE id = ? LIMIT 1", [pageId]);
+  if (!pages[0]) throw new Error("That page was not found.");
+  if (Number(pages[0].version) === version) throw new Error("The live version stays. Remove the older copies instead.");
+  const [result] = await db.execute<ResultSetHeader>("DELETE FROM admin_page_revisions WHERE page_id = ? AND version = ?", [pageId, version]);
+  if (!result.affectedRows) throw new Error("That revision was not found.");
+}
+
+export async function clearOldPageRevisions(pageId: string) {
+  await ensureAdminSchema();
+  const db = getAdminDb();
+  const [pages] = await db.execute<Array<RowDataPacket & { version: number }>>("SELECT version FROM admin_pages WHERE id = ? LIMIT 1", [pageId]);
+  if (!pages[0]) throw new Error("That page was not found.");
+  const [result] = await db.execute<ResultSetHeader>("DELETE FROM admin_page_revisions WHERE page_id = ? AND version <> ?", [pageId, Number(pages[0].version)]);
+  return { removed: result.affectedRows };
 }
