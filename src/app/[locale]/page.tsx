@@ -160,7 +160,7 @@ export default async function HomePage({ params }: Props) {
       />
       <CategoryShowcase slides={hero.slides} locale={locale} />
 
-      <section className="content-auto-section bg-surface-subtle py-16 lg:py-20">
+      <section className="content-auto-section bg-surface-subtle py-10 lg:py-16">
         <div className="site-container">
           <FadeIn>
             <SectionHeading
@@ -185,7 +185,7 @@ export default async function HomePage({ params }: Props) {
 
       <PublishedBlocks locale={locale as "en" | "ar"} />
 
-      <section className="site-container content-auto-section py-16 lg:py-20">
+      <section className="site-container content-auto-section py-10 lg:py-16">
         <FadeIn>
           <SectionHeading
             title={t("featured")}
@@ -209,7 +209,7 @@ export default async function HomePage({ params }: Props) {
         ))}
       </section>
 
-      <section className="site-container content-auto-section py-16 lg:py-20">
+      <section className="site-container content-auto-section py-10 lg:py-16">
         <FadeIn>
           <SectionHeading
             title={t("shopByBrand")}
@@ -244,7 +244,7 @@ export default async function HomePage({ params }: Props) {
 
       <RecentlyViewedSection title={t("recentlyViewed")} />
 
-      <section className="site-container content-auto-section py-16 lg:py-20">
+      <section className="site-container content-auto-section py-10 lg:py-16">
         <FadeIn>
           <SectionHeading title={t("whyTitle")} />
           <p className="mb-8 max-w-2xl text-muted">{t("whySubtitle")}</p>

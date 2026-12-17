@@ -229,7 +229,7 @@ export function ProductPurchasePanel({
       </div>
 
       {stickyVisible ? (
-        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-slate-200 bg-white px-3 pt-2 lg:hidden dark:border-slate-800 dark:bg-slate-950">
+        <div className="fixed inset-x-0 bottom-[calc(4.5rem+env(safe-area-inset-bottom))] z-40 border-t border-slate-200 bg-white px-3 pt-2 lg:hidden dark:border-slate-800 dark:bg-slate-950">
           <div className="mx-auto flex max-w-7xl items-center gap-3 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
             <p className="min-w-0 flex-1 truncate text-base font-semibold tabular-nums text-slate-950 dark:text-white">
               {totals.totalFormatted}

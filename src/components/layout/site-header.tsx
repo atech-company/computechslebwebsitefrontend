@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import {
@@ -69,6 +69,13 @@ export function SiteHeader({
   const { data: cart } = useCartQuery();
   const cartCount = cartCountProp ?? cart?.items_count ?? 0;
   const hydrated = useHydrated();
+  const [compact, setCompact] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setCompact(window.scrollY > 12);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   const navLinks = [
     { href: "/shop" as const, label: t("shop") },
@@ -78,8 +85,8 @@ export function SiteHeader({
 
   return (
     <>
-      <header className="sticky top-0 z-40 isolate border-b border-border bg-header">
-        <div className="site-container flex h-16 items-center gap-3 lg:h-[4.25rem] lg:gap-5">
+      <header className="sticky top-0 z-50 isolate border-b border-border bg-header transition-[height] duration-200">
+        <div className={`site-container flex items-center gap-3 transition-[height] duration-200 lg:gap-5 ${compact ? "h-14 lg:h-16" : "h-16 lg:h-[4.25rem]"}`}>
           <Button
             type="button"
             variant="ghost"
@@ -96,7 +103,7 @@ export function SiteHeader({
 
           <Link
             href="/"
-            className="wp-brand-logo relative h-11 w-24 shrink-0 overflow-hidden bg-logo-surface sm:h-[3.75rem] sm:w-44"
+            className={`wp-brand-logo relative shrink-0 overflow-hidden bg-logo-surface transition-all duration-200 ${compact ? "h-9 w-20 sm:h-11 sm:w-32" : "h-11 w-24 sm:h-[3.75rem] sm:w-44"}`}
             aria-label="Computechs home"
           >
             {logoUrl ? (

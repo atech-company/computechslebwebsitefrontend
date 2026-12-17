@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
 import { useCompareStore } from "@/stores/compare-store";
 import { useHydrated } from "@/hooks/use-hydrated";
+import { useAddToCart } from "@/hooks/use-cart";
 import { useProductsByIds } from "@/hooks/use-products-by-ids";
 import type { ProductCardModel } from "@/types/woocommerce";
 
@@ -17,6 +18,7 @@ export default function ComparePage() {
   const clear = useCompareStore((s) => s.clear);
   const hydrated = useHydrated();
   const { data: products = [], isLoading, error } = useProductsByIds(ids);
+  const addToCart = useAddToCart();
 
   const attributeNames = useMemo(() => {
     const names = new Set<string>();
@@ -94,14 +96,8 @@ export default function ComparePage() {
                     {p.name}
                   </Link>
                   <div className="mt-2">{p.formattedPrice}</div>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    className="mt-2"
-                    onClick={() => remove(p.id)}
-                  >
-                    Remove
-                  </Button>
+                  <Button size="sm" className="mt-2" disabled={!p.isInStock || !p.isPurchasable || addToCart.isPending} onClick={() => void addToCart.mutateAsync({ id: p.id, quantity: 1 })}>Add to cart</Button>
+                  <Button size="sm" variant="ghost" className="mt-2" onClick={() => remove(p.id)}>Remove</Button>
                 </th>
               ))}
             </tr>
@@ -126,11 +122,12 @@ export default function ComparePage() {
             {attributeNames.map((name) => (
               <tr key={name} className="border-b border-border">
                 <td className="p-4 text-muted">{name}</td>
-                {products.map((p) => (
-                  <td key={p.id} className="p-4">
-                    {attrValue(p, name)}
-                  </td>
-                ))}
+                {products.map((p) => {
+                  const value = attrValue(p, name);
+                  const values = products.map((item) => attrValue(item, name));
+                  const different = new Set(values).size > 1;
+                  return <td key={p.id} className={`p-4 ${different ? "bg-amber-50 font-semibold dark:bg-amber-950/30" : ""}`}>{value}</td>;
+                })}
               </tr>
             ))}
           </tbody>

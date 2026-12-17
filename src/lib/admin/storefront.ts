@@ -23,6 +23,7 @@ export type StorefrontConfig = {
   supportEmail: string;
   returnsUrl: string;
   privacyUrl: string;
+  seasonalDecorations: boolean;
 };
 
 export const getStorefrontConfig = cache(async (): Promise<StorefrontConfig | null> => {
@@ -55,6 +56,7 @@ export const getStorefrontConfig = cache(async (): Promise<StorefrontConfig | nu
       supportEmail: profile?.supportEmail || "",
       returnsUrl: profile?.returnsUrl || "",
       privacyUrl: profile?.privacyUrl || "",
+      seasonalDecorations: tokens?.seasonalDecorations !== false,
     };
   } catch {
     return null;

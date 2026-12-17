@@ -211,6 +211,8 @@ export function ProductCard({
           {specification || "\u00a0"}
         </p>
         <ProductPrice product={product} className="mt-auto pt-1" />
+        {product.onSale && product.regularPrice > product.price ? <p className="text-xs font-medium text-success">Save {(product.regularPrice - product.price).toLocaleString(undefined, { maximumFractionDigits: 2 })}</p> : null}
+        {product.attributes?.find((attribute) => /condition/i.test(attribute.name))?.terms?.[0]?.name ? <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">{product.attributes.find((attribute) => /condition/i.test(attribute.name))?.terms?.[0]?.name}</p> : null}
 
         <div className="product-card-actions mt-2 grid min-w-0 grid-cols-[auto_1fr] gap-2 border-t border-border pt-3">
           <Button

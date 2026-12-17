@@ -14,6 +14,7 @@ export const themeSchema = z.object({
   radius: z.enum(["sharp", "rounded", "pill"]).default("rounded"),
   announcement: z.string().max(180).default(""),
   footerNote: z.string().max(240).default(""),
+  seasonalDecorations: z.boolean().default(true),
 });
 
 export type ThemeTokens = z.infer<typeof themeSchema>;

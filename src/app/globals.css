@@ -520,18 +520,19 @@ html[data-christmas="on"] .christmas-hero .campaign-slide-surface {
 
 .christmas-santa-flight {
   position: fixed;
-  top: clamp(8rem, 18vh, 13rem);
+  top: 7.25rem;
   left: 0;
-  z-index: 36;
-  display: flex;
-  align-items: center;
-  gap: 0.14em;
-  width: max-content;
-  color: white;
-  font-size: clamp(2.25rem, 5vw, 4.5rem);
-  filter: drop-shadow(0 0.45rem 0.35rem rgb(15 23 42 / 32%));
+  z-index: 20;
+  width: min(42vw, 28rem);
   pointer-events: none;
+  filter: drop-shadow(0 0.45rem 0.35rem rgb(15 23 42 / 32%));
   animation: christmas-santa-flight 16s linear infinite;
+}
+
+.christmas-santa-flight img {
+  display: block;
+  width: 100%;
+  height: auto;
 }
 
 .christmas-santa-flight i {
@@ -1293,4 +1294,28 @@ html:not(.dark) .store-theme { --background: var(--store-bg, var(--background));
   .campaign-stage img {
     filter: none !important;
   }
+}
+
+.christmas-tree-decoration {
+  position: fixed;
+  z-index: 15;
+  bottom: 5.5rem;
+  left: 0.75rem;
+  width: min(16vw, 7rem);
+  pointer-events: none;
+}
+.christmas-tree-decoration img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+@media (max-width: 767px) {
+  .christmas-site-snow span:nth-child(n + 8) { display: none; }
+  .christmas-santa-flight { top: 8rem; width: min(48vw, 14rem); }
+  .christmas-tree-decoration { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .christmas-site-snow span,
+  .christmas-santa-flight,
+  .christmas-site-lights span { animation: none; }
 }

@@ -3,6 +3,7 @@ import { NextIntlClientProvider, hasLocale } from "next-intl";
 import { setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { getStorefrontConfig } from "@/lib/admin/storefront";
+import { getServerEnv } from "@/lib/env";
 import { loadMessages } from "@/i18n/load-messages";
 import { routing } from "@/i18n/routing";
 import { AppProviders } from "@/components/providers/app-providers";
@@ -66,6 +67,8 @@ export default async function LocaleLayout({ children, params }: Props) {
             supportEmail={storefront?.supportEmail}
             returnsUrl={storefront?.returnsUrl}
             privacyUrl={storefront?.privacyUrl}
+            seasonalEnabled={storefront ? storefront.seasonalDecorations : true}
+            whatsappUrl={getServerEnv().NEXT_PUBLIC_WHATSAPP_NUMBER.replace(/[^\d]/g, "") ? `https://wa.me/${getServerEnv().NEXT_PUBLIC_WHATSAPP_NUMBER.replace(/[^\d]/g, "")}` : undefined}
           >
             {children}
           </SiteShell>
