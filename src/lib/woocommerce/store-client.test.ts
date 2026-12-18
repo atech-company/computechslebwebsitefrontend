@@ -1,4 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("@/lib/admin/store-control", () => ({
+  getRuntimeStoreControlSettings: vi.fn(async () => ({ wooUrl: "https://store.example.com" })),
+}));
+
 import { storeFetch } from "@/lib/woocommerce/store-client";
 
 function successfulResponse() {

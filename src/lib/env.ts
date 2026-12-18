@@ -34,7 +34,7 @@ const serverSchema = z.object({
   ADMIN_MEDIA_SECRET_ACCESS_KEY: z.string().optional().default(""),
   ADMIN_MEDIA_PUBLIC_URL: z.string().optional().default(""),
   CATALOG_SOURCE: z.enum(["woocommerce", "shopify", "database"]).optional().default("woocommerce"),
-  CATALOG_CACHE_SECONDS: z.coerce.number().int().min(15).max(3600).optional().default(120),
+  CATALOG_CACHE_SECONDS: z.coerce.number().int().min(15).max(3600).optional().default(300),
   SHOPIFY_STORE_DOMAIN: z.string().optional().default(""),
   SHOPIFY_ADMIN_ACCESS_TOKEN: z.string().optional().default(""),
   SHOPIFY_STOREFRONT_ACCESS_TOKEN: z.string().optional().default(""),

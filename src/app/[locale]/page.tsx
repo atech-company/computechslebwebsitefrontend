@@ -7,8 +7,7 @@ import { CategoryShowcase } from "@/components/homepage/category-showcase";
 import { SectionHeading } from "@/components/homepage/section-heading";
 import { ProductGrid } from "@/components/products/product-grid";
 import { FadeIn } from "@/components/animations/fade-in";
-export const dynamic = "force-dynamic";
-export const revalidate = 0;
+export const revalidate = 300;
 import { RecentlyViewedSection } from "@/components/homepage/recently-viewed";
 import { PublishedBlocks } from "@/components/homepage/published-blocks";
 import {

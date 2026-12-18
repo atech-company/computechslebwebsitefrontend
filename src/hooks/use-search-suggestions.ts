@@ -20,16 +20,19 @@ export function useSearchSuggestions(value: string, enabled = true) {
 
   useEffect(() => {
     const trimmed = value.trim();
-    const timer = window.setTimeout(() => setQuery(trimmed), 220);
+    const timer = window.setTimeout(() => setQuery(trimmed), 120);
     return () => window.clearTimeout(timer);
   }, [value]);
 
   return {
     query,
-    ...useQuery({
+    ...useQuery<SearchSuggestionData>({
       queryKey: ["search-suggest", query],
       enabled: enabled && query.length >= 2,
-      staleTime: 60_000,
+      staleTime: 5 * 60_000,
+      gcTime: 15 * 60_000,
+      placeholderData: (previous) => previous,
+      retry: 1,
       queryFn: async ({ signal }) => {
         const response = await fetch(`/api/search?q=${encodeURIComponent(query)}`, {
           signal,

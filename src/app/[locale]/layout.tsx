@@ -17,7 +17,7 @@ type Props = {
   params: Promise<{ locale: string }>;
 };
 
-export const revalidate = 120;
+export const revalidate = 300;
 
 export async function generateMetadata(): Promise<Metadata> {
   const config = await getStorefrontConfig();

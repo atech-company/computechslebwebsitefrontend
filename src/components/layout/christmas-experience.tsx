@@ -276,35 +276,13 @@ export function ChristmasExperience() {
               style={
                 {
                   "--snow-left": `${left}%`,
-                  "--snow-delay": `${-((index * 3.17) % 15)}s`,
-                  "--snow-duration": `${12 + (index % 5) * 1.8}s`,
-                  "--snow-size": `${12 + (index % 5) * 2}px`,
-                  "--snow-drift": `${(index % 2 === 0 ? 1 : -1) * (14 + (index % 4) * 8)}px`,
+                  "--snow-delay": `${(index % 6) * -1.55}s`,
+                  "--snow-duration": `${8 + (index % 5) * 1.35}s`,
+                  "--snow-size": `${0.4 + (index % 4) * 0.16}rem`,
                 } as React.CSSProperties
               }
-            >
-              <Snowflake aria-hidden="true" strokeWidth={1.65} />
-            </span>
+            />
           ))}
-        </div>
-      ) : null}
-
-      {themeOn ? (
-        <div className="christmas-santa-sky" aria-hidden="true">
-          <div className="christmas-santa-flight">
-            <div className="christmas-santa-glide">
-              <Image
-                src="/christmas/santa-sleigh-realistic.png"
-                alt=""
-                width={2172}
-                height={724}
-                sizes="(max-width: 767px) 82vw, (max-width: 1400px) 55vw, 770px"
-                quality={85}
-                draggable={false}
-                className="h-auto w-full"
-              />
-            </div>
-          </div>
         </div>
       ) : null}
 

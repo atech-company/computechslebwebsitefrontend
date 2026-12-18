@@ -4,8 +4,7 @@ import { Link } from "@/i18n/navigation";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { FadeIn } from "@/components/animations/fade-in";
 import { getBrands } from "@/lib/woocommerce/products";
-export const dynamic = "force-dynamic";
-export const revalidate = 0;
+export const revalidate = 600;
 type Props = {
   params: Promise<{ locale: string }>;
 };

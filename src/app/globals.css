@@ -500,68 +500,29 @@ html[data-christmas="on"] .christmas-hero .campaign-slide-surface {
 .christmas-site-snow {
   position: fixed;
   inset: 0;
-  z-index: 35;
+  z-index: 2;
   overflow: hidden;
   pointer-events: none;
+  opacity: 0.46;
 }
 
 .christmas-site-snow span {
   position: absolute;
   top: -1.5rem;
   left: var(--snow-left);
-  width: var(--snow-size);
-  height: var(--snow-size);
-  color: #fff;
-  opacity: 0.86;
+  width: auto;
+  height: auto;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.86);
+  font-size: calc(var(--snow-size) * 0.68);
+  line-height: 1;
+  text-shadow: 0 0 0.28rem rgba(255, 255, 255, 0.34);
   animation: christmas-snowfall var(--snow-duration) linear infinite;
   animation-delay: var(--snow-delay);
 }
 
-.christmas-site-snow span > svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-  filter: drop-shadow(0 0 1px rgb(51 91 123 / 65%)) drop-shadow(0 1px 1px rgb(51 91 123 / 30%));
-}
-
-.dark .christmas-site-snow span > svg {
-  filter: drop-shadow(0 0 2px rgb(203 236 255 / 35%));
-}
-
-.christmas-santa-sky {
-  position: fixed;
-  inset: 0;
-  z-index: 20;
-  overflow: hidden;
-  pointer-events: none;
-}
-
-.christmas-santa-flight {
-  position: absolute;
-  top: clamp(7.75rem, 20vh, 13rem);
-  left: 0;
-  width: min(55vw, 770px);
-  transform: translate3d(calc(-100% - 24px), 0, 0);
-  animation: christmas-santa-flight 30s linear infinite;
-  will-change: transform, opacity;
-}
-
-.christmas-santa-glide {
-  transform-origin: 50% 55%;
-  animation: christmas-santa-glide 3.2s ease-in-out infinite;
-}
-
-.christmas-santa-flight img {
-  display: block;
-  width: 100%;
-  height: auto;
-  user-select: none;
-  filter: drop-shadow(0 4px 5px rgb(15 23 42 / 18%));
-}
-
-.dark .christmas-santa-flight img {
-  filter: drop-shadow(0 2px 5px rgb(224 236 255 / 15%));
+.christmas-site-snow span::before {
+  content: "❄";
 }
 
 .christmas-site-lights {
@@ -615,30 +576,6 @@ html[data-christmas="on"] .christmas-hero .campaign-slide-surface {
   }
 }
 
-@keyframes christmas-santa-flight {
-  0% {
-    transform: translate3d(calc(-100% - 24px), 4vh, 0) scale(.9) rotate(-3deg);
-    opacity: 0;
-  }
-  5% { opacity: 1; }
-  29% {
-    transform: translate3d(calc(50vw - 50%), -2vh, 0) scale(1) rotate(-1deg);
-  }
-  55% {
-    transform: translate3d(calc(100vw + 24px), 1vh, 0) scale(.94) rotate(2deg);
-    opacity: 1;
-  }
-  56%, 100% {
-    transform: translate3d(calc(100vw + 24px), 1vh, 0) scale(.94);
-    opacity: 0;
-  }
-}
-
-@keyframes christmas-santa-glide {
-  0%, 100% { transform: translateY(0) rotate(-.6deg); }
-  50% { transform: translateY(-7px) rotate(.6deg); }
-}
-
 @media (max-width: 767px) {
   .wp-brand-logo img {
     top: -1.82rem;
@@ -681,11 +618,16 @@ html[data-christmas="on"] .christmas-hero .campaign-slide-surface {
     padding-inline: 0.58rem;
     font-size: 0.875rem;
   }
+
+  .christmas-site-lights span {
+    width: 0.28rem;
+    height: 0.42rem;
+    box-shadow: 0 0 0.38rem currentColor;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .christmas-site-snow,
-  .christmas-santa-sky {
+  .christmas-site-snow {
     display: none;
   }
 }
@@ -803,6 +745,16 @@ html:not(.dark) .store-theme { --background: var(--store-bg, var(--background));
 .perf-product-card {
   container-name: product-card;
   container-type: inline-size;
+}
+
+.perf-product-card .catalog-stage::before {
+  position: absolute;
+  z-index: 0;
+  inset: 12%;
+  background: url("/computechs-logo.png") center / min(58%, 9rem) auto no-repeat;
+  content: "";
+  opacity: 0.065;
+  pointer-events: none;
 }
 
 .product-card-primary-label {
@@ -1349,14 +1301,11 @@ html:not(.dark) .store-theme { --background: var(--store-bg, var(--background));
   height: auto;
 }
 @media (max-width: 767px) {
-  .christmas-site-snow span:nth-child(2n) { display: none; }
-  .christmas-santa-flight { top: clamp(7.5rem, 23vh, 11rem); width: 82vw; }
+  .christmas-site-snow span:nth-child(n + 8) { display: none; }
   .christmas-tree-decoration { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .christmas-site-snow span,
-  .christmas-santa-flight,
-  .christmas-santa-glide,
   .christmas-site-lights span { animation: none; }
 }
 

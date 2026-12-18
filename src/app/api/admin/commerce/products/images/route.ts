@@ -69,7 +69,7 @@ export async function POST(request: Request) {
 async function uploadToWordPress(baseUrl: string, username: string, applicationPassword: string, fileName: string, body: Buffer, alt: string) {
   const normalizedPassword = applicationPassword.replace(/\s+/g, "");
   const authorization = `Basic ${Buffer.from(`${username}:${normalizedPassword}`).toString("base64")}`;
-  const response = await fetch(`${baseUrl.replace(/\/$/, "")}/wp-json/wp/v2/media`, {
+  const response = await fetch(`${baseUrl.replace(/\/$/, "")}/wp-json/computechs/v1/media`, {
     method: "POST",
     headers: {
       Authorization: authorization,

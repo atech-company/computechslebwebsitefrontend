@@ -2,6 +2,7 @@ import { cache } from "react";
 import { getRuntimeStoreControlSettings } from "@/lib/admin/store-control";
 import { storeFetch } from "@/lib/woocommerce/store-client";
 import { normalizeProduct, normalizeProducts } from "@/lib/woocommerce/normalize";
+import { formatMoney, formatProductDisplayName } from "@/lib/utils";
 import type {
   ProductCardModel,
   StoreBrand,
@@ -279,6 +280,45 @@ export async function getCollectionData(params: {
   });
 }
 
+export async function getSearchSuggestions(term: string, limit = 8) {
+  if (!term.trim()) return { products: [] as Array<{ id: number; name: string; slug: string; formattedPrice: string; image: { src: string; alt: string } | null; brands: Array<{ id: number; name: string; slug: string }> }>, categories: [] as StoreCategory[] };
+  const revalidate = await catalogRevalidate(5);
+  const [productsResult, categories] = await Promise.all([
+    storeFetch<Array<Pick<StoreProduct, "id" | "name" | "slug" | "prices" | "images" | "brands">>>({
+      path: "/products",
+      query: {
+        search: term.trim().slice(0, 80),
+        per_page: Math.min(10, Math.max(1, limit)),
+        _fields: "id,name,slug,prices,images,brands",
+      },
+      cache: "force-cache",
+      next: { revalidate, tags: ["products", "search-suggestions"] },
+      timeoutMs: 5_000,
+      retries: 0,
+    }),
+    getCategories({ hideEmpty: true }),
+  ]);
+  const matchedCategories = categories
+    .filter((c) => c.name.toLowerCase().includes(term.toLowerCase()))
+    .slice(0, 5);
+  const products = (productsResult.data || []).map((product) => {
+    const minor = product.prices.currency_minor_unit ?? 2;
+    const currency = product.prices.currency_code || "USD";
+    const price = Number.parseInt(product.prices.price || "0", 10);
+    const image = product.images?.[0];
+    return {
+      id: product.id,
+      name: formatProductDisplayName(product.name),
+      slug: product.slug,
+      formattedPrice: formatMoney(price, minor, currency),
+      image: image ? { src: image.thumbnail || image.src, alt: image.alt || product.name } : null,
+      brands: product.brands || [],
+    };
+  });
+  return { products, categories: matchedCategories };
+}
+
+/** Full product suggestions for server integrations that need stock and purchase data. */
 export async function searchSuggestions(term: string, limit = 8) {
   if (!term.trim()) return { products: [] as ProductCardModel[], categories: [] as StoreCategory[] };
   const [productsResult, categories] = await Promise.all([
@@ -286,7 +326,7 @@ export async function searchSuggestions(term: string, limit = 8) {
     getCategories({ hideEmpty: true }),
   ]);
   const matchedCategories = categories
-    .filter((c) => c.name.toLowerCase().includes(term.toLowerCase()))
+    .filter((category) => category.name.toLowerCase().includes(term.toLowerCase()))
     .slice(0, 5);
   return { products: productsResult.products, categories: matchedCategories };
 }

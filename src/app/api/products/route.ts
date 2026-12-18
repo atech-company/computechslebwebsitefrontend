@@ -6,8 +6,8 @@ export async function GET(request: Request) {
     const { searchParams } = new URL(request.url);
     const include = searchParams.get("include");
     const search = searchParams.get("q") || undefined;
-    const page = Number(searchParams.get("page") || "1");
-    const perPage = Number(searchParams.get("per_page") || "12");
+    const page = Math.max(1, Number(searchParams.get("page") || "1"));
+    const perPage = Math.min(50, Math.max(1, Number(searchParams.get("per_page") || "12")));
     const category = searchParams.get("category") || undefined;
     const onSale = searchParams.get("on_sale") === "true";
     const orderby = (searchParams.get("orderby") as
@@ -37,7 +37,8 @@ export async function GET(request: Request) {
       fresh: searchParams.get("fresh") === "1",
     });
 
-    return jsonOk(result);
+    const fresh = searchParams.get("fresh") === "1";
+    return jsonOk(result, { headers: { "Cache-Control": fresh ? "no-store" : "public, s-maxage=300, stale-while-revalidate=3600" } });
   } catch (error) {
     return jsonError(error);
   }
