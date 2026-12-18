@@ -213,7 +213,8 @@ export const getBrands = cache(async function getBrands(
     cache: "force-cache",
     next: { revalidate, tags: ["brands"] },
   });
-  return uniqueById(result.data || []);
+  const brands = uniqueById(result.data || []);
+  return hideEmpty ? brands.filter((brand) => brand.count > 0) : brands;
 });
 
 export async function getBrandBySlug(
