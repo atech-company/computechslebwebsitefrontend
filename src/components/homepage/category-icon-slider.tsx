@@ -13,6 +13,7 @@ import {
   PackageOpen,
   Tablet,
 } from "lucide-react";
+import { CategoryThumbnail } from "@/components/layout/category-thumbnail";
 import { useRef } from "react";
 import { Link } from "@/i18n/navigation";
 import { formatCategoryDisplayName } from "@/lib/utils";
@@ -74,7 +75,7 @@ export function CategoryIconSlider({
                 className="category-rail__item group"
               >
                 <span className="category-rail__icon" aria-hidden="true">
-                  <Icon className="h-8 w-8 stroke-[1.65] sm:h-10 sm:w-10" />
+                  <span className="sm:hidden"><CategoryThumbnail category={category} className="h-14 w-14"/></span><Icon className="hidden h-8 w-8 stroke-[1.65] sm:block sm:h-10 sm:w-10" />
                 </span>
                 <strong>{formatCategoryDisplayName(category, locale)}</strong>
                 <small>{category.count}</small>

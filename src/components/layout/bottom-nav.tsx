@@ -1,5 +1,11 @@
 "use client";
 
+import { useState } from "react";
+import { useLocale } from "next-intl";
+import { CategoryThumbnail } from "@/components/layout/category-thumbnail";
+import type { MegaMenuCategory } from "@/components/layout/mega-menu";
+import { Sheet,SheetContent,SheetHeader,SheetTitle,SheetDescription } from "@/components/ui/sheet";
+import { formatCategoryDisplayName } from "@/lib/utils";
 import { GitCompareArrows, Heart, Home, LayoutGrid, ShoppingCart, UserRound } from "lucide-react";
 import { usePathname } from "@/i18n/navigation";
 import { Link } from "@/i18n/navigation";
@@ -22,7 +28,11 @@ function Badge({ count }: { count: number }) {
   return <span className="absolute -right-1 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-cyan-400 px-1 text-[10px] font-bold text-slate-950">{count > 99 ? "99+" : count}</span>;
 }
 
-export function BottomNav() {
+export function BottomNav({categories=[]}:{categories?:MegaMenuCategory[]}) {
+  const [categoryOpen,setCategoryOpen]=useState(false);
+  const locale=useLocale();
+  const ar=locale==="ar";
+  const parents=categories.filter(c=>c.parent===0);
   const path = usePathname();
   const hydrated = useHydrated();
   const wishlist = useWishlistStore((state) => state.ids.length);
@@ -32,11 +42,13 @@ export function BottomNav() {
   const cartCount = cart?.items_count ?? 0;
 
   return (
+    <>
     <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-header/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden" aria-label="Store">
       <ul className="grid grid-cols-5">
         {links.slice(0, 3).map((item) => {
           const active = item.href === "/" ? path === "/" : path.startsWith(item.href);
           const Icon = item.icon;
+          if(item.href==="/shop") return <li key={item.href}><button type="button" aria-label={ar?"الفئات":"Categories"} aria-haspopup="dialog" aria-expanded={categoryOpen} onClick={()=>setCategoryOpen(true)} className={cn("flex min-h-14 w-full flex-col items-center justify-center gap-0.5 text-[10px] font-semibold",categoryOpen||path.startsWith("/category")||active?"text-accent":"text-muted")}><LayoutGrid className="h-5 w-5"/>{ar?"الفئات":"Categories"}</button></li>;
           return (
             <li key={item.href}>
               <Link href={item.href} className={cn("relative flex min-h-14 flex-col items-center justify-center gap-0.5 text-[10px] font-semibold", active ? "text-accent" : "text-muted")} aria-current={active ? "page" : undefined}>
@@ -60,6 +72,14 @@ export function BottomNav() {
         </li>
       </ul>
     </nav>
+    <Sheet open={categoryOpen} onOpenChange={setCategoryOpen}>
+      <SheetContent side="bottom" className="max-h-[85dvh] gap-3 rounded-t-3xl p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]" dir={ar?"rtl":"ltr"}>
+        <SheetHeader className="pe-10 text-start"><SheetTitle>{ar?"تسوق حسب الفئة":"Shop by category"}</SheetTitle><SheetDescription>{ar?"اختر فئة لاستكشاف المنتجات":"Choose a category to explore products."}</SheetDescription></SheetHeader>
+        <div className="native-scroll min-h-0 overflow-y-auto"><div className="grid grid-cols-3 gap-2 sm:grid-cols-4">{parents.map(category=><Link key={category.id} href={`/category/${category.slug}`} onClick={()=>setCategoryOpen(false)} className="flex min-w-0 flex-col items-center gap-2 rounded-2xl border border-border bg-card p-2 text-center transition hover:border-accent"><CategoryThumbnail category={category} className="aspect-square w-full max-w-24"/><span className="break-words text-xs font-semibold">{formatCategoryDisplayName(category,locale)}</span></Link>)}</div>{!parents.length&&<p className="py-4 text-sm text-muted">{ar?"لا توجد فئات متاحة حالياً":"No categories available right now."}</p>}</div>
+        <Link href="/shop" onClick={()=>setCategoryOpen(false)} className="rounded-xl bg-accent p-3 text-center text-sm font-semibold text-white">{ar?"عرض جميع المنتجات":"View all products"}</Link>
+      </SheetContent>
+    </Sheet>
+    </>
   );
 }
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { CategoryThumbnail } from "@/components/layout/category-thumbnail";
 import { useMemo, useState } from "react";
 import { ChevronDown, GitCompareArrows, Heart, User } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
@@ -59,8 +60,8 @@ export function MobileNav({ categories }: MobileNavProps) {
     { href: "/shop" as const, label: t("shop") },
     { href: "/deals" as const, label: t("deals") },
     { href: "/brands" as const, label: t("brands") },
-    { href: "/about" as const, label: t("about") },
-    { href: "/contact" as const, label: t("contact") },
+    { href: "/about" as const, label: locale === "ar" ? "من نحن" : "About Us" },
+    { href: "/contact" as const, label: locale === "ar" ? "تواصل معنا" : "Contact Us" },
   ];
 
   return (
@@ -135,9 +136,9 @@ export function MobileNav({ categories }: MobileNavProps) {
                           <Link
                             href={`/category/${parent.slug}`}
                             onClick={close}
-                            className="min-w-0 flex-1 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-800 hover:bg-slate-100 dark:text-slate-100 dark:hover:bg-slate-800"
+                            className="flex min-w-0 flex-1 items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-800 hover:bg-slate-100 dark:text-slate-100 dark:hover:bg-slate-800"
                           >
-                            {formatCategoryDisplayName(parent, locale)}
+                            <CategoryThumbnail category={parent} className="h-12 w-12"/><span className="min-w-0 break-words">{formatCategoryDisplayName(parent, locale)}</span>
                           </Link>
                           {kids.length > 0 ? (
                             <button
@@ -165,9 +166,9 @@ export function MobileNav({ categories }: MobileNavProps) {
                                 <Link
                                   href={`/category/${child.slug}`}
                                   onClick={close}
-                                  className="block rounded-lg px-2 py-2 text-sm text-slate-600 hover:bg-slate-100 hover:text-[#2563EB] dark:text-slate-300 dark:hover:bg-slate-800"
+                                  className="flex items-center gap-3 rounded-lg px-2 py-2 text-sm text-slate-600 hover:bg-slate-100 hover:text-[#2563EB] dark:text-slate-300 dark:hover:bg-slate-800"
                                 >
-                                  {formatCategoryDisplayName(child, locale)}
+                                  <CategoryThumbnail category={child} className="h-10 w-10"/><span className="min-w-0 break-words">{formatCategoryDisplayName(child, locale)}</span>
                                 </Link>
                               </li>
                             ))}
