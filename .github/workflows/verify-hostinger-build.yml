@@ -1,7 +1,7 @@
 name: Verify Hostinger build
 on:
   push:
-    branches: [fix/hostinger-product-types-98585d3f]
+    branches: [fix/hostinger-product-types-98585d3f, fix/admin-workspace-styles]
 permissions:
   contents: read
 jobs:
