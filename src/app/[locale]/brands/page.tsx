@@ -20,7 +20,7 @@ export default async function BrandsPage({ params }: Props) {
   setRequestLocale(locale);
   const tNav = await getTranslations("nav");
   const tHome = await getTranslations("home");
-  const brands = await getBrands(100, false);
+  const brands = await getBrands(100, true);
 
   return (
     <div className="site-container py-10">
@@ -73,7 +73,7 @@ export default async function BrandsPage({ params }: Props) {
           </div>
         ) : (
           <p className="rounded-2xl border border-dashed border-border p-10 text-center text-muted">
-            No brands found
+            {locale === "ar" ? "لا توجد علامات تجارية متاحة حالياً" : "No brands available right now"}
           </p>
         )}
       </FadeIn>
