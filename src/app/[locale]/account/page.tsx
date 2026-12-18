@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { AccountGuest } from "@/components/account/account-guest";
 import { AccountShell } from "@/components/account/account-shell";
@@ -21,6 +22,7 @@ export default async function AccountOverviewPage({ params }: Props) {
   return (
     <AccountShell title={t("overview")} user={user}>
       <div className="space-y-6">
+        {user && <Link href={`/${locale}/contact#reviews`} className="inline-flex rounded-full bg-blue-600 px-5 py-3 font-semibold text-white">{locale==="ar"?"أضف تقييمك":"Write a store review"}</Link>}
         <p className="text-muted">
           {user ? t("overviewBodySignedIn") : t("overviewBody")}
         </p>
