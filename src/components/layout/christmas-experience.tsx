@@ -276,12 +276,15 @@ export function ChristmasExperience() {
               style={
                 {
                   "--snow-left": `${left}%`,
-                  "--snow-delay": `${(index % 6) * -1.55}s`,
-                  "--snow-duration": `${8 + (index % 5) * 1.35}s`,
-                  "--snow-size": `${0.4 + (index % 4) * 0.16}rem`,
+                  "--snow-delay": `${-((index * 3.17) % 15)}s`,
+                  "--snow-duration": `${12 + (index % 5) * 1.8}s`,
+                  "--snow-size": `${12 + (index % 5) * 2}px`,
+                  "--snow-drift": `${(index % 2 === 0 ? 1 : -1) * (14 + (index % 4) * 8)}px`,
                 } as React.CSSProperties
               }
-            />
+            >
+              <Snowflake aria-hidden="true" strokeWidth={1.65} />
+            </span>
           ))}
         </div>
       ) : null}
