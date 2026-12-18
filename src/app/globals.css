@@ -529,26 +529,39 @@ html[data-christmas="on"] .christmas-hero .campaign-slide-surface {
   filter: drop-shadow(0 0 2px rgb(203 236 255 / 35%));
 }
 
-.christmas-santa-flight {
+.christmas-santa-sky {
   position: fixed;
-  top: 7.25rem;
-  left: 0;
+  inset: 0;
   z-index: 20;
-  width: min(42vw, 28rem);
+  overflow: hidden;
   pointer-events: none;
-  filter: drop-shadow(0 0.45rem 0.35rem rgb(15 23 42 / 32%));
-  animation: christmas-santa-flight 16s linear infinite;
+}
+
+.christmas-santa-flight {
+  position: absolute;
+  top: clamp(7.75rem, 20vh, 13rem);
+  left: 0;
+  width: min(55vw, 770px);
+  transform: translate3d(calc(-100% - 24px), 0, 0);
+  animation: christmas-santa-flight 30s linear infinite;
+  will-change: transform, opacity;
+}
+
+.christmas-santa-glide {
+  transform-origin: 50% 55%;
+  animation: christmas-santa-glide 3.2s ease-in-out infinite;
 }
 
 .christmas-santa-flight img {
   display: block;
   width: 100%;
   height: auto;
+  user-select: none;
+  filter: drop-shadow(0 4px 5px rgb(15 23 42 / 18%));
 }
 
-.christmas-santa-flight i {
-  width: clamp(1.2rem, 3vw, 2.75rem);
-  border-top: 2px dashed rgba(255, 255, 255, 0.78);
+.dark .christmas-santa-flight img {
+  filter: drop-shadow(0 2px 5px rgb(224 236 255 / 15%));
 }
 
 .christmas-site-lights {
@@ -604,14 +617,26 @@ html[data-christmas="on"] .christmas-hero .campaign-slide-surface {
 
 @keyframes christmas-santa-flight {
   0% {
-    transform: translate3d(-24vw, 2vh, 0) rotate(-4deg);
+    transform: translate3d(calc(-100% - 24px), 4vh, 0) scale(.9) rotate(-3deg);
+    opacity: 0;
   }
-  45% {
-    transform: translate3d(48vw, -4vh, 0) rotate(2deg);
+  5% { opacity: 1; }
+  29% {
+    transform: translate3d(calc(50vw - 50%), -2vh, 0) scale(1) rotate(-1deg);
   }
-  100% {
-    transform: translate3d(124vw, 2vh, 0) rotate(-3deg);
+  55% {
+    transform: translate3d(calc(100vw + 24px), 1vh, 0) scale(.94) rotate(2deg);
+    opacity: 1;
   }
+  56%, 100% {
+    transform: translate3d(calc(100vw + 24px), 1vh, 0) scale(.94);
+    opacity: 0;
+  }
+}
+
+@keyframes christmas-santa-glide {
+  0%, 100% { transform: translateY(0) rotate(-.6deg); }
+  50% { transform: translateY(-7px) rotate(.6deg); }
 }
 
 @media (max-width: 767px) {
@@ -660,7 +685,7 @@ html[data-christmas="on"] .christmas-hero .campaign-slide-surface {
 
 @media (prefers-reduced-motion: reduce) {
   .christmas-site-snow,
-  .christmas-santa-flight {
+  .christmas-santa-sky {
     display: none;
   }
 }
@@ -1325,12 +1350,13 @@ html:not(.dark) .store-theme { --background: var(--store-bg, var(--background));
 }
 @media (max-width: 767px) {
   .christmas-site-snow span:nth-child(2n) { display: none; }
-  .christmas-santa-flight { top: 8rem; width: min(48vw, 14rem); }
+  .christmas-santa-flight { top: clamp(7.5rem, 23vh, 11rem); width: 82vw; }
   .christmas-tree-decoration { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .christmas-site-snow span,
   .christmas-santa-flight,
+  .christmas-santa-glide,
   .christmas-site-lights span { animation: none; }
 }
 

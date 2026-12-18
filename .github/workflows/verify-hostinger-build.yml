@@ -1,7 +1,7 @@
 name: Verify Hostinger build
 on:
   push:
-    branches: [fix/hostinger-product-types-98585d3f, fix/admin-workspace-styles, feature/shop-by-brands, fix/sticky-header-clipping, fix/christmas-snowflakes, fix/whatsapp-icon]
+    branches: [fix/hostinger-product-types-98585d3f, fix/admin-workspace-styles, feature/shop-by-brands, fix/sticky-header-clipping, fix/christmas-snowflakes, fix/whatsapp-icon, fix/realistic-santa-flight]
 permissions:
   contents: read
 jobs:
@@ -19,7 +19,7 @@ jobs:
       - run: npm run build
 
       - name: Check sticky header at mobile and desktop widths
-        if: github.ref_name == 'fix/sticky-header-clipping' || github.ref_name == 'fix/christmas-snowflakes'
+        if: github.ref_name == 'fix/sticky-header-clipping' || github.ref_name == 'fix/christmas-snowflakes' || github.ref_name == 'fix/realistic-santa-flight'
         env:
           WOOCOMMERCE_URL: http://127.0.0.1:3101
         run: |
@@ -30,4 +30,4 @@ jobs:
           APP_PID=$!
           trap 'kill "$APP_PID" "$FIXTURE_PID" 2>/dev/null || true' EXIT
           for i in $(seq 1 40); do curl -fsS http://127.0.0.1:3000/llms.txt >/dev/null && break; sleep 1; done
-          npx playwright test e2e/sticky-header.spec.ts e2e/christmas-snow.spec.ts --project=chromium
+          npx playwright test e2e/sticky-header.spec.ts e2e/christmas-snow.spec.ts e2e/christmas-santa.spec.ts --project=chromium
