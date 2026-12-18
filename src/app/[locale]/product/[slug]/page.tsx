@@ -1,3 +1,6 @@
+import { getProductReviews } from "@/lib/admin/product-reviews";
+import { getSessionUser } from "@/lib/auth/session";
+import { FeedbackForm } from "@/components/account/feedback-form";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PackageCheck, Star } from "lucide-react";
@@ -84,6 +87,8 @@ export default async function ProductPage({ params }: Props) {
   const product = await getProductBySlug(slug);
   if (!product) notFound();
 
+  const [feedback,user] = await Promise.all([getProductReviews(product.id),getSessionUser()]);
+  const ar=locale==="ar";
   const displayName = formatProductDisplayName(product.name);
   const headline = getProductHeadline(product.name);
   const related = await getRelatedProducts(product.id, 8).catch(() => []);
@@ -187,12 +192,12 @@ export default async function ProductPage({ params }: Props) {
             url: site,
           },
         },
-        ...(product.reviewCount > 0 && product.averageRating > 0
+        ...(feedback.count > 0 && Number(feedback.average.toFixed(1)) > 0
           ? {
               aggregateRating: {
                 "@type": "AggregateRating",
-                ratingValue: product.averageRating,
-                reviewCount: product.reviewCount,
+                ratingValue: Number(feedback.average.toFixed(1)),
+                reviewCount: feedback.count,
                 bestRating: 5,
                 worstRating: 1,
               },
@@ -248,10 +253,10 @@ export default async function ProductPage({ params }: Props) {
                 {product.stockText ||
                   (product.isInStock ? t("inStock") : t("outOfStock"))}
               </Badge>
-              {product.averageRating > 0 ? (
+              {Number(feedback.average.toFixed(1)) > 0 ? (
                 <span className="inline-flex items-center gap-1 text-xs font-medium text-amber-700 dark:text-amber-300">
                   <Star className="h-3.5 w-3.5 fill-current" />
-                  {product.averageRating}
+                  {Number(feedback.average.toFixed(1))}
                 </span>
               ) : null}
             </div>
@@ -328,24 +333,14 @@ export default async function ProductPage({ params }: Props) {
           </FadeIn>
         ) : null}
 
-        <FadeIn delay={0.1}>
-          <section className="mt-10 flex flex-col justify-between gap-4 rounded-xl border border-slate-200 bg-white p-5 sm:flex-row sm:items-center sm:p-8 dark:border-slate-800 dark:bg-slate-950">
-            <div className="min-w-0">
-              <h2 className="text-xl font-semibold">{t("reviews")}</h2>
-              <p className="mt-1 text-sm text-muted">
-                {product.reviewCount > 0
-                  ? t("reviewSummary", {
-                      count: product.reviewCount,
-                      rating: product.averageRating,
-                    })
-                  : t("noReviews")}
-              </p>
-            </div>
-            <Badge variant="secondary" className="w-fit px-4 py-2 text-sm">
-              {product.reviewCount} {t("reviews")}
-            </Badge>
-          </section>
-        </FadeIn>
+        <section id="reviews" className="mt-10 space-y-6 rounded-2xl border border-border p-5 sm:p-8">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div><h2 className="text-2xl font-semibold">{t("reviews")}</h2><p className="mt-2 text-muted">{feedback.count ? t("reviewSummary",{count:feedback.count,rating:Number(feedback.average.toFixed(1))}):t("noReviews")}</p></div>
+            {feedback.count>0&&<div className="flex items-center gap-2 text-amber-500"><Star className="fill-current"/><strong className="text-3xl">{feedback.average.toFixed(1)}</strong><span className="text-muted">/ 5</span></div>}
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">{feedback.reviews.map(r=><article key={r.id} className="rounded-xl border border-border p-5"><div className="flex gap-1" aria-label={r.rating+" / 5"}>{[1,2,3,4,5].map(n=><Star key={n} size={17} className={n<=r.rating?"fill-amber-400 text-amber-400":"text-muted"}/>)}</div><p className="mt-3 whitespace-pre-wrap break-words">{r.message}</p><p className="mt-4 text-sm font-semibold">{r.display_name}</p></article>)}</div>
+          {feedback.available?(user?<FeedbackForm mode="product-review" locale={locale} productSlug={product.slug}/>:<Button asChild><Link href={"/account/login?next="+encodeURIComponent("/"+locale+"/product/"+slug+"#reviews")}>{ar?"سجّل الدخول لإضافة تقييم":"Sign in to review this product"}</Link></Button>):<p className="text-sm text-muted">{ar?"التقييمات غير متاحة حالياً":"Reviews are currently unavailable."}</p>}
+        </section>
 
         {related.length ? (
           <section className="mt-14 min-w-0 pb-20 lg:pb-0">
