@@ -1,0 +1,48 @@
+name: Production QA
+on:
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  static-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+        if: ${{ !cancelled() }}
+      - run: npm test
+        if: ${{ !cancelled() }}
+      - run: npm run build
+        if: ${{ !cancelled() }}
+  staging-browser:
+    if: ${{ vars.QA_STAGING_URL != '' }}
+    runs-on: ubuntu-latest
+    env:
+      PLAYWRIGHT_BASE_URL: ${{ vars.QA_STAGING_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Validate isolated test target
+        run: |
+          node -e 'const u = new URL(process.env.PLAYWRIGHT_BASE_URL); if(u.protocol !== "https:" || ["computechsleb.com","www.computechsleb.com","wp.computechsleb.com"].includes(u.hostname.toLowerCase().replace(/\.$/,""))) throw Error("Use a confirmed isolated staging environment");'
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - run: npx playwright test e2e/production-regression.spec.ts
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: playwright-qa-report
+          path: |
+            playwright-report/
+            test-results/

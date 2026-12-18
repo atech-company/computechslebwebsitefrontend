@@ -122,6 +122,8 @@ export function AuthMethods({
 
   const googleHref = `/api/auth/google?locale=${locale}&source=${source}&next=${encodeURIComponent(safeNext)}`;
 
+  if (!config.google && !config.phone) return null;
+
   return (
     <div className="space-y-4">
       {config.google ? (
@@ -131,20 +133,14 @@ export function AuthMethods({
             {t("continueWithGoogle")}
           </a>
         </Button>
-      ) : (
-        <div className="space-y-1.5">
-          <Button variant="outline" className="h-12 w-full" disabled>
-            <GoogleIcon />
-            {t("continueWithGoogle")}
-          </Button>
-          <p className="text-center text-xs text-muted">{t("googleUnavailable")}</p>
+      ) : null}
+
+      {config.google && config.phone && (
+        <div className="relative py-1 text-center text-xs uppercase tracking-widest text-muted">
+          <span className="relative z-10 bg-card px-3">{t("orContinueWith")}</span>
+          <span className="absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-border" />
         </div>
       )}
-
-      <div className="relative py-1 text-center text-xs uppercase tracking-widest text-muted">
-        <span className="relative z-10 bg-card px-3">{t("orContinueWith")}</span>
-        <span className="absolute inset-x-0 top-1/2 h-px -translate-y-1/2 bg-border" />
-      </div>
 
       {config.phone ? (
         <form id="phone" className="space-y-3 rounded-2xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-900/60" onSubmit={sent ? verifyCode : sendCode}>
@@ -200,11 +196,7 @@ export function AuthMethods({
             {pending ? t("pleaseWait") : sent ? t("verifyCode") : t("continueWithPhone")}
           </Button>
         </form>
-      ) : (
-        <p className="rounded-xl border border-border bg-slate-50 p-3 text-center text-sm text-muted dark:bg-slate-900">
-          {t("phoneUnavailable")}
-        </p>
-      )}
+      ) : null}
     </div>
   );
 }
