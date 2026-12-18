@@ -23,7 +23,7 @@ export default async function ForgotPasswordPage({ params }: Props) {
   return (
     <AccountShell title={t("forgotPassword")} user={user}>
       <form className="mx-auto max-w-md space-y-4">
-        <p className="text-sm text-muted">{t("formsDeferred")}</p>
+        <p className="text-sm text-muted">{locale === "ar" ? "إعادة تعيين كلمة المرور غير متاحة حالياً. تواصل مع فريق الدعم للحصول على المساعدة." : "Password reset is currently unavailable. Please contact support for help."}</p>
         <div className="space-y-1.5">
           <Label htmlFor="forgot-email">{t("email")}</Label>
           <Input id="forgot-email" type="email" autoComplete="email" disabled />
@@ -31,6 +31,7 @@ export default async function ForgotPasswordPage({ params }: Props) {
         <Button type="submit" className="w-full" disabled>
           {t("sendReset")}
         </Button>
+        <p className="text-center text-sm"><Link href="/contact" className="text-blue-600 hover:underline">{locale === "ar" ? "تواصل مع الدعم" : "Contact support"}</Link></p>
         <p className="text-center text-sm">
           <Link href="/account/login" className="text-blue-600 hover:underline">
             {t("login")}
