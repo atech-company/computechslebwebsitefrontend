@@ -13,7 +13,7 @@ type Props = {
 export async function generateMetadata({ params }: Props) {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "nav" });
-  return { title: t("brands") };
+  return { title: t("brands"), alternates: { canonical: `/${locale}/brands`, languages: { en: "/en/brands", ar: "/ar/brands" } } };
 }
 
 export default async function BrandsPage({ params }: Props) {
@@ -21,7 +21,7 @@ export default async function BrandsPage({ params }: Props) {
   setRequestLocale(locale);
   const tNav = await getTranslations("nav");
   const tHome = await getTranslations("home");
-  const brands = await getBrands();
+  const brands = await getBrands(100, false);
 
   return (
     <div className="site-container py-10">
@@ -38,7 +38,7 @@ export default async function BrandsPage({ params }: Props) {
             {tHome("shopByBrand")}
           </h1>
           <p className="mt-2 text-muted">
-            {brands.length} brand{brands.length === 1 ? "" : "s"}
+            {locale === "ar" ? "اختر علامتك المفضلة لتصفح منتجاتها" : "Choose your favorite brand to explore its laptops and electronics."}
           </p>
         </div>
 
@@ -50,24 +50,24 @@ export default async function BrandsPage({ params }: Props) {
                 href={`/brands/${brand.slug}`}
                 className="group flex flex-col items-center justify-center gap-3 rounded-2xl border border-border bg-card p-5 transition hover:-translate-y-1 hover:shadow-lg"
               >
-                <div className="relative flex aspect-square w-full items-center justify-center">
+                <div className="relative flex aspect-[4/3] w-full items-center justify-center rounded-xl bg-white p-4">
                   {brand.image?.src ? (
                     <Image
                       src={brand.image.src}
                       alt={brand.name}
                       width={120}
                       height={120}
-                      className="max-h-24 w-auto object-contain transition duration-300 group-hover:scale-105"
+                      className="max-h-24 max-w-full w-auto object-contain transition duration-300 group-hover:scale-105"
                     />
                   ) : (
-                    <span className="text-center text-sm font-semibold">
+                    <span className="text-center text-sm font-semibold text-slate-900">
                       {brand.name}
                     </span>
                   )}
                 </div>
                 <div className="text-center">
                   <p className="text-sm font-medium">{brand.name}</p>
-                  <p className="text-xs text-muted">{brand.count} products</p>
+                  <p className="text-xs text-muted">{brand.count} {locale === "ar" ? "منتج" : "products"}</p>
                 </div>
               </Link>
             ))}

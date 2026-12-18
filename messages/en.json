@@ -6,7 +6,7 @@
   "nav": {
     "shop": "Shop",
     "deals": "Deals",
-    "brands": "Brands",
+    "brands": "Shop by Brands",
     "about": "About",
     "contact": "Contact",
     "search": "Search products",
@@ -20,7 +20,7 @@
     "shopByCategory": "Shop by category",
     "todaysDeals": "Today's deals",
     "featured": "Featured products",
-    "shopByBrand": "Shop by brand",
+    "shopByBrand": "Shop by Brands",
     "recentlyViewed": "Recently viewed",
     "whyTitle": "Why Computechs?",
     "whySubtitle": "Trusted tech retail with real inventory and local support.",
