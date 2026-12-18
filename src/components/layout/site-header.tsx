@@ -11,7 +11,7 @@ import {
   ShoppingCart,
   User,
 } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Link } from "@/i18n/navigation";
 import { useUiStore } from "@/stores/ui-store";
@@ -57,6 +57,11 @@ export function SiteHeader({
   logoUrl,
 }: SiteHeaderProps) {
   const t = useTranslations("nav");
+  const locale = useLocale();
+  const companyLinks = [
+    { href: "/about" as const, label: locale === "ar" ? "من نحن" : "About Us" },
+    { href: "/contact" as const, label: locale === "ar" ? "تواصل معنا" : "Contact Us" },
+  ];
   const setSearchOpen = useUiStore((s) => s.setSearchOpen);
   const setMobileNavOpen = useUiStore((s) => s.setMobileNavOpen);
   const searchOpen = useUiStore((s) => s.searchOpen);
@@ -199,6 +204,12 @@ export function SiteHeader({
             <ThemeToggle className="hidden sm:inline-flex" />
             <LocaleSwitcher className="ml-1 hidden md:inline-flex" />
           </div>
+        </div>
+
+        <div className="border-t border-border">
+          <nav aria-label={locale === "ar" ? "عن الشركة" : "Company navigation"} className="site-container flex min-w-0 flex-wrap items-center justify-end gap-x-3 gap-y-1 py-1 sm:gap-x-5">
+            {companyLinks.map(link => <Link key={link.href} href={link.href} className="inline-flex min-h-8 items-center whitespace-nowrap rounded-lg px-2 text-sm font-medium text-foreground transition-colors hover:bg-surface-subtle hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">{link.label}</Link>)}
+          </nav>
         </div>
 
         {categories.length > 0 ? (
