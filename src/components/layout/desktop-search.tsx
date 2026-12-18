@@ -42,7 +42,7 @@ export function DesktopSearch() {
   };
 
   return (
-    <div className="relative hidden min-w-56 max-w-2xl flex-1 lg:block">
+    <div className="store-header-search relative z-10 hidden min-w-0 max-w-2xl flex-1 lg:block">
       <form
         role="search"
         onSubmit={(event) => {
@@ -83,14 +83,14 @@ export function DesktopSearch() {
           aria-autocomplete="list"
           aria-expanded={open && value.trim().length >= 2}
           aria-controls="desktop-search-results"
-          className="h-10 w-full rounded-xl border border-border bg-surface-subtle ps-10 pe-3 text-sm text-foreground outline-none transition-colors placeholder:text-muted focus:border-accent focus:bg-card"
+          className="h-10 w-full min-w-0 rounded-xl border border-border bg-surface-subtle ps-10 pe-3 text-sm text-foreground outline-none transition-colors placeholder:text-muted focus:border-accent focus:bg-card"
         />
       </form>
 
       {open && value.trim().length >= 2 ? (
         <div
           id="desktop-search-results"
-          className="absolute inset-x-0 top-[calc(100%+0.5rem)] z-50 overflow-hidden rounded-xl border border-border bg-card p-2 shadow-lg"
+          className="store-header-search-results absolute inset-x-0 top-[calc(100%+0.5rem)] z-50 overflow-hidden rounded-xl border border-border bg-card p-2"
           onMouseDown={() => {
             if (blurTimer.current) window.clearTimeout(blurTimer.current);
           }}
