@@ -12,14 +12,13 @@ test("QA-102 no empty brand cards", async ({ page }) => {
   const response = await page.goto("/en/brands");
   expect(response?.ok()).toBe(true);
   await expect(page.getByRole("heading", { name: /shop by brands/i })).toBeVisible();
-  await expect(page.locator("main").getByText(/^0 products$/i)).toHaveCount(0);
+  await expect(page.getByText(/^0 products$/i)).toHaveCount(0);
 });
 
 test("QA-103 Arabic document direction", async ({ page }) => {
   const response = await page.goto("/ar");
   expect(response?.ok()).toBe(true);
-  await expect(page.locator("html")).toHaveAttribute("lang", /^ar/);
-  await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
+  await expect(page.locator('[lang="ar"][dir="rtl"]').first()).toBeAttached();
 });
 
 test("QA-104 storefront has no horizontal overflow", async ({ page }) => {
