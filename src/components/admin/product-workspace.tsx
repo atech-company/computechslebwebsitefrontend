@@ -4,6 +4,7 @@
 
 import { ChangeEvent, FormEvent, useMemo, useState } from "react";
 import { ArrowLeft, ChevronDown, ChevronUp, ExternalLink, ImagePlus, Plus, Trash2, Upload } from "lucide-react";
+import type { AdminBrand } from "@/lib/admin/brands";
 import type { AdminProduct, AdminProductCategory, AdminProductImage, CommerceId } from "@/lib/admin/commerce";
 
 type ProductStatus = AdminProduct["status"];
@@ -32,6 +33,7 @@ type EditorProduct = {
   height: string;
   purchaseNote: string;
   categoryIds: CommerceId[];
+  brandIds: number[];
   tagsText: string;
   images: AdminProductImage[];
 };
@@ -56,6 +58,7 @@ function blankProduct(): EditorProduct {
     height: "",
     purchaseNote: "",
     categoryIds: [],
+    brandIds: [],
     tagsText: "",
     images: [],
   };
@@ -84,12 +87,13 @@ function editProduct(product: AdminProduct): EditorProduct {
     height: product.dimensions?.height || "",
     purchaseNote: product.purchase_note || "",
     categoryIds: (product.categories || []).map((category) => category.id),
+    brandIds: (product.brands || []).map((brand) => brand.id),
     tagsText: (product.tags || []).map((tag) => tag.name).join(", "),
     images: product.images || [],
   };
 }
 
-export function ProductWorkspace({ initial, categories, initialQuery = "" }: { initial: AdminProduct[]; categories: AdminProductCategory[]; initialQuery?: string }) {
+export function ProductWorkspace({ initial, categories, brands, initialQuery = "" }: { initial: AdminProduct[]; categories: AdminProductCategory[]; brands?: AdminBrand[]; initialQuery?: string }) {
   const [products, setProducts] = useState(initial);
   const [editing, setEditing] = useState<EditorProduct | null>(null);
   const [query, setQuery] = useState(initialQuery);
@@ -100,7 +104,7 @@ export function ProductWorkspace({ initial, categories, initialQuery = "" }: { i
   const [imageUrl, setImageUrl] = useState("");
 
   const visible = useMemo(
-    () => products.filter((item) => `${item.name} ${item.sku} ${item.categories?.map((category) => category.name).join(" ") || ""}`.toLowerCase().includes(query.toLowerCase())),
+    () => products.filter((item) => `${item.name} ${item.sku} ${item.brands?.map((brand) => brand.name).join(" ") || ""} ${item.categories?.map((category) => category.name).join(" ") || ""}`.toLowerCase().includes(query.toLowerCase())),
     [products, query],
   );
 
@@ -134,6 +138,7 @@ export function ProductWorkspace({ initial, categories, initialQuery = "" }: { i
       dimensions: { length: editing.length || "", width: editing.width || "", height: editing.height || "" },
       purchase_note: editing.purchaseNote || undefined,
       categories: editing.categoryIds.map((id) => ({ id })),
+      ...(brands ? { brands: editing.brandIds.map((id) => ({ id })) } : {}),
       tags: editing.tagsText.split(",").map((name) => name.trim()).filter(Boolean).map((name) => ({ name })),
       images: editing.images,
     };
@@ -288,6 +293,9 @@ export function ProductWorkspace({ initial, categories, initialQuery = "" }: { i
 
             <section className="admin-panel admin-product-section">
               <h2>Product organization</h2>
+              <div className="flex items-center justify-between gap-2"><b className="text-sm">Product brands</b><a href="/admin/brands" className="admin-quiet">Manage brands</a></div>
+              {brands ? <div className="admin-product-category-list">{brands.length ? brands.map((brand) => <label key={brand.id} className="admin-check-row compact"><input type="checkbox" checked={editing.brandIds.includes(brand.id)} onChange={(event) => update({ brandIds: event.target.checked ? [...editing.brandIds, brand.id] : editing.brandIds.filter((id) => id !== brand.id) })}/><span><b>{brand.name}</b></span></label>) : <p className="admin-empty">Add a brand in the Brands workspace first.</p>}</div> : <p className="admin-empty">Brand management is unavailable for this provider or could not load. Existing assignments will not be changed.</p>}
+              <h3 className="text-sm font-semibold">Categories</h3>
               <div className="admin-product-category-list">{categories.length ? categories.map((category) => <label key={category.id} className="admin-check-row compact"><input type="checkbox" checked={editing.categoryIds.includes(category.id)} onChange={(event) => update({ categoryIds: event.target.checked ? [...editing.categoryIds, category.id] : editing.categoryIds.filter((id) => id !== category.id) })}/><span><b>{category.name}</b></span></label>) : <p className="admin-empty">No WooCommerce categories found.</p>}</div>
               <label>Tags <small>Separate tags with commas.</small><input className="admin-input" value={editing.tagsText} onChange={(event) => update({ tagsText: event.target.value })} placeholder="Laptop, Gaming, New arrival"/></label>
             </section>
@@ -303,8 +311,8 @@ export function ProductWorkspace({ initial, categories, initialQuery = "" }: { i
       {message ? <p className="admin-feedback">{message}</p> : null}
       <div className="admin-panel overflow-hidden">
         <div className="admin-section-title"><div><p className="admin-kicker">WOOCOMMERCE CATALOG</p><h2>Products</h2></div><span>{visible.length} shown</span></div>
-        <div className="admin-workspace-tools"><input className="admin-input" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search product, SKU, or category"/></div>
-        <div className="admin-table admin-products-table admin-products-rich">{visible.map((item) => <div key={item.id}><img src={item.images?.[0]?.src || "/logo.png"} alt=""/><div><b>{item.name}</b><span>{item.sku || `WooCommerce #${item.id}`}</span></div><span className={`admin-status ${item.status === "publish" ? "instock" : ""}`}>{item.status === "publish" ? "Active" : item.status}</span><span className={`admin-status ${item.stock_status}`}>{item.stock_status}</span><strong>$ {item.price || item.regular_price || "0.00"}</strong><div className="admin-row-actions"><button className="admin-quiet" onClick={() => { setEditing(editProduct(item)); setMessage(""); }}>Edit</button><button className="admin-danger" disabled={deleting === item.id} onClick={() => void remove(item)}>{deleting === item.id ? "Deleting" : "Delete"}</button></div></div>)}</div>
+        <div className="admin-workspace-tools"><input className="admin-input" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search product, SKU, brand, or category"/></div>
+        <div className="admin-table admin-products-table admin-products-rich">{visible.map((item) => <div key={item.id}><img src={item.images?.[0]?.src || "/logo.png"} alt=""/><div><b>{item.name}</b><span>{item.sku || `WooCommerce #${item.id}`}</span>{item.brands?.length ? <span>{item.brands.map((brand) => brand.name).join(", ")}</span> : null}</div><span className={`admin-status ${item.status === "publish" ? "instock" : ""}`}>{item.status === "publish" ? "Active" : item.status}</span><span className={`admin-status ${item.stock_status}`}>{item.stock_status}</span><strong>$ {item.price || item.regular_price || "0.00"}</strong><div className="admin-row-actions"><button className="admin-quiet" onClick={() => { setEditing(editProduct(item)); setMessage(""); }}>Edit</button><button className="admin-danger" disabled={deleting === item.id} onClick={() => void remove(item)}>{deleting === item.id ? "Deleting" : "Delete"}</button></div></div>)}</div>
         {!visible.length ? <p className="admin-empty">No products match your search.</p> : null}
       </div>
     </div>

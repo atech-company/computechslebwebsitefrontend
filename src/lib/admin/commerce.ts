@@ -29,6 +29,7 @@ export type AdminProduct = {
   dimensions?: { length?: string; width?: string; height?: string };
   purchase_note?: string;
   categories: Array<{ id: CommerceId; name: string; slug: string }>;
+  brands?: Array<{ id: number; name: string; slug: string }>;
   tags: Array<{ id?: number; name: string; slug?: string }>;
   images: AdminProductImage[];
   sync_warnings?: string[];
@@ -52,6 +53,7 @@ export type ProductInput = {
   dimensions?: { length?: string; width?: string; height?: string };
   purchase_note?: string;
   categories: Array<{ id: CommerceId }>;
+  brands?: Array<{ id: number }>;
   tags: Array<{ name: string }>;
   images: AdminProductImage[];
 };

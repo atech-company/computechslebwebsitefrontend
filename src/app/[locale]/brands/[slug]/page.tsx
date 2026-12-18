@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { notFound } from "next/navigation";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
@@ -16,11 +17,12 @@ type Props = {
 };
 
 export async function generateMetadata({ params }: Props) {
-  const { slug } = await params;
+  const { slug, locale } = await params;
   const brand = await getBrandBySlug(slug);
   if (!brand) return { title: "Brand" };
   return {
     title: brand.name,
+    alternates: { canonical: `/${locale}/brands/${brand.slug}` },
     description: stripHtml(brand.description || "").slice(0, 160) || undefined,
   };
 }
@@ -35,7 +37,7 @@ export default async function BrandPage({ params, searchParams }: Props) {
   const brand = await getBrandBySlug(slug);
   if (!brand) notFound();
 
-  const listParams = await resolveCatalogListParams(sp, {
+  const listParams = await resolveCatalogListParams({ ...sp, brand: String(brand.id) }, {
     brand: brand.id,
     orderby: "date",
     order: "desc",
@@ -55,6 +57,7 @@ export default async function BrandPage({ params, searchParams }: Props) {
 
       <FadeIn>
         <div className="mb-8">
+          {brand.image?.src ? <div className="mb-4 flex h-24 w-40 items-center justify-center rounded-xl border border-border bg-white p-3"><Image src={brand.image.src} alt={brand.name} width={140} height={75} className="max-h-full w-auto max-w-full object-contain" /></div> : null}
           <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
             {brand.name}
           </h1>

@@ -203,11 +203,12 @@ export async function expandCategoryFilter(
 
 export const getBrands = cache(async function getBrands(
   perPage = 100,
+  hideEmpty = true,
 ): Promise<StoreBrand[]> {
   const revalidate = await catalogRevalidate(2);
   const result = await storeFetch<StoreBrand[]>({
     path: "/products/brands",
-    query: { per_page: perPage, hide_empty: true },
+    query: { per_page: perPage, hide_empty: hideEmpty },
     cache: "force-cache",
     next: { revalidate, tags: ["brands"] },
   });
@@ -217,7 +218,7 @@ export const getBrands = cache(async function getBrands(
 export async function getBrandBySlug(
   slug: string,
 ): Promise<StoreBrand | null> {
-  const brands = await getBrands(100);
+  const brands = await getBrands(100, false);
   const normalized = slug.trim().toLowerCase();
   return brands.find((b) => b.slug.toLowerCase() === normalized) ?? null;
 }
