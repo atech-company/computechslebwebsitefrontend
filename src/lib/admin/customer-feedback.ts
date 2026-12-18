@@ -7,6 +7,8 @@ import { getDocument, saveDocument } from "@/lib/admin/documents";
 export const contactSchema = z.object({
   heading: z.string().trim().min(1).max(120),
   description: z.string().trim().max(1000),
+  headingAr: z.string().trim().max(120).default(""),
+  descriptionAr: z.string().trim().max(1000).default(""),
   email: z.union([z.literal(""), z.email()]),
   phone: z.string().trim().max(60).regex(/^[+0-9 ()-]*$/),
   whatsapp: z.string().trim().regex(/^\d{0,16}$/),
@@ -16,7 +18,8 @@ export const contactSchema = z.object({
 export const contactDefaults = {
   heading: "Let's get in touch.",
   description: "Need help choosing your next laptop, tracking an order or arranging warranty support? Our team is here to help.",
-  email: "", phone: "", whatsapp: (process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "").replace(/\D/g, "").slice(0,16), address: "", hours: "",
+  headingAr: "لنتواصل معاً.", descriptionAr: "هل تحتاج إلى مساعدة في اختيار جهازك أو متابعة طلبك أو الاستفسار عن الضمان؟ فريقنا هنا لمساعدتك.",
+  email: process.env.NEXT_PUBLIC_CONTACT_EMAIL || "computechs@computechs.shop", phone: "", whatsapp: (process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "").replace(/\D/g, "").slice(0,16), address: "", hours: "",
 };
 export async function getContact() {
   if (!adminDatabaseConfigured()) return contactDefaults;

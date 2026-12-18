@@ -1,22 +1,27 @@
 import { setRequestLocale } from "next-intl/server";
+import { ArrowUpRight, Laptop, Monitor, Cpu, Headphones, ShieldCheck, Compass, MessageCircle, MapPin } from "lucide-react";
+import { Link } from "@/i18n/navigation";
+import { getAbout } from "@/lib/admin/company-pages";
+import { FadeIn } from "@/components/animations/fade-in";
 
-type Props = { params: Promise<{ locale: string }> };
-
-export default async function AboutPage({ params }: Props) {
-  const { locale } = await params;
-  setRequestLocale(locale);
-  return (
-    <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6">
-      <p className="text-sm font-semibold tracking-[0.2em] text-cyan-600">
-        COMPUTECHS
-      </p>
-      <h1 className="mt-3 text-4xl font-semibold tracking-tight">About</h1>
-      <p className="mt-6 text-lg leading-relaxed text-muted">
-        Computechs is a Lebanon-based electronics retailer for laptops, PC
-        components, monitors, accessories, and creative technology. This
-        storefront reads live catalog, stock, and pricing from our WooCommerce
-        backend.
-      </p>
-    </div>
-  );
+type Props={params:Promise<{locale:string}>};
+export const dynamic="force-dynamic";
+export async function generateMetadata({params}:Props){const {locale}=await params;return {title:locale==="ar"?"من نحن":"About Us",description:locale==="ar"?"تعرّف على كمبيوتركس لبنان":"Discover Computechs, a Lebanon-based electronics retailer."};}
+export default async function AboutPage({params}:Props){
+ const {locale}=await params;setRequestLocale(locale);
+ const ar=locale==="ar";const t=(en:string,a:string)=>ar?a:en;
+ const about=await getAbout().catch(()=>null);
+ const heading=ar?about?.headingAr||about?.heading:about?.heading;
+ const description=ar?about?.descriptionAr||about?.description:about?.description;
+ const story=ar?about?.storyAr||about?.story:about?.story;
+ const mission=ar?about?.missionAr||about?.mission:about?.mission;
+ const categories=[{Icon:Laptop,title:t("Laptops","حواسيب محمولة"),desc:t("Work, study and play.","للعمل والدراسة والألعاب.")},{Icon:Monitor,title:t("Displays","شاشات"),desc:t("See every detail.","شاهد كل التفاصيل.")},{Icon:Cpu,title:t("PC components","قطع الكمبيوتر"),desc:t("Build your ideal setup.","ابنِ جهازك المناسب.")},{Icon:Headphones,title:t("Accessories","ملحقات"),desc:t("Complete your setup.","أكمل تجهيزاتك.")}];
+ const values=[{Icon:Compass,title:t("Choose with confidence","اختر بثقة"),desc:t("Explore product specifications and compare options for your needs.","استكشف المواصفات وقارن الخيارات التي تناسب احتياجاتك.")},{Icon:ShieldCheck,title:t("Clear information","معلومات واضحة"),desc:t("Find product details and availability before you order.","اطّلع على تفاصيل المنتجات وتوفرها قبل الطلب.")},{Icon:MessageCircle,title:t("Here to help","هنا لمساعدتك"),desc:t("Contact our team for product questions and order support.","تواصل مع فريقنا لاستفسارات المنتجات والطلبات.")}];
+ return <main className="site-container space-y-16 py-8 sm:space-y-24 sm:py-14">
+ <section className="relative isolate overflow-hidden rounded-[2rem] bg-slate-950 text-white"><div aria-hidden className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_top_right,_#2563eb66,_transparent_65%)]"/><div className="grid items-center gap-10 p-7 sm:p-12 lg:grid-cols-2 lg:p-16"><div><p className="text-xs font-bold uppercase tracking-[.25em] text-cyan-300">{t("About Computechs","عن كمبيوتركس")}</p><h1 className="mt-6 text-4xl font-bold leading-tight tracking-tight sm:text-6xl">{heading||t("Technology for everyday life.","تكنولوجيا للحياة اليومية.")}</h1><p className="mt-5 max-w-xl text-lg leading-relaxed text-slate-300">{description||t("Electronics and technology in Lebanon.","إلكترونيات وتكنولوجيا في لبنان.")}</p><Link href="/shop" className="mt-8 inline-flex items-center gap-2 rounded-full bg-white px-6 py-3 font-semibold text-slate-950 transition hover:bg-cyan-100">{t("Explore our store","تصفح متجرنا")}<ArrowUpRight size={19}/></Link></div><div aria-hidden className="relative grid min-h-64 place-items-center overflow-hidden rounded-3xl border border-white/10 bg-white/5 p-8"><div className="absolute h-52 w-52 rounded-full border border-cyan-400/30"/><div className="absolute h-64 w-64 rounded-full border border-blue-400/20"/><div className="relative grid grid-cols-2 gap-4">{[Laptop,Monitor,Cpu,Headphones].map((Icon,i)=><div key={i} className="grid h-24 w-24 place-items-center rounded-2xl border border-white/15 bg-slate-900/90 text-cyan-300 shadow-xl sm:h-28 sm:w-28"><Icon size={40} strokeWidth={1.4}/></div>)}</div></div></div></section>
+ <FadeIn><section className="grid gap-8 lg:grid-cols-2"><div><p className="text-sm font-semibold uppercase tracking-widest text-blue-500">{t("Our story","قصتنا")}</p><h2 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">{t("Built around your needs.","نهتم باحتياجاتك.")}</h2><p className="mt-5 whitespace-pre-line text-lg leading-relaxed text-muted">{story}</p></div><div className="rounded-3xl border border-border bg-card p-8"><Compass size={34} className="text-blue-500"/><h2 className="mt-6 text-2xl font-bold">{t("Our mission","رسالتنا")}</h2><p className="mt-4 whitespace-pre-line text-lg text-muted">{mission}</p><p className="mt-6 flex items-center gap-2 text-sm font-medium"><MapPin size={18} className="text-blue-500"/>{t("Based in Lebanon","في لبنان")}</p></div></section></FadeIn>
+ <section><p className="text-sm font-semibold uppercase tracking-widest text-blue-500">{t("Discover technology","اكتشف التكنولوجيا")}</p><h2 className="mt-3 text-3xl font-bold">{t("What you'll find","ماذا ستجد لدينا")}</h2><div className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">{categories.map(({Icon,title,desc})=><Link href="/shop" key={title} className="group rounded-3xl border border-border bg-card p-6 transition hover:-translate-y-1 hover:border-blue-500/50"><Icon size={34} className="text-blue-500"/><h3 className="mt-6 text-lg font-bold">{title}</h3><p className="mt-2 text-sm text-muted">{desc}</p><ArrowUpRight size={18} className="mt-5 text-blue-500 transition group-hover:translate-x-1"/></Link>)}</div></section>
+ <section className="grid gap-4 md:grid-cols-3">{values.map(({Icon,title,desc})=><article key={title} className="rounded-3xl border border-border p-7"><Icon size={28} className="text-blue-500"/><h3 className="mt-4 text-lg font-semibold">{title}</h3><p className="mt-2 text-muted">{desc}</p></article>)}</section>
+ <section className="flex flex-wrap items-center justify-between gap-6 rounded-3xl bg-slate-950 p-8 text-white sm:p-12"><div><h2 className="text-3xl font-bold">{t("Let's find your next upgrade.","لنجد جهازك القادم.")}</h2><p className="mt-3 text-slate-300">{t("Explore our catalog or talk to our team.","تصفح منتجاتنا أو تواصل مع فريقنا.")}</p></div><div className="flex flex-wrap gap-3"><Link href="/shop" className="rounded-full bg-white px-6 py-3 font-semibold text-slate-950">{t("Shop now","تسوق الآن")}</Link><Link href="/contact" className="rounded-full border border-white/30 px-6 py-3 font-semibold">{t("Contact us","تواصل معنا")}</Link></div></section>
+ </main>;
 }
