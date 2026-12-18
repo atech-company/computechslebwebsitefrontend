@@ -1,7 +1,7 @@
 name: Verify Hostinger build
 on:
   push:
-    branches: [fix/hostinger-product-types-98585d3f, fix/admin-workspace-styles]
+    branches: [fix/hostinger-product-types-98585d3f, fix/admin-workspace-styles, fix/agent-readiness]
 permissions:
   contents: read
 jobs:
@@ -14,6 +14,20 @@ jobs:
         with:
           node-version: '22'
           cache: npm
-      - run: npm ci
+      # The current master updated package.json without refreshing package-lock.json.
+      - run: npm install
       - run: npm run typecheck
       - run: npm run build
+
+      - name: Verify agent interfaces against the production server
+        if: github.ref_name == 'fix/agent-readiness'
+        env:
+          WOOCOMMERCE_URL: http://127.0.0.1:3101
+          NEXT_PUBLIC_SITE_URL: https://computechsleb.com
+        run: |
+          node scripts/agent-test-catalog.mjs &
+          FIXTURE_PID=$!
+          npm run start -- --hostname 127.0.0.1 --port 3100 &
+          APP_PID=$!
+          trap 'kill "$APP_PID" "$FIXTURE_PID" 2>/dev/null || true' EXIT
+          node scripts/verify-agent-readiness.mjs http://127.0.0.1:3100

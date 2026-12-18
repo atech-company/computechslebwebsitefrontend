@@ -23,8 +23,8 @@
 - [Sitemap](https://computechsleb.com/sitemap.xml)
 - [MCP server card](https://computechsleb.com/.well-known/mcp/server-card.json)
 - MCP endpoint: `https://computechsleb.com/api/mcp`
-- The localized homepage returns Markdown when requested with `Accept: text/markdown`.
+- The root and localized homepages return Markdown when requested with `Accept: text/markdown`.
 
 ## Content use
 
-Search and answer retrieval are allowed. AI model training is not permitted. Current products, prices, and stock should be verified against the live catalog before presenting them as available.
+Search and answer retrieval are allowed (Content-Signal: search=yes, ai-input=yes, ai-train=no). AI model training is not permitted. Current products, prices, and stock should be verified against the live catalog before presenting them as available.

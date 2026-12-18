@@ -19,7 +19,12 @@ function homepageMarkdown(origin: string, locale: string) {
 - [من نحن](${origin}/ar/about)
 - [تواصل معنا](${origin}/ar/contact)
 
-الأسعار والمخزون مصدرهما كتالوج WooCommerce المباشر ويجب التحقق منهما قبل تأكيد التوفر.
+- [شروط الاستخدام](https://wp.computechsleb.com/terms-of-use/)
+- [الخصوصية](https://wp.computechsleb.com/privacy-policy-2/)
+- [الاسترجاع](https://wp.computechsleb.com/refund_returns-2/)
+- [دليل الوكلاء](${origin}/llms.txt)
+
+يجب التحقق من الأسعار والمخزون في الكتالوج قبل تأكيد التوفر.
 `;
   }
 
@@ -35,7 +40,12 @@ Computechs Technology is a Lebanon electronics retailer for laptops, PC componen
 - [About](${origin}/en/about)
 - [Contact](${origin}/en/contact)
 
-Prices and availability come from the live WooCommerce catalog and should be verified before confirming stock.
+- [Terms of use](https://wp.computechsleb.com/terms-of-use/)
+- [Privacy policy](https://wp.computechsleb.com/privacy-policy-2/)
+- [Returns and refunds](https://wp.computechsleb.com/refund_returns-2/)
+- [Agent guide](${origin}/llms.txt)
+
+Check current prices and availability in the catalog before confirming stock.
 `;
 }
 
@@ -55,23 +65,32 @@ export default function proxy(request: NextRequest) {
   const match = request.nextUrl.pathname.match(/^\/(en|ar)\/?$/);
   const isRoot = request.nextUrl.pathname === "/";
 
+  const acceptsMarkdown = accept.split(",").some((entry) => {
+    const [media, ...params] = entry.toLowerCase().split(";").map((part) => part.trim());
+    const quality = params.find((part) => part.startsWith("q="));
+    return media === "text/markdown" && (!quality || Number(quality.slice(2)) > 0);
+  });
   if (
-    request.method === "GET" &&
-    accept.toLowerCase().includes("text/markdown") &&
+    (request.method === "GET" || request.method === "HEAD") &&
+    acceptsMarkdown &&
     (match || isRoot)
   ) {
     const locale = match?.[1] || "en";
-    return new Response(homepageMarkdown(request.nextUrl.origin, locale), {
+    return new Response(request.method === "HEAD" ? null : homepageMarkdown("https://computechsleb.com", locale), {
       headers: {
         "Content-Type": "text/markdown; charset=utf-8",
         "Content-Language": locale,
-        "Cache-Control": "public, max-age=300",
+        "Cache-Control": "no-store",
         Vary: "Accept",
       },
     });
   }
 
-  return intlMiddleware(request);
+  const response = intlMiddleware(request);
+  if (match || isRoot) {
+    response.headers.append("Vary", "Accept");
+  }
+  return response;
 }
 
 export const config = {

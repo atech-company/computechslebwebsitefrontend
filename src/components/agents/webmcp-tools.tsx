@@ -67,18 +67,22 @@ export function WebMcpTools() {
         execute: async (input) => {
           const query = typeof input.query === "string" ? input.query.trim() : "";
           if (query.length < 2 || query.length > 80) {
-            throw new Error("query must contain 2 to 80 characters");
+            return { error: "query must contain 2 to 80 characters" };
           }
-          const response = await fetch(`/api/search?q=${encodeURIComponent(query)}`);
-          if (!response.ok) throw new Error("Catalog search is temporarily unavailable");
-          return response.json();
+          try {
+            const response = await fetch(`/api/search?q=${encodeURIComponent(query)}`, { signal: controller.signal });
+            if (!response.ok) return { error: "Catalog search is temporarily unavailable" };
+            return await response.json();
+          } catch {
+            return { error: "Catalog search is temporarily unavailable" };
+          }
         },
       },
     ];
 
     const registration = Promise.allSettled(
       tools.map((tool) =>
-        Promise.resolve(modelContext.registerTool(tool, { signal: controller.signal })),
+        Promise.resolve().then(() => modelContext.registerTool(tool, { signal: controller.signal })),
       ),
     );
     modelContext.waitForToolsUntil?.(registration);

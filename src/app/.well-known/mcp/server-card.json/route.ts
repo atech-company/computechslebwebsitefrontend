@@ -9,8 +9,8 @@ export async function OPTIONS() {
   return new Response(null, { status: 204, headers: corsHeaders });
 }
 
-export async function GET(request: Request) {
-  const origin = new URL(request.url).origin;
+export async function GET() {
+  const origin = "https://computechsleb.com";
   return Response.json(
     {
       $schema:
@@ -32,6 +32,9 @@ export async function GET(request: Request) {
       capabilities: {
         tools: { listChanged: false },
       },
+      authentication: { required: false, schemes: [] },
+      tools: ["dynamic"],
+      instructions: "Read-only catalog tools. Check current product availability before ordering.",
     },
     { headers: corsHeaders },
   );

@@ -8,7 +8,7 @@ const serverSchema = z.object({
   WC_CONSUMER_KEY: z.string().optional().default(""),
   WC_CONSUMER_SECRET: z.string().optional().default(""),
   WC_WEBHOOK_SECRET: z.string().optional().default(""),
-  NEXT_PUBLIC_SITE_URL: z.string().url().default("http://localhost:3000"),
+  NEXT_PUBLIC_SITE_URL: z.string().url().default("https://computechsleb.com"),
   NEXT_PUBLIC_WHATSAPP_NUMBER: z.string().optional().default(""),
   NEXT_PUBLIC_CONTACT_EMAIL: z
     .string()

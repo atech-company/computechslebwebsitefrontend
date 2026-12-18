@@ -20,6 +20,7 @@ import { readCampaignFile } from "@/lib/homepage/campaign-admin";
 import { resolveHeroSlides } from "@/lib/homepage/hero-slides";
 import homepage from "../../../content/homepage.json";
 import { getServerEnv } from "@/lib/env";
+import { getStorefrontConfig } from "@/lib/admin/storefront";
 
 type Props = { params: Promise<{ locale: string }> };
 
@@ -55,14 +56,22 @@ export default async function HomePage({ params }: Props) {
   setRequestLocale(locale);
   const t = await getTranslations("home");
 
-  const [deals, featured, categories, brands] = await Promise.all([
+  // A failed supplier request must not hide the business identity or legal links.
+  const [dealsResult, featuredResult, categoriesResult, brandsResult] = await Promise.allSettled([
     getProducts({ onSale: true, perPage: 8, orderby: "date", order: "desc" }),
     getProducts({ perPage: 16, orderby: "popularity", order: "desc" }),
     getCategories({ hideEmpty: true }),
     getBrands(),
   ]);
 
+  const emptyProducts = { products: [], total: 0, totalPages: 1 };
+  const deals = dealsResult.status === "fulfilled" ? dealsResult.value : emptyProducts;
+  const featured = featuredResult.status === "fulfilled" ? featuredResult.value : emptyProducts;
+  const categories = categoriesResult.status === "fulfilled" ? categoriesResult.value : [];
+  const brands = brandsResult.status === "fulfilled" ? brandsResult.value : [];
+  const catalogUnavailable = [dealsResult, featuredResult, categoriesResult, brandsResult].some((result) => result.status === "rejected");
   const campaignFile = await readCampaignFile().catch(() => undefined);
+  const storefront = await getStorefrontConfig();
   const hero = resolveHeroSlides({
     deals: deals.products,
     featured: featured.products,
@@ -79,18 +88,20 @@ export default async function HomePage({ params }: Props) {
   const site = env.NEXT_PUBLIC_SITE_URL.replace(/\/$/, "");
   const whatsappNumber = env.NEXT_PUBLIC_WHATSAPP_NUMBER.replace(/[^\d]/g, "");
   const telephone = whatsappNumber ? `+${whatsappNumber}` : undefined;
+  const email = storefront?.supportEmail || env.NEXT_PUBLIC_CONTACT_EMAIL;
   const organization = {
     "@type": "Organization",
     "@id": `${site}/#organization`,
     name: "Computechs Technology",
     alternateName: "Computechs",
     url: site,
-    logo: `${site}/computechs-logo.png`,
+    logo: new URL(storefront?.logoUrl || "/computechs-logo.png", site).href,
     description:
       "Lebanon electronics retailer for laptops, PC components, monitors, 3D printers, and accessories.",
-    email: env.NEXT_PUBLIC_CONTACT_EMAIL,
+    email,
     areaServed: { "@type": "Country", name: "Lebanon" },
     sameAs: SOCIAL_PROFILES,
+    ...(telephone ? { telephone } : {}),
     ...(telephone
       ? {
           contactPoint: {
@@ -104,7 +115,7 @@ export default async function HomePage({ params }: Props) {
       : {
           contactPoint: {
             "@type": "ContactPoint",
-            email: env.NEXT_PUBLIC_CONTACT_EMAIL,
+            email,
             contactType: "customer service",
             areaServed: "LB",
             availableLanguage: ["English", "Arabic"],
@@ -137,7 +148,7 @@ export default async function HomePage({ params }: Props) {
         about: { "@id": `${site}/#organization` },
         inLanguage: locale,
       },
-      {
+      ...(topCategories.length ? [{
         "@type": "ItemList",
         name: locale === "ar" ? "فئات المنتجات" : "Product categories",
         itemListElement: topCategories.map((category, index) => ({
@@ -146,7 +157,7 @@ export default async function HomePage({ params }: Props) {
           name: category.name,
           url: `${site}/${locale}/category/${category.slug}`,
         })),
-      },
+      }] : []),
     ],
   };
 
@@ -158,6 +169,7 @@ export default async function HomePage({ params }: Props) {
           __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
         }}
       />
+      {catalogUnavailable ? <p className="site-container py-3 text-sm text-muted" role="status">{locale === "ar" ? "بعض معلومات الكتالوج غير متاحة مؤقتاً. تواصل معنا للتأكد من الأسعار والتوفر." : "Some catalog information is temporarily unavailable. Contact us to confirm prices and availability."}</p> : null}
       <CategoryShowcase slides={hero.slides} locale={locale} />
 
       <section className="content-auto-section bg-surface-subtle py-10 lg:py-16">

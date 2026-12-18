@@ -70,7 +70,10 @@ export async function POST(request: Request) {
     return rpcError(null, -32700, "Parse error");
   }
 
-  if (body.jsonrpc !== "2.0" || !body.method) {
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return rpcError(null, -32600, "Invalid Request");
+  }
+  if (body.jsonrpc !== "2.0" || typeof body.method !== "string") {
     return rpcError(body.id, -32600, "Invalid Request");
   }
 
@@ -88,9 +91,11 @@ export async function POST(request: Request) {
     });
   }
 
-  if (body.method === "notifications/initialized") {
+  if (body.method.startsWith("notifications/") && body.id === undefined) {
     return new Response(null, { status: 202, headers: corsHeaders });
   }
+
+  if (body.method === "ping") return rpc(body.id, {});
 
   if (body.method === "tools/list") {
     return rpc(body.id, { tools });
