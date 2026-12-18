@@ -109,10 +109,7 @@ export function ProductCard({
                   src={primarySrc}
                   alt={primary?.alt || displayName}
                   sizes="(max-width: 767px) 50vw, (max-width: 1279px) 33vw, (max-width: 1679px) 25vw, 20vw"
-                  className={cn(
-                    
-                    hoveringImage && alternateReady && "opacity-0",
-                  )}
+                  className={hoveringImage && alternateReady ? "opacity-0" : undefined}
                 />
                 {alternateRequested && alternateSrc ? (
                   <CardProductImage
@@ -121,10 +118,7 @@ export function ProductCard({
                     alt=""
                     sizes="(max-width: 767px) 50vw, (max-width: 1279px) 33vw, (max-width: 1679px) 25vw, 20vw"
                     onLoad={() => setAlternateReady(true)}
-                    className={cn(
-                      
-                      hoveringImage && alternateReady ? "opacity-100" : "opacity-0",
-                    )}
+                    className={hoveringImage && alternateReady ? "opacity-100" : "opacity-0"}
                   />
                 ) : null}
               </span>
