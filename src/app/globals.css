@@ -507,15 +507,26 @@ html[data-christmas="on"] .christmas-hero .campaign-slide-surface {
 
 .christmas-site-snow span {
   position: absolute;
-  top: -1rem;
+  top: -1.5rem;
   left: var(--snow-left);
   width: var(--snow-size);
   height: var(--snow-size);
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.82);
-  box-shadow: 0 0 0.45rem rgba(255, 255, 255, 0.45);
+  color: #fff;
+  opacity: 0.86;
   animation: christmas-snowfall var(--snow-duration) linear infinite;
   animation-delay: var(--snow-delay);
+}
+
+.christmas-site-snow span > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 0 1px rgb(51 91 123 / 65%)) drop-shadow(0 1px 1px rgb(51 91 123 / 30%));
+}
+
+.dark .christmas-site-snow span > svg {
+  filter: drop-shadow(0 0 2px rgb(203 236 255 / 35%));
 }
 
 .christmas-santa-flight {
@@ -580,11 +591,14 @@ html[data-christmas="on"] .christmas-hero .campaign-slide-surface {
 }
 
 @keyframes christmas-snowfall {
-  from {
+  0% {
     transform: translate3d(0, -1rem, 0) rotate(0deg);
   }
-  to {
-    transform: translate3d(2.2rem, 110vh, 0) rotate(260deg);
+  50% {
+    transform: translate3d(var(--snow-drift), 55vh, 0) rotate(135deg);
+  }
+  100% {
+    transform: translate3d(0, 110vh, 0) rotate(270deg);
   }
 }
 
@@ -1310,7 +1324,7 @@ html:not(.dark) .store-theme { --background: var(--store-bg, var(--background));
   height: auto;
 }
 @media (max-width: 767px) {
-  .christmas-site-snow span:nth-child(n + 8) { display: none; }
+  .christmas-site-snow span:nth-child(2n) { display: none; }
   .christmas-santa-flight { top: 8rem; width: min(48vw, 14rem); }
   .christmas-tree-decoration { display: none; }
 }
