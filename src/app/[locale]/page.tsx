@@ -184,6 +184,7 @@ export default async function HomePage({ params }: Props) {
 
       <PublishedBlocks locale={locale as "en" | "ar"} />
 
+      {featuredProducts.length > 0 && (
       <section className="site-container content-auto-section py-10 lg:py-16">
         <FadeIn>
           <SectionHeading
@@ -194,6 +195,7 @@ export default async function HomePage({ params }: Props) {
           <ProductGrid products={featuredProducts} locale={locale} />
         </FadeIn>
       </section>
+      )}
 
       <section className="site-container content-auto-section grid gap-4 py-10 md:grid-cols-3">
         {homepage.promoBanners.map((banner, index) => (
@@ -208,6 +210,7 @@ export default async function HomePage({ params }: Props) {
         ))}
       </section>
 
+      {brands.length > 0 && (
       <section className="site-container content-auto-section py-10 lg:py-16">
         <FadeIn>
           <SectionHeading
@@ -240,6 +243,7 @@ export default async function HomePage({ params }: Props) {
           </div>
         </FadeIn>
       </section>
+      )}
 
       <RecentlyViewedSection title={t("recentlyViewed")} />
 
