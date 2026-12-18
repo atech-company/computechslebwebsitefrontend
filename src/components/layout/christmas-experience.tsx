@@ -7,7 +7,10 @@ import { useLocale } from "next-intl";
 import { cn } from "@/lib/utils";
 
 const CHRISTMAS_THEME_KEY = "computechs-christmas-theme";
-const SNOWFLAKES = [3, 8, 14, 20, 27, 34, 41, 48, 55, 62, 69, 76, 83, 89, 95];
+const SNOWFLAKES = Array.from(
+  { length: 36 },
+  (_, index) => ((index * 37) % 97) + 1,
+);
 const CHRISTMAS_LIGHTS = [
   "#ef4444",
   "#fbbf24",
@@ -276,9 +279,10 @@ export function ChristmasExperience() {
               style={
                 {
                   "--snow-left": `${left}%`,
-                  "--snow-delay": `${(index % 6) * -1.55}s`,
-                  "--snow-duration": `${8 + (index % 5) * 1.35}s`,
-                  "--snow-size": `${0.4 + (index % 4) * 0.16}rem`,
+                  "--snow-delay": `${-((index * 2.41) % 15)}s`,
+                  "--snow-duration": `${10 + (index % 5) * 1.2}s`,
+                  "--snow-size": `${0.48 + (index % 5) * 0.11}rem`,
+                  "--snow-drift": `${(index % 2 === 0 ? 1 : -1) * (12 + (index % 6) * 6)}px`,
                 } as React.CSSProperties
               }
             />

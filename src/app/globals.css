@@ -503,7 +503,7 @@ html[data-christmas="on"] .christmas-hero .campaign-slide-surface {
   z-index: 2;
   overflow: hidden;
   pointer-events: none;
-  opacity: 0.46;
+  opacity: 0.68;
 }
 
 .christmas-site-snow span {
@@ -514,7 +514,7 @@ html[data-christmas="on"] .christmas-hero .campaign-slide-surface {
   height: auto;
   background: transparent;
   color: rgba(255, 255, 255, 0.86);
-  font-size: calc(var(--snow-size) * 0.68);
+  font-size: calc(var(--snow-size) * 0.78);
   line-height: 1;
   text-shadow: 0 0 0.28rem rgba(255, 255, 255, 0.34);
   animation: christmas-snowfall var(--snow-duration) linear infinite;
@@ -1301,7 +1301,7 @@ html:not(.dark) .store-theme { --background: var(--store-bg, var(--background));
   height: auto;
 }
 @media (max-width: 767px) {
-  .christmas-site-snow span:nth-child(n + 8) { display: none; }
+  .christmas-site-snow span:nth-child(n + 19) { display: none; }
   .christmas-tree-decoration { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
