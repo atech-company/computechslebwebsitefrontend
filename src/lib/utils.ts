@@ -77,6 +77,7 @@ export function formatProductDisplayName(value: string): string {
   return decodeHtmlEntities(value)
     .replace(/\)(?=\d)/g, ") ")
     .replace(/(\d\s*GB)(?=\d)/gi, "$1 ")
+    .replace(/\bRTX\s+RTX\b/gi, "RTX")
     .replace(/\s+/g, " ")
     .trim();
 }
