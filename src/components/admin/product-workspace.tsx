@@ -2,8 +2,9 @@
 
 /* eslint-disable @next/next/no-img-element */
 
-import { ChangeEvent, FormEvent, useMemo, useRef, useState } from "react";
+import { ChangeEvent, FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, ChevronDown, ChevronUp, ExternalLink, GripVertical, ImagePlus, Plus, Star, Trash2, Upload } from "lucide-react";
+import { ADMIN_PRODUCT_PAGE_SIZE, matchesProductSearch, paginateAdminProducts, type AdminProductPage } from "@/lib/admin/product-pagination";
 import { reorderProductImages } from "@/lib/admin/product-gallery-order";
 import type { AdminBrand } from "@/lib/admin/brands";
 import type { AdminProduct, AdminProductCategory, AdminProductImage, CommerceId } from "@/lib/admin/commerce";
@@ -94,7 +95,7 @@ function editProduct(product: AdminProduct): EditorProduct {
   };
 }
 
-export function ProductWorkspace({ initial, categories, brands, initialQuery = "", canDelete = false }: { initial: AdminProduct[]; categories: AdminProductCategory[]; brands?: AdminBrand[]; initialQuery?: string; canDelete?: boolean }) {
+export function ProductWorkspace({ initial, categories, brands, initialQuery = "", canDelete = false, initialPage }: { initial: AdminProduct[]; categories: AdminProductCategory[]; brands?: AdminBrand[]; initialQuery?: string; canDelete?: boolean; initialPage?: AdminProductPage }) {
   const [products, setProducts] = useState(initial);
   const [editing, setEditing] = useState<EditorProduct | null>(null);
   const [query, setQuery] = useState(initialQuery);
@@ -107,15 +108,49 @@ export function ProductWorkspace({ initial, categories, brands, initialQuery = "
   const [dragOverImage, setDragOverImage] = useState<number | null>(null);
   const [selected, setSelected] = useState<Set<CommerceId>>(() => new Set());
   const [bulkDeleting, setBulkDeleting] = useState(false);
+  const [page, setPage] = useState(initialPage?.page ?? 1);
+  const [remotePage, setRemotePage] = useState(initialPage);
+  const [refreshRevision, setRefreshRevision] = useState(0);
+  const [loadedKey, setLoadedKey] = useState(() => JSON.stringify([initialPage?.page ?? 1, initialQuery.trim(), 0]));
+  const [pageFailure, setPageFailure] = useState<{ key: string; message: string } | null>(null);
+  const remotePagination = initialPage !== undefined;
+  const normalizedQuery = query.trim();
+  const requestKey = JSON.stringify([page, normalizedQuery, refreshRevision]);
+  const pageError = pageFailure?.key === requestKey ? pageFailure.message : "";
+  const pageLoading = remotePagination && loadedKey !== requestKey && !pageError;
+  const isEditing = editing !== null;
 
-  const visible = useMemo(
-    () => products.filter((item) => `${item.name} ${item.sku} ${item.brands?.map((brand) => brand.name).join(" ") || ""} ${item.categories?.map((category) => category.name).join(" ") || ""}`.toLowerCase().includes(query.toLowerCase())),
-    [products, query],
-  );
+  useEffect(() => {
+    if (!remotePagination || isEditing || loadedKey === requestKey) return;
+    const controller = new AbortController();
+    const timeout = window.setTimeout(async () => {
+      try {
+        const params = new URLSearchParams({ page: String(page), q: normalizedQuery });
+        const response = await fetch(`/api/admin/commerce/products?${params}`, { signal: controller.signal, cache: "no-store" });
+        const result = await response.json() as AdminProductPage & { message?: string };
+        if (!response.ok || !Array.isArray(result.products)) throw new Error(result.message || "Could not load products.");
+        if (controller.signal.aborted) return;
+        setProducts(result.products);
+        setRemotePage(result);
+        setPage(result.page);
+        setLoadedKey(JSON.stringify([result.page, normalizedQuery, refreshRevision]));
+        setPageFailure(null);
+      } catch (error) {
+        if (!controller.signal.aborted) setPageFailure({ key: requestKey, message: error instanceof Error ? error.message : "Could not load products." });
+      }
+    }, 250);
+    return () => { window.clearTimeout(timeout); controller.abort(); };
+  }, [remotePagination, isEditing, loadedKey, requestKey, page, normalizedQuery, refreshRevision]);
 
+  const localPage = useMemo(() => paginateAdminProducts(products.filter((item) => matchesProductSearch(item, query)), page), [products, query, page]);
+  const pageInfo = remotePage ?? localPage;
+  const visible = pageLoading || pageError ? [] : remotePagination ? products : localPage.products;
+  const pageStart = visible.length ? (pageInfo.page - 1) * ADMIN_PRODUCT_PAGE_SIZE + 1 : 0;
+  const pageEnd = visible.length ? pageStart + visible.length - 1 : 0;
   const visibleSelected = visible.filter((item) => selected.has(item.id)).length;
   const allVisibleSelected = visible.length > 0 && visibleSelected === visible.length;
   const deletionBusy = bulkDeleting || deleting !== null;
+  const listBusy = deletionBusy || pageLoading || Boolean(pageError);
 
   function toggleSelected(id: CommerceId, checked: boolean) {
     setSelected((current) => {
@@ -199,6 +234,10 @@ export function ProductWorkspace({ initial, categories, brands, initialQuery = "
       const wasNew = !editing.id;
       setProducts((items) => wasNew ? [data.product!, ...items] : items.map((item) => item.id === data.product!.id ? data.product! : item));
       setEditing(editProduct(data.product));
+      if (remotePagination) {
+        if (wasNew) setPage(1);
+        setRefreshRevision((value) => value + 1);
+      }
       setMessage(status === "publish" ? (wasNew ? "Product published in WooCommerce." : "Product changes published.") : "Product saved as a draft.");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Could not save product.");
@@ -290,6 +329,7 @@ export function ProductWorkspace({ initial, categories, brands, initialQuery = "
     try {
       await deleteProduct(product.id);
       setMessage("Product deleted.");
+      if (remotePagination) setRefreshRevision((value) => value + 1);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Could not delete product.");
     } finally {
@@ -299,8 +339,8 @@ export function ProductWorkspace({ initial, categories, brands, initialQuery = "
 
   async function removeSelected() {
     if (!canDelete || deletionBusy || !selected.size) return;
-    const ids = products.filter((item) => selected.has(item.id)).map((item) => item.id);
-    if (!ids.length || !window.confirm(`Permanently delete ${ids.length} selected product(s), including selections outside the current search? This cannot be undone.`)) return;
+    const ids = Array.from(selected);
+    if (!ids.length || !window.confirm(`Permanently delete ${ids.length} selected product(s), including selections from other pages and searches? This cannot be undone.`)) return;
     setBulkDeleting(true);
     let deleted = 0;
     const failures: string[] = [];
@@ -316,6 +356,7 @@ export function ProductWorkspace({ initial, categories, brands, initialQuery = "
       setMessage(`${deleted} product(s) deleted.${failures.length ? ` ${failures.length} failed; failed products remain selected. ${failures[0]}` : ""}`);
     } finally {
       setBulkDeleting(false);
+      if (remotePagination && deleted) setRefreshRevision((value) => value + 1);
     }
   }
 
@@ -456,19 +497,29 @@ export function ProductWorkspace({ initial, categories, brands, initialQuery = "
       <div className="flex justify-end"><button type="button" className="admin-primary" disabled={deletionBusy} onClick={openNewProduct}><Plus size={15}/> Add new product</button></div>
       {message ? <p className="admin-feedback">{message}</p> : null}
       <div className="admin-panel overflow-hidden">
-        <div className="admin-section-title"><div><p className="admin-kicker">WOOCOMMERCE CATALOG</p><h2>Products</h2></div><span>{visible.length} shown</span></div>
-        <div className="admin-workspace-tools"><input className="admin-input" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search product, SKU, brand, or category"/></div>
+        <div className="admin-section-title"><div><p className="admin-kicker">WOOCOMMERCE CATALOG</p><h2>Products</h2></div><span>{pageLoading ? "Loading…" : pageError ? "Unavailable" : `${pageStart}–${pageEnd}${pageInfo.total !== null ? ` of ${pageInfo.total}` : ""} shown`}</span></div>
+        <div className="admin-workspace-tools"><input className="admin-input" value={query} maxLength={180} disabled={deletionBusy} onChange={(event) => { setQuery(event.target.value); setPage(1); }} placeholder="Search products"/></div>
         <div className="admin-workspace-tools admin-product-selection-tools">
           <label className="admin-check">
-            <input type="checkbox" aria-label="Select all shown products" checked={allVisibleSelected} ref={(input) => { if (input) input.indeterminate = visibleSelected > 0 && !allVisibleSelected; }} disabled={!visible.length || deletionBusy} onChange={(event) => toggleVisible(event.target.checked)}/>
-            Select all shown
+            <input type="checkbox" aria-label="Select all products on this page" checked={allVisibleSelected} ref={(input) => { if (input) input.indeterminate = visibleSelected > 0 && !allVisibleSelected; }} disabled={!visible.length || listBusy} onChange={(event) => toggleVisible(event.target.checked)}/>
+            Select all on page
           </label>
           <span aria-live="polite">{selected.size} selected</span>
           {selected.size > 0 ? <button type="button" className="admin-quiet" disabled={deletionBusy} onClick={() => setSelected(new Set())}>Clear selection</button> : null}
-          {canDelete && selected.size > 0 ? <button type="button" className="admin-danger" disabled={deletionBusy} onClick={() => void removeSelected()}>{bulkDeleting ? "Deleting…" : `Delete selected (${selected.size})`}</button> : null}
+          {canDelete && selected.size > 0 ? <button type="button" className="admin-danger" disabled={listBusy} onClick={() => void removeSelected()}>{bulkDeleting ? "Deleting…" : `Delete selected (${selected.size})`}</button> : null}
         </div>
         <div className="admin-table admin-products-table admin-products-rich">{visible.map((item) => <div key={item.id} data-selected={selected.has(item.id)}><div className="admin-product-select-cell"><input type="checkbox" aria-label={`Select ${item.name}`} checked={selected.has(item.id)} disabled={deletionBusy} onChange={(event) => toggleSelected(item.id, event.target.checked)}/><img src={item.images?.[0]?.src || "/logo.png"} alt=""/></div><div><b>{item.name}</b><span>{item.sku || `WooCommerce #${item.id}`}</span>{item.brands?.length ? <span>{item.brands.map((brand) => brand.name).join(", ")}</span> : null}</div><span className={`admin-status ${item.status === "publish" ? "instock" : ""}`}>{item.status === "publish" ? "Active" : item.status}</span><span className={`admin-status ${item.stock_status}`}>{item.stock_status}</span><strong>$ {item.price || item.regular_price || "0.00"}</strong><div className="admin-row-actions"><button type="button" className="admin-quiet" disabled={deletionBusy} onClick={() => { setEditing(editProduct(item)); setImageUrl(""); setMessage(""); }}>Edit</button>{canDelete ? <button type="button" className="admin-danger" disabled={deletionBusy} onClick={() => void remove(item)}>{deleting === item.id ? "Deleting" : "Delete"}</button> : null}</div></div>)}</div>
-        {!visible.length ? <p className="admin-empty">No products match your search.</p> : null}
+        {pageLoading ? <p className="admin-empty" role="status">Loading products…</p> : pageError ? (
+          <div className="admin-product-page-error" role="alert"><p>{pageError}</p><button type="button" className="admin-quiet" onClick={() => setRefreshRevision((value) => value + 1)}>Retry</button></div>
+        ) : !visible.length ? <p className="admin-empty">No products match your search.</p> : null}
+        <nav className="admin-product-pagination" aria-label="Product list pages">
+          <span>15 products per page</span>
+          <div>
+            <button type="button" className="admin-quiet" disabled={deletionBusy || pageLoading || pageInfo.page <= 1} onClick={() => setPage(Math.max(1, pageInfo.page - 1))}>Previous</button>
+            <span aria-live="polite">Page {pageInfo.page}{pageInfo.totalPages !== null ? ` of ${pageInfo.totalPages}` : ""}</span>
+            <button type="button" className="admin-quiet" disabled={listBusy || !pageInfo.hasNext} onClick={() => setPage(pageInfo.page + 1)}>Next</button>
+          </div>
+        </nav>
       </div>
     </div>
   );
