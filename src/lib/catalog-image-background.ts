@@ -52,6 +52,14 @@ export function clearWhiteImageBackground(
   }
   while (head < tail) neighbors(queue[head++], enqueue);
   if (tail < size * 0.05 || tail > size * 0.95) return 0;
+  // Follow gradual neutral studio shadows, stopping at sharp product edges.
+  // Roll back the expansion if it would erase almost the entire image.
+  const whiteTail = tail;
+  tail = expandStudioShadow(rgba, width, height, seen, queue, tail);
+  if (tail > size * 0.95) {
+    for (let i = whiteTail; i < tail; i++) seen[queue[i]] = 0;
+    tail = whiteTail;
+  }
   const cleared = tail;
   for (let i = 0; i < cleared; i++) rgba[queue[i] * 4 + 3] = 0;
 
@@ -85,4 +93,33 @@ export function clearWhiteImageBackground(
     if (tail === end) break;
   }
   return cleared;
+}
+
+function expandStudioShadow(rgba: Uint8ClampedArray, width: number, height: number, seen: Uint8Array, queue: Int32Array, initialTail: number): number {
+  let tail=initialTail;
+  let start=0;
+  const radius=Math.max(3,Math.min(96,Math.ceil(Math.max(width,height)*0.065)));
+  const tone=(index: number)=>Math.min(rgba[index*4],rgba[index*4+1],rgba[index*4+2]);
+  function visit(parent: number, index: number) {
+    if(seen[index]) return;
+    const offset=index*4;
+    const low=tone(index);
+    const high=Math.max(rgba[offset],rgba[offset+1],rgba[offset+2]);
+    if(low<175 || high-low>18 || Math.abs(tone(parent)-low)>18) return;
+    seen[index]=1;
+    queue[tail++]=index;
+  }
+  for(let ring=0;ring<radius;ring++){
+    const end=tail;
+    for(let i=start;i<end;i++){
+      const index=queue[i], x=index%width;
+      if(x>0)visit(index,index-1);
+      if(x<width-1)visit(index,index+1);
+      if(index>=width)visit(index,index-width);
+      if(index<width*(height-1))visit(index,index+width);
+    }
+    start=end;
+    if(tail===end)break;
+  }
+  return tail;
 }
