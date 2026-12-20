@@ -108,7 +108,7 @@ export async function getProductById(
   const result = await storeFetch<StoreProduct>({
     path: `/products/${id}`,
     cache: "force-cache",
-    next: { revalidate, tags: [`product-${id}`] },
+    next: { revalidate, tags: ["products", `product-${id}`] },
   });
   return normalizeProduct(result.data);
 }
@@ -122,7 +122,7 @@ export async function getRelatedProducts(
     path: "/products",
     query: { related: id, per_page: perPage },
     cache: "force-cache",
-    next: { revalidate, tags: [`related-${id}`] },
+    next: { revalidate, tags: ["products", `related-${id}`] },
   });
   return normalizeProducts(result.data || []);
 }
