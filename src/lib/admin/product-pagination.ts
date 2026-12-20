@@ -23,5 +23,5 @@ export function readCatalogCount(value: string | null): number | null {
 }
 
 export function matchesProductSearch(product: AdminProduct, query: string): boolean {
-  return [product.name, product.sku, ...product.brands?.map((brand) => brand.name) || [], ...product.categories?.map((category) => category.name) || []].join(" ").toLowerCase().includes(query.trim().toLowerCase());
+  return [product.name, product.sku, ...(product.brands?.map((brand) => brand.name) || []), ...(product.categories?.map((category) => category.name) || [])].join(" ").toLowerCase().includes(query.trim().toLowerCase());
 }
