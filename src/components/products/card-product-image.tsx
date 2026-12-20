@@ -61,7 +61,7 @@ export function CardProductImage({ src, alt, sizes, className, onLoad }: Props) 
     if (!canvasRef.current || !isWordPressUpload(src)) return;
     const derivative = new window.Image();
     derivative.onload = () => { draw(derivative, true); };
-    derivative.src = `/api/catalog/card-image?v=2&src=${encodeURIComponent(src)}`;
+    derivative.src = `/api/catalog/card-image?v=3&src=${encodeURIComponent(src)}`;
   }
 
   function processImage(image: HTMLImageElement) {
