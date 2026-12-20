@@ -2,7 +2,9 @@ import "server-only";
 
 import { getStoreControlSettings, type CommerceSource } from "@/lib/admin/store-control";
 import { deleteDatabaseProduct, deleteShopifyProduct, findProviderProductBySku, getDatabaseCategories, getDatabaseProducts, getShopifyCollections, getShopifyProducts, saveDatabaseProduct, saveShopifyProduct, updateDatabaseStock, updateShopifyStock } from "@/lib/admin/catalog-providers";
-import { restFetch } from "@/lib/woocommerce/server-rest";
+import { restFetch, restFetchWithHeaders } from "@/lib/woocommerce/server-rest";
+import { WooCommerceError } from "@/lib/woocommerce/errors";
+import { ADMIN_PRODUCT_PAGE_SIZE, matchesProductSearch, paginateAdminProducts, readCatalogCount, type AdminProductPage } from "@/lib/admin/product-pagination";
 
 export type AdminOrder = { id: number; number: string; status: string; date_created: string; total: string; currency: string; billing: { first_name: string; last_name: string; email: string; phone?: string }; line_items: Array<{ name: string; quantity: number; total?: string }> };
 export type CommerceId = number | string;
@@ -90,6 +92,29 @@ export async function getAdminProducts(page = 1) {
   if (source === "shopify") return getShopifyProducts();
   if (source === "database") return getDatabaseProducts();
   return restFetch<AdminProduct[]>(`/products?per_page=30&page=${page}&orderby=modified&order=desc`);
+}
+
+export async function getAdminProductPage(page = 1, query = ""): Promise<AdminProductPage> {
+  const source = (await getStoreControlSettings()).primarySource;
+  if (source !== "woocommerce") {
+    const products = source === "shopify" ? await getShopifyProducts() : await getDatabaseProducts();
+    return paginateAdminProducts(products.filter((item) => matchesProductSearch(item, query)), page);
+  }
+  const params = new URLSearchParams({ per_page: String(ADMIN_PRODUCT_PAGE_SIZE), page: String(page), orderby: "modified", order: "desc" });
+  if (query.trim()) params.set("search", query.trim());
+  try {
+    const { data: products, headers } = await restFetchWithHeaders<AdminProduct[]>(`/products?${params}`);
+    const total = readCatalogCount(headers.get("x-wp-total"));
+    const count = readCatalogCount(headers.get("x-wp-totalpages"));
+    const totalPages = count !== null ? Math.max(1, count) : total !== null ? Math.max(1, Math.ceil(total / ADMIN_PRODUCT_PAGE_SIZE)) : null;
+    if (page > 1 && products.length === 0) return getAdminProductPage(totalPages !== null && totalPages < page ? totalPages : page - 1, query);
+    return { products, page, total, totalPages, hasNext: totalPages !== null ? page < totalPages : products.length === ADMIN_PRODUCT_PAGE_SIZE };
+  } catch (error) {
+    if (page > 1 && error instanceof WooCommerceError && error.code === "rest_post_invalid_page_number") {
+      return getAdminProductPage(page - 1, query);
+    }
+    throw error;
+  }
 }
 
 export async function getAdminProductCategories() {
