@@ -36,6 +36,38 @@ describe("catalog image background", () => {
     }
   });
 
+  it("softens a pale JPEG fringe without changing dark or colored product pixels", () => {
+    const width = 15;
+    const rgba = new Uint8ClampedArray(width * width * 4).fill(255);
+    for (let y = 4; y <= 10; y++) {
+      for (let x = 4; x <= 10; x++) {
+        const i = (y * width + x) * 4;
+        const edge = x === 4 || x === 10 || y === 4 || y === 10;
+        rgba[i] = rgba[i + 1] = rgba[i + 2] = edge ? 210 : 35;
+      }
+    }
+    const colored = (4 * width + 7) * 4;
+    rgba[colored] = 230; rgba[colored + 1] = 100; rgba[colored + 2] = 35;
+    const enclosed = (7 * width + 7) * 4;
+    rgba[enclosed] = rgba[enclosed + 1] = rgba[enclosed + 2] = 255;
+    expect(clearWhiteImageBackground(rgba, width, width)).toBeGreaterThan(0);
+    expect(rgba[3]).toBe(0);
+    const edge = (4 * width + 5) * 4;
+    expect(rgba[edge + 3]).toBe(128);
+    expect(rgba[edge]).toBe(165);
+    expect(rgba[(5 * width + 5) * 4 + 3]).toBe(255);
+    expect(rgba[colored + 3]).toBe(255);
+    expect(rgba[enclosed + 3]).toBe(255);
+  });
+
+  it("does not change an already transparent original even with white corners", () => {
+    const rgba = sample();
+    rgba[(7 * 3) * 4 + 3] = 0;
+    const before = rgba.slice();
+    expect(clearWhiteImageBackground(rgba, 7, 7)).toBe(0);
+    expect(rgba).toEqual(before);
+  });
+
   it("keeps blank white images rather than hiding them", () => {
     const rgba = new Uint8ClampedArray(7 * 7 * 4).fill(255);
     expect(clearWhiteImageBackground(rgba, 7, 7)).toBe(0);
