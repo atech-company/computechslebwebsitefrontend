@@ -316,19 +316,20 @@ export function ProductWorkspace({ initial, categories, brands, initialQuery = "
 
   async function deleteProduct(id: CommerceId) {
     const response = await fetch("/api/admin/commerce/products", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) });
-    const data = await response.json().catch(() => ({})) as { message?: string };
+    const data = await response.json().catch(() => ({})) as { message?: string; warnings?: string[]; storefrontVerified?: boolean };
     if (!response.ok) throw new Error(data.message || "Could not delete product.");
     setProducts((items) => items.filter((item) => item.id !== id));
     toggleSelected(id, false);
+    return { warnings: data.warnings ?? [], storefrontVerified: data.storefrontVerified === true };
   }
 
   async function remove(product: AdminProduct) {
     if (!canDelete || deletionBusy) return;
-    if (!window.confirm(`Delete “${product.name}” from WooCommerce? This cannot be undone.`)) return;
+    if (!window.confirm(`Delete “${product.name}” from the selected catalog provider? This cannot be undone.`)) return;
     setDeleting(product.id);
     try {
-      await deleteProduct(product.id);
-      setMessage("Product deleted.");
+      const result = await deleteProduct(product.id);
+      setMessage(result.warnings.length ? `Product deleted. ${result.warnings.join(" ")}` : result.storefrontVerified ? "Product deleted and absence verified in the public catalog." : "Product deleted.");
       if (remotePagination) setRefreshRevision((value) => value + 1);
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "Could not delete product.");
@@ -344,16 +345,18 @@ export function ProductWorkspace({ initial, categories, brands, initialQuery = "
     setBulkDeleting(true);
     let deleted = 0;
     const failures: string[] = [];
+    const warnings = new Set<string>();
     try {
       for (const id of ids) {
         try {
-          await deleteProduct(id);
+          const result = await deleteProduct(id);
+          for (const warning of result.warnings) warnings.add(warning);
           deleted++;
         } catch (error) {
           failures.push(error instanceof Error ? error.message : "Could not delete product.");
         }
       }
-      setMessage(`${deleted} product(s) deleted.${failures.length ? ` ${failures.length} failed; failed products remain selected. ${failures[0]}` : ""}`);
+      setMessage(`${deleted} product(s) deleted.${failures.length ? ` ${failures.length} failed; failed products remain selected. ${failures[0]}` : ""}${warnings.size ? ` ${Array.from(warnings).join(" ")}` : ""}`);
     } finally {
       setBulkDeleting(false);
       if (remotePagination && deleted) setRefreshRevision((value) => value + 1);
