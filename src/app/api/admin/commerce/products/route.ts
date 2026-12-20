@@ -5,6 +5,8 @@ import { getAdminSession, writeAudit } from "@/lib/admin/auth";
 import { canAccess } from "@/lib/admin/permissions";
 import { deleteAdminProduct, getAdminProductPage, getAdminProducts, saveAdminProduct, updateAdminProductStock } from "@/lib/admin/commerce";
 import { jsonError, jsonOk } from "@/lib/api-response";
+import { getStoreControlSettings } from "@/lib/admin/store-control";
+import { storeFetch } from "@/lib/woocommerce/store-client";
 
 const commerceIdSchema = z.union([z.number().int().positive(), z.string().trim().min(1).max(255)]);
 const stockStatusSchema = z.enum(["instock", "outofstock", "onbackorder"]);
@@ -40,7 +42,7 @@ const productSchema = z.object({
 });
 
 function refreshProductCache(id?: string | number) {
-  for (const tag of ["products", "search-suggestions", "collection-data"]) revalidateTag(tag, { expire: 0 });
+  for (const tag of ["products", "search-suggestions", "collection-data", "categories", "brands", "attributes"]) revalidateTag(tag, { expire: 0 });
   if (id !== undefined) revalidateTag(`product-${id}`, { expire: 0 });
   revalidatePath("/", "layout");
 }
@@ -106,10 +108,33 @@ export async function DELETE(request: Request) {
     const user = await getAdminSession();
     if (!user || user.role !== "owner") return jsonOk({ message: "Only the store owner can delete products." }, { status: 403 });
     const { id } = z.object({ id: commerceIdSchema }).parse(await request.json());
-    const product = await deleteAdminProduct(id);
+    const { primarySource } = await getStoreControlSettings();
+    const product = await deleteAdminProduct(id, primarySource);
     invalidateBrandCatalog(product.id);
     refreshProductCache(id);
-    await writeAudit(user.id, "product.deleted", "product", String(id), { name: product.name });
-    return jsonOk({ product });
+    const warnings: string[] = [];
+    try {
+      await writeAudit(user.id, "product.deleted", "product", String(id), { name: product.name, provider: primarySource });
+    } catch {
+      warnings.push("Product was deleted, but its audit entry could not be saved.");
+    }
+
+    let storefrontVerified = false;
+    if (primarySource !== "woocommerce") {
+      warnings.push("Deleted from the selected admin provider, not WooCommerce. The public storefront currently reads WooCommerce; check Store connections.");
+    } else {
+      try {
+        const { data } = await storeFetch<Array<{ id: number }>>({
+          path: "/products", query: { include: String(product.id), per_page: 1, _fields: "id" },
+          cache: "no-store", timeoutMs: 4000, retries: 0,
+        });
+        if (!Array.isArray(data)) throw new Error("Unexpected storefront response.");
+        storefrontVerified = !data.some((item) => String(item.id) === String(product.id));
+        if (!storefrontVerified) warnings.push("WooCommerce accepted the deletion, but the public catalog still returns this item. Check WordPress/CDN caching.");
+      } catch {
+        warnings.push("Deletion accepted, but the public storefront could not be verified.");
+      }
+    }
+    return jsonOk({ product, storefrontVerified, warnings });
   } catch (error) { return jsonError(error); }
 }

@@ -37,8 +37,7 @@ export async function GET(request: Request) {
       fresh: searchParams.get("fresh") === "1",
     });
 
-    const fresh = searchParams.get("fresh") === "1";
-    return jsonOk(result, { headers: { "Cache-Control": fresh ? "no-store" : "public, s-maxage=300, stale-while-revalidate=3600" } });
+    return jsonOk(result, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     return jsonError(error);
   }

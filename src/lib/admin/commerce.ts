@@ -157,8 +157,8 @@ export async function saveAdminProduct(input: ProductInput, id?: CommerceId) {
   return warnings.length ? { ...saved, sync_warnings: warnings } : saved;
 }
 
-export async function deleteAdminProduct(id: CommerceId) {
-  const source = (await getStoreControlSettings()).primarySource;
+export async function deleteAdminProduct(id: CommerceId, sourceOverride?: CommerceSource) {
+  const source = sourceOverride ?? (await getStoreControlSettings()).primarySource;
   if (source === "shopify") return deleteShopifyProduct(String(id));
   if (source === "database") return deleteDatabaseProduct(Number(id));
   return restFetch<AdminProduct>(`/products/${id}?force=true`, { method: "DELETE" });

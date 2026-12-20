@@ -83,6 +83,10 @@ async function storeFetchOnce<T>(
     "User-Agent": BROWSER_UA,
     "Accept-Language": "en-US,en;q=0.9",
   });
+  // Ask upstream proxies to revalidate catalog data when the Next data cache misses.
+  if (method === "GET" && (path === "/products" || path.startsWith("/products/"))) {
+    headers.set("Cache-Control", "no-cache");
+  }
   if (method !== "GET") {
     headers.set("Origin", wooOrigin);
     headers.set("Referer", `${wooOrigin}/`);
