@@ -7,5 +7,5 @@ export default async function ProductsPage() {
   const gate = await allowWorkspace("products");
   if (!gate.allowed) return <AccessDenied workspace="Products" />;
   const [products, categories, brands] = await Promise.all([getAdminProducts(), getAdminProductCategories(), getAdminBrands().catch(() => undefined)]);
-  return <ProductWorkspace initial={products} categories={categories} brands={brands} />;
+  return <ProductWorkspace initial={products} categories={categories} brands={brands} canDelete={gate.user.role === "owner"} />;
 }
