@@ -184,19 +184,24 @@ export function ProductWorkspace({ initial, categories, brands, initialQuery = "
       tags: editing.tagsText.split(",").map((name) => name.trim()).filter(Boolean).map((name) => ({ name })),
       images: editing.images,
     };
-    const response = await fetch("/api/admin/commerce/products", {
-      method: editing.id ? "PUT" : "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
-    const data = await response.json() as { product?: AdminProduct; message?: string };
-    setPending(false);
-    if (!response.ok || !data.product) return setMessage(data.message || "Could not save product.");
+    try {
+      const response = await fetch("/api/admin/commerce/products", {
+        method: editing.id ? "PUT" : "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const data = await response.json() as { product?: AdminProduct; message?: string };
+      if (!response.ok || !data.product) return setMessage(data.message || "Could not save product.");
 
-    const wasNew = !editing.id;
-    setProducts((items) => wasNew ? [data.product!, ...items] : items.map((item) => item.id === data.product!.id ? data.product! : item));
-    setEditing(editProduct(data.product));
-    setMessage(status === "publish" ? (wasNew ? "Product published in WooCommerce." : "Product changes published.") : "Product saved as a draft.");
+      const wasNew = !editing.id;
+      setProducts((items) => wasNew ? [data.product!, ...items] : items.map((item) => item.id === data.product!.id ? data.product! : item));
+      setEditing(editProduct(data.product));
+      setMessage(status === "publish" ? (wasNew ? "Product published in WooCommerce." : "Product changes published.") : "Product saved as a draft.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Could not save product.");
+    } finally {
+      setPending(false);
+    }
   }
 
   async function uploadImages(event: ChangeEvent<HTMLInputElement>) {
