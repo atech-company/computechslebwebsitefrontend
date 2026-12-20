@@ -101,7 +101,6 @@ export function ProductWorkspace({ initial, categories, brands, initialQuery = "
   const [pending, setPending] = useState(false);
   const [deleting, setDeleting] = useState<CommerceId | null>(null);
   const [uploading, setUploading] = useState(false);
-  const [removeWhiteBackground, setRemoveWhiteBackground] = useState(true);
   const [imageUrl, setImageUrl] = useState("");
 
   const visible = useMemo(
@@ -168,7 +167,6 @@ export function ProductWorkspace({ initial, categories, brands, initialQuery = "
     setUploading(true);
     setMessage(`Uploading ${files.length} image${files.length === 1 ? "" : "s"}…`);
     const uploaded: AdminProductImage[] = [];
-    let backgroundsRemoved = 0;
     const failures: string[] = [];
     const concurrency = 3;
 
@@ -178,20 +176,16 @@ export function ProductWorkspace({ initial, categories, brands, initialQuery = "
         try {
           const form = new FormData();
           form.append("image", file);
-          form.append("removeWhiteBackground", String(removeWhiteBackground));
           const response = await fetch("/api/admin/commerce/products/images", { method: "POST", body: form });
-          const data = await response.json() as { image?: AdminProductImage; message?: string; backgroundRemoved?: boolean };
+          const data = await response.json() as { image?: AdminProductImage; message?: string };
           if (!response.ok || !data.image) throw new Error(data.message || `Could not upload ${file.name}.`);
-          return { image: data.image, backgroundRemoved: data.backgroundRemoved };
+          return { image: data.image };
         } catch (error) {
           return { error: error instanceof Error ? error.message : `Could not upload ${file.name}.` };
         }
       }));
       for (const result of results) {
-        if (result.image) {
-          uploaded.push(result.image);
-          if (result.backgroundRemoved) backgroundsRemoved++;
-        }
+        if (result.image) uploaded.push(result.image);
         else if (result.error) failures.push(result.error);
       }
       setMessage(`Uploaded ${uploaded.length} of ${files.length}…`);
@@ -203,7 +197,7 @@ export function ProductWorkspace({ initial, categories, brands, initialQuery = "
       setMessage(`${uploaded.length} uploaded; ${failures.length} failed. ${failures[0]}`);
     } else {
       const skipped = selectedFiles.length - files.length;
-      setMessage(`${uploaded.length} image${uploaded.length === 1 ? "" : "s"} uploaded${skipped ? `; ${skipped} skipped because the 30-image limit was reached` : ""}. ${backgroundsRemoved} white background${backgroundsRemoved === 1 ? "" : "s"} removed. Save the product to keep them.`);
+      setMessage(`${uploaded.length} image${uploaded.length === 1 ? "" : "s"} uploaded${skipped ? `; ${skipped} skipped because the 30-image limit was reached` : ""}. Save the product to keep them.`);
     }
   }
 
@@ -266,7 +260,6 @@ export function ProductWorkspace({ initial, categories, brands, initialQuery = "
 
             <section className="admin-panel admin-product-section">
               <div className="admin-section-title"><div><h2>Media</h2><p>Add up to 30 images. The first image is the product cover.</p></div><label className="admin-quiet admin-upload-button"><Upload size={14}/>{uploading ? "Uploading…" : "Upload images"}<input type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple disabled={uploading} onChange={(event) => void uploadImages(event)}/></label></div>
-              <label className="admin-check"><input type="checkbox" checked={removeWhiteBackground} disabled={uploading} onChange={(event) => setRemoveWhiteBackground(event.target.checked)}/> Automatically remove white backgrounds from uploaded images</label>
               {editing.images.length ? <div className="admin-product-media-grid">{editing.images.map((image, index) => <article key={`${image.id || image.src}-${index}`} className={index === 0 ? "is-cover" : ""}><img src={image.src} alt={image.alt || editing.name}/><div className="admin-product-media-meta"><span>{index === 0 ? "Cover" : `Image ${index + 1}`}</span><div><button type="button" aria-label="Move image up" disabled={index === 0} onClick={() => moveImage(index, -1)}><ChevronUp size={14}/></button><button type="button" aria-label="Move image down" disabled={index === editing.images.length - 1} onClick={() => moveImage(index, 1)}><ChevronDown size={14}/></button><button type="button" aria-label="Remove image" onClick={() => update({ images: editing.images.filter((_, item) => item !== index) })}><Trash2 size={14}/></button></div></div><input className="admin-input" value={image.alt || ""} onChange={(event) => update({ images: editing.images.map((item, itemIndex) => itemIndex === index ? { ...item, alt: event.target.value } : item) })} placeholder="Alt text"/></article>)}</div> : <label className="admin-product-dropzone"><ImagePlus size={30}/><b>Add product images</b><span>JPG, PNG, WebP, or AVIF · maximum 8 MB each</span><input type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple disabled={uploading} onChange={(event) => void uploadImages(event)}/></label>}
               <div className="admin-image-url"><input className="admin-input" type="url" value={imageUrl} onChange={(event) => setImageUrl(event.target.value)} placeholder="Or paste an image URL"/><button type="button" className="admin-quiet" onClick={addImageUrl}><Plus size={14}/> Add URL</button></div>
             </section>
