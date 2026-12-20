@@ -17,6 +17,13 @@ export async function restFetch<T>(
   path: string,
   init?: RequestInit & { timeoutMs?: number },
 ): Promise<T> {
+  return (await restFetchWithHeaders<T>(path, init)).data;
+}
+
+export async function restFetchWithHeaders<T>(
+  path: string,
+  init?: RequestInit & { timeoutMs?: number },
+): Promise<{ data: T; headers: Headers }> {
   const settings = await getStoreControlSettings();
   if (!settings.wooConsumerKey || !settings.wooConsumerSecret) {
     throw new WooCommerceError(
@@ -57,7 +64,7 @@ export async function restFetch<T>(
         data,
       );
     }
-    return data as T;
+    return { data: data as T, headers: response.headers };
   } catch (error) {
     if (error instanceof WooCommerceError) throw error;
     throw new WooCommerceError(
