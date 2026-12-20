@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import dynamic from "next/dynamic";
-import { CardProductImage } from "@/components/products/card-product-image";
+import Image from "next/image";
 import {
   Check,
   Eye,
@@ -92,7 +92,7 @@ export function ProductCard({
       data-locale={locale}
     >
       <div
-        className="catalog-stage relative aspect-[5/4] overflow-hidden border-b border-border bg-surface-subtle sm:aspect-[4/3]"
+        className="catalog-stage relative aspect-[5/4] overflow-hidden border-b border-border bg-photo-surface sm:aspect-[4/3]"
         onMouseEnter={() => { setHoveringImage(true); setAlternateRequested(true); }}
         onMouseLeave={() => setHoveringImage(false)}
       >
@@ -104,10 +104,10 @@ export function ProductCard({
           {primarySrc ? (
             <span className="absolute inset-0 py-3 ps-3 pe-12 sm:p-4">
               <span className="relative block h-full w-full">
-                <CardProductImage
-                  key={primarySrc}
+                <Image
                   src={primarySrc}
                   alt={primary?.alt || displayName}
+                  fill
                   sizes="(max-width: 767px) 50vw, (max-width: 1279px) 33vw, (max-width: 1679px) 25vw, 20vw"
                   className={cn(
                     "object-contain object-center transition-opacity duration-200 motion-reduce:transition-none",
@@ -115,10 +115,10 @@ export function ProductCard({
                   )}
                 />
                 {alternateRequested && alternateSrc ? (
-                  <CardProductImage
-                    key={alternateSrc}
+                  <Image
                     src={alternateSrc}
                     alt=""
+                    fill
                     sizes="(max-width: 767px) 50vw, (max-width: 1279px) 33vw, (max-width: 1679px) 25vw, 20vw"
                     onLoad={() => setAlternateReady(true)}
                     className={cn(
