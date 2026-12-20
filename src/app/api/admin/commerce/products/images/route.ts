@@ -2,7 +2,7 @@ import { randomUUID } from "crypto";
 import { mkdir, writeFile } from "fs/promises";
 import path from "path";
 import { PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
-import sharp from "sharp";
+import { prepareProductImage } from "@/lib/admin/prepare-product-image";
 import { getAdminSession } from "@/lib/admin/auth";
 import { canAccess } from "@/lib/admin/permissions";
 import { getStoreControlSettings } from "@/lib/admin/store-control";
@@ -29,15 +29,14 @@ export async function POST(request: Request) {
     const settings = await getStoreControlSettings();
     const alt = image.name.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ");
     const fileName = `${randomUUID()}.webp`;
-    const body = await sharp(Buffer.from(await image.arrayBuffer()))
-      .rotate()
-      .resize({ width: 1800, height: 1800, fit: "inside", withoutEnlargement: true, fastShrinkOnLoad: true })
-      .webp({ quality: 82, effort: 2, smartSubsample: true })
-      .toBuffer();
+    const { body, backgroundRemoved } = await prepareProductImage(
+      Buffer.from(await image.arrayBuffer()),
+      form.get("removeWhiteBackground") !== "false",
+    );
 
     if (settings.wooMediaUsername && settings.wooMediaApplicationPassword) {
       const uploaded = await uploadToWordPress(settings.wooUrl, settings.wooMediaUsername, settings.wooMediaApplicationPassword, fileName, body, alt);
-      return jsonOk({ image: uploaded }, { status: 201 });
+      return jsonOk({ image: uploaded, backgroundRemoved }, { status: 201 });
     }
 
     const env = getServerEnv();
@@ -46,7 +45,7 @@ export async function POST(request: Request) {
       const key = `products/${folder}/${fileName}`;
       const client = new S3Client({ region: env.ADMIN_MEDIA_REGION, endpoint: env.ADMIN_MEDIA_ENDPOINT, forcePathStyle: false, credentials: { accessKeyId: env.ADMIN_MEDIA_ACCESS_KEY_ID, secretAccessKey: env.ADMIN_MEDIA_SECRET_ACCESS_KEY } });
       await client.send(new PutObjectCommand({ Bucket: env.ADMIN_MEDIA_BUCKET, Key: key, Body: body, ContentType: "image/webp", CacheControl: "public, max-age=31536000, immutable" }));
-      return jsonOk({ image: { src: `${env.ADMIN_MEDIA_PUBLIC_URL.replace(/\/$/, "")}/${key}`, alt } }, { status: 201 });
+      return jsonOk({ image: { src: `${env.ADMIN_MEDIA_PUBLIC_URL.replace(/\/$/, "")}/${key}`, alt }, backgroundRemoved }, { status: 201 });
     }
 
     const hasRemoteWriteTarget = settings.writeTargets.some((target) => target === "woocommerce" || target === "shopify");
@@ -62,7 +61,7 @@ export async function POST(request: Request) {
     await writeFile(path.join(publicDirectory, fileName), body);
     const publicPath = `/uploads/products/${folder}/${fileName}`;
     const origin = process.env.NODE_ENV === "production" ? getServerEnv().NEXT_PUBLIC_SITE_URL : new URL(request.url).origin;
-    return jsonOk({ image: { src: new URL(publicPath, origin).toString(), alt } }, { status: 201 });
+    return jsonOk({ image: { src: new URL(publicPath, origin).toString(), alt }, backgroundRemoved }, { status: 201 });
   } catch (error) { return jsonError(error); }
 }
 
