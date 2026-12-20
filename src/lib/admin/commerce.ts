@@ -107,11 +107,11 @@ export async function getAdminProductPage(page = 1, query = ""): Promise<AdminPr
     const total = readCatalogCount(headers.get("x-wp-total"));
     const count = readCatalogCount(headers.get("x-wp-totalpages"));
     const totalPages = count !== null ? Math.max(1, count) : total !== null ? Math.max(1, Math.ceil(total / ADMIN_PRODUCT_PAGE_SIZE)) : null;
-    if (page > 1 && products.length === 0) return getAdminProductPage(totalPages !== null && totalPages < page ? totalPages : page - 1, query);
+    if (page > 1 && products.length === 0) return getAdminProductPage(totalPages !== null && totalPages < page ? totalPages : 1, query);
     return { products, page, total, totalPages, hasNext: totalPages !== null ? page < totalPages : products.length === ADMIN_PRODUCT_PAGE_SIZE };
   } catch (error) {
-    if (page > 1 && error instanceof WooCommerceError && error.code === "rest_post_invalid_page_number") {
-      return getAdminProductPage(page - 1, query);
+    if (page > 1 && error instanceof WooCommerceError && /invalid_page|invalid_page_number/.test(error.code || "")) {
+      return getAdminProductPage(1, query);
     }
     throw error;
   }
