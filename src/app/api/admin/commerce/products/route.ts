@@ -3,7 +3,7 @@ import { z } from "zod";
 import { invalidateBrandCatalog } from "@/lib/admin/brands";
 import { getAdminSession, writeAudit } from "@/lib/admin/auth";
 import { canAccess } from "@/lib/admin/permissions";
-import { deleteAdminProduct, getAdminProducts, saveAdminProduct, updateAdminProductStock } from "@/lib/admin/commerce";
+import { deleteAdminProduct, getAdminProductPage, getAdminProducts, saveAdminProduct, updateAdminProductStock } from "@/lib/admin/commerce";
 import { jsonError, jsonOk } from "@/lib/api-response";
 
 const commerceIdSchema = z.union([z.number().int().positive(), z.string().trim().min(1).max(255)]);
@@ -45,11 +45,20 @@ function refreshProductCache(id?: string | number) {
   revalidatePath("/", "layout");
 }
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
     const user = await getAdminSession();
     if (!user) return jsonOk({ message: "Sign in required" }, { status: 401 });
     if (!canAccess(user.role, "products") && !canAccess(user.role, "inventory")) return jsonOk({ message: "Permission denied" }, { status: 403 });
+    const params = new URL(request.url).searchParams;
+    if (params.has("page")) {
+      const page = Number(params.get("page"));
+      const query = (params.get("q") || "").trim();
+      if (!Number.isSafeInteger(page) || page < 1 || page > 100000 || query.length > 180) {
+        return jsonOk({ message: "Invalid product page or search." }, { status: 400 });
+      }
+      return jsonOk(await getAdminProductPage(page, query));
+    }
     return jsonOk({ products: await getAdminProducts() });
   } catch (error) { return jsonError(error); }
 }
