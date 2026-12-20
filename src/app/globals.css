@@ -17,7 +17,7 @@
   --header: #ffffff;
   --logo-surface: #ffffff;
   --surface-subtle: #eef2f7;
-  --photo-surface: #ffffff;
+  --photo-surface: transparent;
   --accent: #2563eb;
   --accent-hover: #1d4ed8;
   --success: #15803d;
@@ -33,7 +33,7 @@
   --header: #0b1120;
   --logo-surface: #0b1120;
   --surface-subtle: #172033;
-  --photo-surface: #ffffff;
+  --photo-surface: transparent;
   --accent: #2563eb;
   --accent-hover: #3b82f6;
   --success: #4ade80;
@@ -745,6 +745,15 @@ html:not(.dark) .store-theme { --background: var(--store-bg, var(--background));
 .perf-product-card {
   container-name: product-card;
   container-type: inline-size;
+  background: transparent;
+}
+
+.product-image-cutout {
+  mix-blend-mode: multiply;
+}
+
+.dark .product-image-cutout {
+  mix-blend-mode: normal;
 }
 
 .perf-product-card .catalog-stage::before {
