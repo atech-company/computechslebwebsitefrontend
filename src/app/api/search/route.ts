@@ -5,9 +5,9 @@ export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
     const q = (searchParams.get("q") ?? "").trim().slice(0, 80);
-    if (q.length < 2) return jsonOk({ products: [], categories: [] }, { headers: { "Cache-Control": "public, s-maxage=300, stale-while-revalidate=3600" } });
+    if (q.length < 2) return jsonOk({ products: [], categories: [] }, { headers: { "Cache-Control": "no-store" } });
     const result = await getSearchSuggestions(q);
-    return jsonOk(result, { headers: { "Cache-Control": "public, s-maxage=300, stale-while-revalidate=3600" } });
+    return jsonOk(result, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     return jsonError(error);
   }
