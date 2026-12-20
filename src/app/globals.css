@@ -1511,3 +1511,44 @@ html:not(.dark) .store-theme { --background: var(--store-bg, var(--background));
   .store-header-row { gap: 18px; }
   .store-header-logo { width: 176px; height: 60px; }
 }
+
+
+/* Product selection: keep the existing responsive catalog columns intact. */
+.admin-app .admin-product-selection-tools {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.admin-app .admin-product-selection-tools > span { font-size: 13px; color: inherit; }
+.admin-app .admin-products-rich > div > .admin-product-select-cell {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+.admin-product-select-cell input, .admin-product-selection-tools input {
+  width: 17px;
+  height: 17px;
+  flex: none;
+  accent-color: #2563eb;
+  cursor: pointer;
+}
+.admin-product-select-cell img {
+  width: 56px;
+  max-width: 100%;
+  height: 56px;
+  object-fit: contain;
+  background: #fff;
+  border-radius: 9px;
+  padding: 3px;
+}
+.admin-app .admin-products-rich > div[data-selected="true"] {
+  background: rgb(59 130 246 / 10%);
+}
+@media (max-width: 1000px) {
+  .admin-product-select-cell img { height: 48px; }
+}
+@media (max-width: 700px) {
+  .admin-product-select-cell img { height: 44px; }
+}
