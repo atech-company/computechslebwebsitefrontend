@@ -2,8 +2,9 @@
 
 /* eslint-disable @next/next/no-img-element */
 
-import { ChangeEvent, FormEvent, useMemo, useState } from "react";
-import { ArrowLeft, ChevronDown, ChevronUp, ExternalLink, ImagePlus, Plus, Trash2, Upload } from "lucide-react";
+import { ChangeEvent, FormEvent, useMemo, useRef, useState } from "react";
+import { ArrowLeft, ChevronDown, ChevronUp, ExternalLink, GripVertical, ImagePlus, Plus, Star, Trash2, Upload } from "lucide-react";
+import { reorderProductImages } from "@/lib/admin/product-gallery-order";
 import type { AdminBrand } from "@/lib/admin/brands";
 import type { AdminProduct, AdminProductCategory, AdminProductImage, CommerceId } from "@/lib/admin/commerce";
 
@@ -102,6 +103,8 @@ export function ProductWorkspace({ initial, categories, brands, initialQuery = "
   const [deleting, setDeleting] = useState<CommerceId | null>(null);
   const [uploading, setUploading] = useState(false);
   const [imageUrl, setImageUrl] = useState("");
+  const dragImage = useRef<number | null>(null);
+  const [dragOverImage, setDragOverImage] = useState<number | null>(null);
   const [selected, setSelected] = useState<Set<CommerceId>>(() => new Set());
   const [bulkDeleting, setBulkDeleting] = useState(false);
 
@@ -207,7 +210,7 @@ export function ProductWorkspace({ initial, categories, brands, initialQuery = "
   async function uploadImages(event: ChangeEvent<HTMLInputElement>) {
     const selectedFiles = Array.from(event.target.files || []);
     event.target.value = "";
-    if (!selectedFiles.length || !editing) return;
+    if (!selectedFiles.length || !editing || pending || uploading) return;
     const availableSlots = Math.max(0, 30 - editing.images.length);
     const files = selectedFiles.slice(0, availableSlots);
     if (!files.length) return setMessage("A product can contain up to 30 images.");
@@ -249,9 +252,12 @@ export function ProductWorkspace({ initial, categories, brands, initialQuery = "
   }
 
   function addImageUrl() {
-    if (!editing) return;
+    if (!editing || pending || uploading) return;
+    if (editing.images.length >= 30) return setMessage("A product can contain up to 30 images.");
     try {
-      const src = new URL(imageUrl.trim()).toString();
+      const url = new URL(imageUrl.trim());
+      if (url.protocol !== "http:" && url.protocol !== "https:") throw new Error("Invalid image URL");
+      const src = url.toString();
       update({ images: [...editing.images, { src, alt: editing.name }] });
       setImageUrl("");
     } catch {
@@ -259,14 +265,14 @@ export function ProductWorkspace({ initial, categories, brands, initialQuery = "
     }
   }
 
-  function moveImage(index: number, direction: -1 | 1) {
-    if (!editing) return;
-    const destination = index + direction;
-    if (destination < 0 || destination >= editing.images.length) return;
-    const images = [...editing.images];
-    const [image] = images.splice(index, 1);
-    images.splice(destination, 0, image);
-    update({ images });
+  function moveImage(from: number, to: number) {
+    if (pending || uploading) return;
+    setEditing((current) => current ? { ...current, images: reorderProductImages(current.images, from, to) } : current);
+  }
+
+  function resetImageDrag() {
+    dragImage.current = null;
+    setDragOverImage(null);
   }
 
   async function deleteProduct(id: CommerceId) {
@@ -340,9 +346,68 @@ export function ProductWorkspace({ initial, categories, brands, initialQuery = "
             </section>
 
             <section className="admin-panel admin-product-section">
-              <div className="admin-section-title"><div><h2>Media</h2><p>Add up to 30 images. The first image is the product cover.</p></div><label className="admin-quiet admin-upload-button"><Upload size={14}/>{uploading ? "Uploading…" : "Upload images"}<input type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple disabled={uploading} onChange={(event) => void uploadImages(event)}/></label></div>
-              {editing.images.length ? <div className="admin-product-media-grid">{editing.images.map((image, index) => <article key={`${image.id || image.src}-${index}`} className={index === 0 ? "is-cover" : ""}><img src={image.src} alt={image.alt || editing.name}/><div className="admin-product-media-meta"><span>{index === 0 ? "Cover" : `Image ${index + 1}`}</span><div><button type="button" aria-label="Move image up" disabled={index === 0} onClick={() => moveImage(index, -1)}><ChevronUp size={14}/></button><button type="button" aria-label="Move image down" disabled={index === editing.images.length - 1} onClick={() => moveImage(index, 1)}><ChevronDown size={14}/></button><button type="button" aria-label="Remove image" onClick={() => update({ images: editing.images.filter((_, item) => item !== index) })}><Trash2 size={14}/></button></div></div><input className="admin-input" value={image.alt || ""} onChange={(event) => update({ images: editing.images.map((item, itemIndex) => itemIndex === index ? { ...item, alt: event.target.value } : item) })} placeholder="Alt text"/></article>)}</div> : <label className="admin-product-dropzone"><ImagePlus size={30}/><b>Add product images</b><span>JPG, PNG, WebP, or AVIF · maximum 8 MB each</span><input type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple disabled={uploading} onChange={(event) => void uploadImages(event)}/></label>}
-              <div className="admin-image-url"><input className="admin-input" type="url" value={imageUrl} onChange={(event) => setImageUrl(event.target.value)} placeholder="Or paste an image URL"/><button type="button" className="admin-quiet" onClick={addImageUrl}><Plus size={14}/> Add URL</button></div>
+              <div className="admin-section-title"><div><h2>Media</h2><p>Drag images to arrange the gallery, or choose a position. Image 1 is the storefront cover. Save the product to apply the order.</p></div><label className="admin-quiet admin-upload-button"><Upload size={14}/>{uploading ? "Uploading…" : "Upload images"}<input type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple disabled={pending || uploading || editing.images.length >= 30} onChange={(event) => void uploadImages(event)}/></label></div>
+              {editing.images.length ? (
+                <div className="admin-product-media-grid admin-gallery-sortable">
+                  {editing.images.map((image, index) => (
+                    <article
+                      key={`${image.id ?? image.src}-${index}`}
+                      className={`${index === 0 ? "is-cover" : ""}${dragOverImage === index ? " is-drop-target" : ""}`}
+                      onDragOver={(event) => {
+                        if (dragImage.current === null || pending || uploading) return;
+                        event.preventDefault();
+                        event.dataTransfer.dropEffect = "move";
+                        setDragOverImage(index);
+                      }}
+                      onDrop={(event) => {
+                        if (dragImage.current === null) return;
+                        event.preventDefault();
+                        moveImage(dragImage.current, index);
+                        resetImageDrag();
+                      }}
+                    >
+                      <div className="admin-gallery-image-top">
+                        <span className="admin-gallery-position">{index === 0 ? "1 · Cover" : `Image ${index + 1}`}</span>
+                        <button
+                          type="button"
+                          className="admin-gallery-grip"
+                          draggable={!pending && !uploading}
+                          disabled={pending || uploading}
+                          aria-label={`Drag image ${index + 1} to reorder`}
+                          title="Drag to reorder"
+                          onDragStart={(event) => {
+                            if (pending || uploading) { event.preventDefault(); return; }
+                            dragImage.current = index;
+                            event.dataTransfer.effectAllowed = "move";
+                            event.dataTransfer.setData("text/plain", String(index));
+                            const preview = event.currentTarget.closest("article")?.querySelector("img");
+                            if (preview?.complete) event.dataTransfer.setDragImage(preview, 30, 30);
+                          }}
+                          onDragEnd={resetImageDrag}
+                        ><GripVertical size={18}/></button>
+                      </div>
+                      <img draggable={false} src={image.src} alt={image.alt || editing.name}/>
+                      <div className="admin-product-media-meta">
+                        <span>{index === 0 ? "Main image" : "Gallery image"}</span>
+                        <div>
+                          <button type="button" title="Move earlier" aria-label={`Move image ${index + 1} earlier`} disabled={pending || uploading || index === 0} onClick={() => moveImage(index, index - 1)}><ChevronUp size={14}/></button>
+                          <button type="button" title="Move later" aria-label={`Move image ${index + 1} later`} disabled={pending || uploading || index === editing.images.length - 1} onClick={() => moveImage(index, index + 1)}><ChevronDown size={14}/></button>
+                          <button type="button" title="Remove from gallery" aria-label={`Remove image ${index + 1}`} disabled={pending || uploading} onClick={() => { resetImageDrag(); update({ images: editing.images.filter((_, item) => item !== index) }); }}><Trash2 size={14}/></button>
+                        </div>
+                      </div>
+                      <button type="button" className="admin-gallery-cover-button" disabled={pending || uploading || index === 0} onClick={() => moveImage(index, 0)}><Star size={13}/>{index === 0 ? "Current cover" : "Set as cover"}</button>
+                      <label className="admin-gallery-order-label">Position
+                        <select className="admin-input" aria-label={`Position of image ${index + 1}`} value={index} disabled={pending || uploading} onChange={(event) => moveImage(index, Number(event.target.value))}>
+                          {editing.images.map((_, position) => <option key={position} value={position}>{position === 0 ? "1 — Cover" : position + 1}</option>)}
+                        </select>
+                      </label>
+                      <input className="admin-input" aria-label={`Alt text for image ${index + 1}`} disabled={pending || uploading} value={image.alt || ""} onChange={(event) => update({ images: editing.images.map((item, itemIndex) => itemIndex === index ? { ...item, alt: event.target.value } : item) })} placeholder="Alt text"/>
+                    </article>
+                  ))}
+                </div>
+              ) : <label className="admin-product-dropzone"><ImagePlus size={30}/><b>Add product images</b><span>JPG, PNG, WebP, or AVIF · maximum 8 MB each</span><input type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple disabled={pending || uploading} onChange={(event) => void uploadImages(event)}/></label>}
+              <p className="admin-gallery-help" aria-live="polite">{editing.images.length} / 30 images. Changes are applied when you save the product.</p>
+              <div className="admin-image-url"><input className="admin-input" type="url" value={imageUrl} onChange={(event) => setImageUrl(event.target.value)} placeholder="Or paste an image URL" disabled={pending || uploading || editing.images.length >= 30}/><button type="button" className="admin-quiet" disabled={pending || uploading || editing.images.length >= 30} onClick={addImageUrl}><Plus size={14}/> Add URL</button></div>
             </section>
 
             <section className="admin-panel admin-product-section">
