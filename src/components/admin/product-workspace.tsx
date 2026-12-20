@@ -93,7 +93,7 @@ function editProduct(product: AdminProduct): EditorProduct {
   };
 }
 
-export function ProductWorkspace({ initial, categories, brands, initialQuery = "" }: { initial: AdminProduct[]; categories: AdminProductCategory[]; brands?: AdminBrand[]; initialQuery?: string }) {
+export function ProductWorkspace({ initial, categories, brands, initialQuery = "", canDelete = false }: { initial: AdminProduct[]; categories: AdminProductCategory[]; brands?: AdminBrand[]; initialQuery?: string; canDelete?: boolean }) {
   const [products, setProducts] = useState(initial);
   const [editing, setEditing] = useState<EditorProduct | null>(null);
   const [query, setQuery] = useState(initialQuery);
@@ -102,18 +102,60 @@ export function ProductWorkspace({ initial, categories, brands, initialQuery = "
   const [deleting, setDeleting] = useState<CommerceId | null>(null);
   const [uploading, setUploading] = useState(false);
   const [imageUrl, setImageUrl] = useState("");
+  const [selected, setSelected] = useState<Set<CommerceId>>(() => new Set());
+  const [bulkDeleting, setBulkDeleting] = useState(false);
 
   const visible = useMemo(
     () => products.filter((item) => `${item.name} ${item.sku} ${item.brands?.map((brand) => brand.name).join(" ") || ""} ${item.categories?.map((category) => category.name).join(" ") || ""}`.toLowerCase().includes(query.toLowerCase())),
     [products, query],
   );
 
+  const visibleSelected = visible.filter((item) => selected.has(item.id)).length;
+  const allVisibleSelected = visible.length > 0 && visibleSelected === visible.length;
+  const deletionBusy = bulkDeleting || deleting !== null;
+
+  function toggleSelected(id: CommerceId, checked: boolean) {
+    setSelected((current) => {
+      const next = new Set(current);
+      if (checked) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  }
+
+  function toggleVisible(checked: boolean) {
+    setSelected((current) => {
+      const next = new Set(current);
+      for (const item of visible) {
+        if (checked) next.add(item.id);
+        else next.delete(item.id);
+      }
+      return next;
+    });
+  }
+
+  function canLeaveEditor() {
+    if (pending || uploading) return false;
+    if (!editing) return true;
+    const saved = editing.id !== undefined ? products.find((item) => item.id === editing.id) : undefined;
+    const baseline = saved ? editProduct(saved) : blankProduct();
+    return JSON.stringify(editing) === JSON.stringify(baseline) && !imageUrl.trim()
+      || window.confirm("Discard unsaved product changes?");
+  }
+
+  function openNewProduct() {
+    if (deletionBusy || !canLeaveEditor()) return;
+    setEditing(blankProduct());
+    setImageUrl("");
+    setMessage("");
+  }
+
   function update(patch: Partial<EditorProduct>) {
     setEditing((current) => current ? { ...current, ...patch } : current);
   }
 
   async function save(statusOverride?: ProductStatus) {
-    if (!editing || pending) return;
+    if (!editing || pending || uploading) return;
     if (editing.name.trim().length < 2) return setMessage("Add a product title.");
     if (!/^\d+(\.\d{1,2})?$/.test(editing.regularPrice)) return setMessage("Add a valid regular price.");
 
@@ -222,15 +264,48 @@ export function ProductWorkspace({ initial, categories, brands, initialQuery = "
     update({ images });
   }
 
+  async function deleteProduct(id: CommerceId) {
+    const response = await fetch("/api/admin/commerce/products", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) });
+    const data = await response.json().catch(() => ({})) as { message?: string };
+    if (!response.ok) throw new Error(data.message || "Could not delete product.");
+    setProducts((items) => items.filter((item) => item.id !== id));
+    toggleSelected(id, false);
+  }
+
   async function remove(product: AdminProduct) {
+    if (!canDelete || deletionBusy) return;
     if (!window.confirm(`Delete “${product.name}” from WooCommerce? This cannot be undone.`)) return;
     setDeleting(product.id);
-    const response = await fetch("/api/admin/commerce/products", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: product.id }) });
-    const data = await response.json() as { message?: string };
-    setDeleting(null);
-    if (!response.ok) return setMessage(data.message || "Could not delete product.");
-    setProducts((items) => items.filter((item) => item.id !== product.id));
-    setMessage("Product deleted.");
+    try {
+      await deleteProduct(product.id);
+      setMessage("Product deleted.");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "Could not delete product.");
+    } finally {
+      setDeleting(null);
+    }
+  }
+
+  async function removeSelected() {
+    if (!canDelete || deletionBusy || !selected.size) return;
+    const ids = products.filter((item) => selected.has(item.id)).map((item) => item.id);
+    if (!ids.length || !window.confirm(`Permanently delete ${ids.length} selected product(s), including selections outside the current search? This cannot be undone.`)) return;
+    setBulkDeleting(true);
+    let deleted = 0;
+    const failures: string[] = [];
+    try {
+      for (const id of ids) {
+        try {
+          await deleteProduct(id);
+          deleted++;
+        } catch (error) {
+          failures.push(error instanceof Error ? error.message : "Could not delete product.");
+        }
+      }
+      setMessage(`${deleted} product(s) deleted.${failures.length ? ` ${failures.length} failed; failed products remain selected. ${failures[0]}` : ""}`);
+    } finally {
+      setBulkDeleting(false);
+    }
   }
 
   if (editing) {
@@ -238,13 +313,14 @@ export function ProductWorkspace({ initial, categories, brands, initialQuery = "
       <form className="admin-product-editor" onSubmit={(event: FormEvent<HTMLFormElement>) => { event.preventDefault(); void save(); }}>
         <div className="admin-product-editor-head">
           <div>
-            <button type="button" className="admin-product-back" onClick={() => { setEditing(null); setMessage(""); }}><ArrowLeft size={16}/> Products</button>
+            <button type="button" className="admin-product-back" disabled={pending || uploading} onClick={() => { if (canLeaveEditor()) { setEditing(null); setImageUrl(""); setMessage(""); } }}><ArrowLeft size={16}/> Products</button>
             <div className="admin-product-heading"><h2>{editing.id ? editing.name : "Add product"}</h2>{editing.id ? <span className={`admin-status ${editing.status === "publish" ? "instock" : ""}`}>{editing.status === "publish" ? "Active" : editing.status}</span> : null}</div>
           </div>
           <div className="admin-product-actions">
+            <button type="button" className="admin-quiet" disabled={pending || uploading} onClick={openNewProduct}><Plus size={15}/> Add new product</button>
             {editing.id && editing.slug ? <a className="admin-quiet" href={editing.permalink || `/en/product/${editing.slug}`} target="_blank" rel="noreferrer">View <ExternalLink size={14}/></a> : null}
-            <button type="button" className="admin-quiet" disabled={pending} onClick={() => void save("draft")}>Save draft</button>
-            <button className="admin-primary" disabled={pending}>{pending ? "Saving…" : editing.status === "publish" ? (editing.id ? "Save changes" : "Publish") : "Save product"}</button>
+            <button type="button" className="admin-quiet" disabled={pending || uploading} onClick={() => void save("draft")}>Save draft</button>
+            <button className="admin-primary" disabled={pending || uploading}>{pending ? "Saving…" : editing.status === "publish" ? (editing.id ? "Save changes" : "Publish") : "Save product"}</button>
           </div>
         </div>
 
@@ -307,12 +383,21 @@ export function ProductWorkspace({ initial, categories, brands, initialQuery = "
 
   return (
     <div className="admin-content space-y-5">
-      <div className="flex justify-end"><button className="admin-primary" onClick={() => { setEditing(blankProduct()); setMessage(""); }}><Plus size={15}/> Add product</button></div>
+      <div className="flex justify-end"><button type="button" className="admin-primary" disabled={deletionBusy} onClick={openNewProduct}><Plus size={15}/> Add new product</button></div>
       {message ? <p className="admin-feedback">{message}</p> : null}
       <div className="admin-panel overflow-hidden">
         <div className="admin-section-title"><div><p className="admin-kicker">WOOCOMMERCE CATALOG</p><h2>Products</h2></div><span>{visible.length} shown</span></div>
         <div className="admin-workspace-tools"><input className="admin-input" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search product, SKU, brand, or category"/></div>
-        <div className="admin-table admin-products-table admin-products-rich">{visible.map((item) => <div key={item.id}><img src={item.images?.[0]?.src || "/logo.png"} alt=""/><div><b>{item.name}</b><span>{item.sku || `WooCommerce #${item.id}`}</span>{item.brands?.length ? <span>{item.brands.map((brand) => brand.name).join(", ")}</span> : null}</div><span className={`admin-status ${item.status === "publish" ? "instock" : ""}`}>{item.status === "publish" ? "Active" : item.status}</span><span className={`admin-status ${item.stock_status}`}>{item.stock_status}</span><strong>$ {item.price || item.regular_price || "0.00"}</strong><div className="admin-row-actions"><button className="admin-quiet" onClick={() => { setEditing(editProduct(item)); setMessage(""); }}>Edit</button><button className="admin-danger" disabled={deleting === item.id} onClick={() => void remove(item)}>{deleting === item.id ? "Deleting" : "Delete"}</button></div></div>)}</div>
+        <div className="admin-workspace-tools admin-product-selection-tools">
+          <label className="admin-check">
+            <input type="checkbox" aria-label="Select all shown products" checked={allVisibleSelected} ref={(input) => { if (input) input.indeterminate = visibleSelected > 0 && !allVisibleSelected; }} disabled={!visible.length || deletionBusy} onChange={(event) => toggleVisible(event.target.checked)}/>
+            Select all shown
+          </label>
+          <span aria-live="polite">{selected.size} selected</span>
+          {selected.size > 0 ? <button type="button" className="admin-quiet" disabled={deletionBusy} onClick={() => setSelected(new Set())}>Clear selection</button> : null}
+          {canDelete && selected.size > 0 ? <button type="button" className="admin-danger" disabled={deletionBusy} onClick={() => void removeSelected()}>{bulkDeleting ? "Deleting…" : `Delete selected (${selected.size})`}</button> : null}
+        </div>
+        <div className="admin-table admin-products-table admin-products-rich">{visible.map((item) => <div key={item.id} data-selected={selected.has(item.id)}><div className="admin-product-select-cell"><input type="checkbox" aria-label={`Select ${item.name}`} checked={selected.has(item.id)} disabled={deletionBusy} onChange={(event) => toggleSelected(item.id, event.target.checked)}/><img src={item.images?.[0]?.src || "/logo.png"} alt=""/></div><div><b>{item.name}</b><span>{item.sku || `WooCommerce #${item.id}`}</span>{item.brands?.length ? <span>{item.brands.map((brand) => brand.name).join(", ")}</span> : null}</div><span className={`admin-status ${item.status === "publish" ? "instock" : ""}`}>{item.status === "publish" ? "Active" : item.status}</span><span className={`admin-status ${item.stock_status}`}>{item.stock_status}</span><strong>$ {item.price || item.regular_price || "0.00"}</strong><div className="admin-row-actions"><button type="button" className="admin-quiet" disabled={deletionBusy} onClick={() => { setEditing(editProduct(item)); setImageUrl(""); setMessage(""); }}>Edit</button>{canDelete ? <button type="button" className="admin-danger" disabled={deletionBusy} onClick={() => void remove(item)}>{deleting === item.id ? "Deleting" : "Delete"}</button> : null}</div></div>)}</div>
         {!visible.length ? <p className="admin-empty">No products match your search.</p> : null}
       </div>
     </div>
