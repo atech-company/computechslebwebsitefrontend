@@ -2,10 +2,10 @@ import sharp from "sharp";
 import { clearWhiteImageBackground } from "@/lib/catalog-image-background";
 
 /** Prepare a product upload once, before any storage provider receives it. */
-export async function prepareProductImage(input: Buffer, removeWhiteBackground = true) {
+export async function prepareProductImage(input: Buffer, removeWhiteBackground = true, maxDimension = 1800) {
   const image = sharp(input, { limitInputPixels: 40_000_000 })
     .rotate()
-    .resize({ width: 1800, height: 1800, fit: "inside", withoutEnlargement: true, fastShrinkOnLoad: true })
+    .resize({ width: maxDimension, height: maxDimension, fit: "inside", withoutEnlargement: true, fastShrinkOnLoad: true })
     .toColourspace("srgb")
     .ensureAlpha();
   if (!removeWhiteBackground) {
