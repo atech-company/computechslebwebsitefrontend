@@ -68,6 +68,21 @@ describe("catalog image background", () => {
     expect(rgba).toEqual(before);
   });
 
+  it("removes a gradual gray studio shadow while retaining a dark product", () => {
+    const width = 80, height = 80;
+    const rgba = new Uint8ClampedArray(width * height * 4).fill(255);
+    for (let y = 20; y <= 43; y++) {
+      for (let x = 20; x <= 59; x++) {
+        const i = (y * width + x) * 4;
+        const value = y <= 39 ? 55 : [190, 208, 226, 238][y - 40];
+        rgba[i] = rgba[i + 1] = rgba[i + 2] = value;
+      }
+    }
+    expect(clearWhiteImageBackground(rgba, width, height)).toBeGreaterThan(0);
+    for (let y = 40; y <= 43; y++) expect(rgba[(y * width + 40) * 4 + 3]).toBe(0);
+    expect(rgba[(39 * width + 40) * 4 + 3]).toBe(255);
+  });
+
   it("keeps blank white images rather than hiding them", () => {
     const rgba = new Uint8ClampedArray(7 * 7 * 4).fill(255);
     expect(clearWhiteImageBackground(rgba, 7, 7)).toBe(0);
