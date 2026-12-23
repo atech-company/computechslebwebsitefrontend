@@ -1651,3 +1651,25 @@ html:not(.dark) .store-theme { --background: var(--store-bg, var(--background));
 @media (max-width:760px) { .dashboard-grid { grid-template-columns:minmax(0,1fr); } .dashboard-hero { flex-wrap:wrap; } .dashboard-panel,.dashboard-kpi { padding:16px; } .dashboard-globe-layout { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media (max-width:420px) { .dashboard-kpis { grid-template-columns:minmax(0,1fr); } .dashboard-globe-layout { grid-template-columns:minmax(0,1fr); } .dashboard-ring-layout { grid-template-columns:minmax(90px,120px) minmax(0,1fr); } }
 @media (prefers-reduced-motion:reduce) { .dashboard-live *, .dashboard-live *::before, .dashboard-live *::after { animation:none!important; transition:none!important; } }
+
+
+/* Order details and manual WhatsApp communication */
+.admin-order-row-actions { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:8px; min-width:0; }
+.admin-order-row-actions .admin-quiet,.admin-order-message-actions .admin-quiet,.admin-whatsapp-action { display:inline-flex; align-items:center; justify-content:center; gap:7px; white-space:nowrap; }
+.admin-order-info { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin:16px 0; }
+.admin-order-info > div { border:1px solid rgb(148 163 184 / 18%); padding:12px; border-radius:10px; min-width:0; }
+.admin-order-info dt,.admin-order-message-fields label > span,.admin-order-preview-label { font-size:12px; color:var(--admin-muted); }
+.admin-order-info dd { margin-top:5px; color:var(--admin-text); overflow-wrap:anywhere; }
+.admin-order-total { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:12px; margin:16px 0; font-size:13px; }
+.admin-order-total span { color:var(--admin-muted); }
+.admin-order-total strong { color:var(--admin-text); }
+.admin-order-message { display:grid; gap:12px; border-top:1px solid rgb(148 163 184 / 20%); padding-top:20px; }
+.admin-order-message-fields { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1fr); gap:12px; }
+.admin-order-message-fields label,.admin-order-preview-label { display:grid; gap:6px; min-width:0; }
+.admin-order-message-fields .admin-input { width:100%; min-width:0; }
+.admin-order-preview { width:100%; min-height:180px; resize:vertical; white-space:pre-wrap; line-height:1.55; }
+.admin-order-message-actions { display:flex; flex-wrap:wrap; gap:9px; align-items:center; }
+.admin-app .admin-whatsapp-action { background:#167b4b; border-color:#44b879; color:#fff; }
+.admin-app .admin-whatsapp-action:hover { background:#11653e; }
+.admin-order-message-actions button:disabled { opacity:.5; cursor:not-allowed; }
+@media(max-width:640px) { .admin-order-info,.admin-order-message-fields { grid-template-columns:minmax(0,1fr); } .admin-order-row-actions { justify-content:flex-start; } .admin-order-total { justify-content:flex-start; } }
