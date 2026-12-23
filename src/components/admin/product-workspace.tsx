@@ -95,9 +95,15 @@ function editProduct(product: AdminProduct): EditorProduct {
   };
 }
 
-export function ProductWorkspace({ initial, categories, brands, initialQuery = "", canDelete = false, initialPage }: { initial: AdminProduct[]; categories: AdminProductCategory[]; brands?: AdminBrand[]; initialQuery?: string; canDelete?: boolean; initialPage?: AdminProductPage }) {
+export function ProductWorkspace({ initial, categories: initialCategories, brands: initialBrands, initialQuery = "", canDelete = false, initialPage }: { initial: AdminProduct[]; categories?: AdminProductCategory[]; brands?: AdminBrand[]; initialQuery?: string; canDelete?: boolean; initialPage?: AdminProductPage }) {
   const [products, setProducts] = useState(initial);
   const [editing, setEditing] = useState<EditorProduct | null>(null);
+  const [editorOptions, setEditorOptions] = useState<{ categories: AdminProductCategory[]; brands?: AdminBrand[] } | null>(() => initialCategories === undefined ? null : { categories: initialCategories, brands: initialBrands });
+  const [editorOptionsError, setEditorOptionsError] = useState("");
+  const [editorOptionsRevision, setEditorOptionsRevision] = useState(0);
+  const categories = editorOptions?.categories ?? [];
+  const brands = editorOptions?.brands;
+  const editorOptionsReady = editorOptions !== null;
   const [query, setQuery] = useState(initialQuery);
   const [message, setMessage] = useState("");
   const [pending, setPending] = useState(false);
@@ -121,6 +127,26 @@ export function ProductWorkspace({ initial, categories, brands, initialQuery = "
   const isEditing = editing !== null;
 
   useEffect(() => {
+    if (!isEditing || editorOptionsReady) return;
+    const controller = new AbortController();
+    async function loadOptions() {
+      try {
+        const response = await fetch("/api/admin/commerce/products?editor=1", { signal: controller.signal, cache: "no-store" });
+        const result = await response.json() as { categories?: AdminProductCategory[]; brands?: AdminBrand[]; message?: string };
+        if (!response.ok || !Array.isArray(result.categories)) throw new Error(result.message || "Could not load product options.");
+        if (!controller.signal.aborted) {
+          setEditorOptions({ categories: result.categories, brands: Array.isArray(result.brands) ? result.brands : undefined });
+          setEditorOptionsError("");
+        }
+      } catch (error) {
+        if (!controller.signal.aborted) setEditorOptionsError(error instanceof Error ? error.message : "Could not load product options.");
+      }
+    }
+    void loadOptions();
+    return () => controller.abort();
+  }, [isEditing, editorOptionsReady, editorOptionsRevision]);
+
+  useEffect(() => {
     if (!remotePagination || isEditing || loadedKey === requestKey) return;
     const controller = new AbortController();
     const timeout = window.setTimeout(async () => {
@@ -138,7 +164,7 @@ export function ProductWorkspace({ initial, categories, brands, initialQuery = "
       } catch (error) {
         if (!controller.signal.aborted) setPageFailure({ key: requestKey, message: error instanceof Error ? error.message : "Could not load products." });
       }
-    }, 250);
+    }, JSON.parse(loadedKey)[1] !== normalizedQuery ? 250 : 0);
     return () => { window.clearTimeout(timeout); controller.abort(); };
   }, [remotePagination, isEditing, loadedKey, requestKey, page, normalizedQuery, refreshRevision]);
 
@@ -193,7 +219,7 @@ export function ProductWorkspace({ initial, categories, brands, initialQuery = "
   }
 
   async function save(statusOverride?: ProductStatus) {
-    if (!editing || pending || uploading) return;
+    if (!editing || pending || uploading || !editorOptionsReady) return;
     if (editing.name.trim().length < 2) return setMessage("Add a product title.");
     if (!/^\d+(\.\d{1,2})?$/.test(editing.regularPrice)) return setMessage("Add a valid regular price.");
 
@@ -368,18 +394,19 @@ export function ProductWorkspace({ initial, categories, brands, initialQuery = "
       <form className="admin-product-editor" onSubmit={(event: FormEvent<HTMLFormElement>) => { event.preventDefault(); void save(); }}>
         <div className="admin-product-editor-head">
           <div>
-            <button type="button" className="admin-product-back" disabled={pending || uploading} onClick={() => { if (canLeaveEditor()) { setEditing(null); setImageUrl(""); setMessage(""); } }}><ArrowLeft size={16}/> Products</button>
+            <button type="button" className="admin-product-back" disabled={pending || uploading} onClick={() => { if (canLeaveEditor()) { setEditing(null); setImageUrl(""); setMessage(""); if (initialCategories === undefined) { setEditorOptions(null); setEditorOptionsError(""); } } }}><ArrowLeft size={16}/> Products</button>
             <div className="admin-product-heading"><h2>{editing.id ? editing.name : "Add product"}</h2>{editing.id ? <span className={`admin-status ${editing.status === "publish" ? "instock" : ""}`}>{editing.status === "publish" ? "Active" : editing.status}</span> : null}</div>
           </div>
           <div className="admin-product-actions">
             <button type="button" className="admin-quiet" disabled={pending || uploading} onClick={openNewProduct}><Plus size={15}/> Add new product</button>
             {editing.id && editing.slug ? <a className="admin-quiet" href={editing.permalink || `/en/product/${editing.slug}`} target="_blank" rel="noreferrer">View <ExternalLink size={14}/></a> : null}
-            <button type="button" className="admin-quiet" disabled={pending || uploading} onClick={() => void save("draft")}>Save draft</button>
-            <button className="admin-primary" disabled={pending || uploading}>{pending ? "Saving…" : editing.status === "publish" ? (editing.id ? "Save changes" : "Publish") : "Save product"}</button>
+            <button type="button" className="admin-quiet" disabled={pending || uploading || !editorOptionsReady} onClick={() => void save("draft")}>Save draft</button>
+            <button className="admin-primary" disabled={pending || uploading || !editorOptionsReady}>{pending ? "Saving…" : editing.status === "publish" ? (editing.id ? "Save changes" : "Publish") : "Save product"}</button>
           </div>
         </div>
 
         {message ? <p className="admin-feedback admin-product-feedback">{message}</p> : null}
+        {!editorOptionsReady ? <div className="admin-panel mb-4" role={editorOptionsError ? "alert" : "status"}>{editorOptionsError ? <><p>Product options could not load: {editorOptionsError}</p><button type="button" className="admin-quiet mt-2" onClick={() => { setEditorOptionsError(""); setEditorOptionsRevision((value) => value + 1); }}>Retry</button></> : <p>Loading category and brand options… You can edit other fields while they load.</p>}<p className="text-sm opacity-75">Save becomes available once category options load.</p></div> : null}
 
         <div className="admin-product-layout">
           <div className="admin-product-main">
@@ -430,7 +457,7 @@ export function ProductWorkspace({ initial, categories, brands, initialQuery = "
                           onDragEnd={resetImageDrag}
                         ><GripVertical size={18}/></button>
                       </div>
-                      <img draggable={false} src={image.src} alt={image.alt || editing.name}/>
+                      <img loading={index === 0 ? "eager" : "lazy"} decoding="async" draggable={false} src={image.src} alt={image.alt || editing.name}/>
                       <div className="admin-product-media-meta">
                         <span>{index === 0 ? "Main image" : "Gallery image"}</span>
                         <div>
@@ -484,9 +511,9 @@ export function ProductWorkspace({ initial, categories, brands, initialQuery = "
             <section className="admin-panel admin-product-section">
               <h2>Product organization</h2>
               <div className="flex items-center justify-between gap-2"><b className="text-sm">Product brands</b><a href="/admin/brands" className="admin-quiet">Manage brands</a></div>
-              {brands ? <div className="admin-product-category-list">{brands.length ? brands.map((brand) => <label key={brand.id} className="admin-check-row compact"><input type="checkbox" checked={editing.brandIds.includes(brand.id)} onChange={(event) => update({ brandIds: event.target.checked ? [...editing.brandIds, brand.id] : editing.brandIds.filter((id) => id !== brand.id) })}/><span><b>{brand.name}</b></span></label>) : <p className="admin-empty">Add a brand in the Brands workspace first.</p>}</div> : <p className="admin-empty">Brand management is unavailable for this provider or could not load. Existing assignments will not be changed.</p>}
+              {!editorOptionsReady ? <p className="admin-empty">Waiting for product options…</p> : brands ? <div className="admin-product-category-list">{brands.length ? brands.map((brand) => <label key={brand.id} className="admin-check-row compact"><input type="checkbox" checked={editing.brandIds.includes(brand.id)} onChange={(event) => update({ brandIds: event.target.checked ? [...editing.brandIds, brand.id] : editing.brandIds.filter((id) => id !== brand.id) })}/><span><b>{brand.name}</b></span></label>) : <p className="admin-empty">Add a brand in the Brands workspace first.</p>}</div> : <p className="admin-empty">Brand management is unavailable for this provider or could not load. Existing assignments will not be changed.</p>}
               <h3 className="text-sm font-semibold">Categories</h3>
-              <div className="admin-product-category-list">{categories.length ? categories.map((category) => <label key={category.id} className="admin-check-row compact"><input type="checkbox" checked={editing.categoryIds.includes(category.id)} onChange={(event) => update({ categoryIds: event.target.checked ? [...editing.categoryIds, category.id] : editing.categoryIds.filter((id) => id !== category.id) })}/><span><b>{category.name}</b></span></label>) : <p className="admin-empty">No WooCommerce categories found.</p>}</div>
+              <div className="admin-product-category-list">{!editorOptionsReady ? <p className="admin-empty">Waiting for category options…</p> : categories.length ? categories.map((category) => <label key={category.id} className="admin-check-row compact"><input type="checkbox" checked={editing.categoryIds.includes(category.id)} onChange={(event) => update({ categoryIds: event.target.checked ? [...editing.categoryIds, category.id] : editing.categoryIds.filter((id) => id !== category.id) })}/><span><b>{category.name}</b></span></label>) : <p className="admin-empty">No WooCommerce categories found.</p>}</div>
               <label>Tags <small>Separate tags with commas.</small><input className="admin-input" value={editing.tagsText} onChange={(event) => update({ tagsText: event.target.value })} placeholder="Laptop, Gaming, New arrival"/></label>
             </section>
           </aside>
@@ -511,7 +538,7 @@ export function ProductWorkspace({ initial, categories, brands, initialQuery = "
           {selected.size > 0 ? <button type="button" className="admin-quiet" disabled={deletionBusy} onClick={() => setSelected(new Set())}>Clear selection</button> : null}
           {canDelete && selected.size > 0 ? <button type="button" className="admin-danger" disabled={listBusy} onClick={() => void removeSelected()}>{bulkDeleting ? "Deleting…" : `Delete selected (${selected.size})`}</button> : null}
         </div>
-        <div className="admin-table admin-products-table admin-products-rich">{visible.map((item) => <div key={item.id} data-selected={selected.has(item.id)}><div className="admin-product-select-cell"><input type="checkbox" aria-label={`Select ${item.name}`} checked={selected.has(item.id)} disabled={deletionBusy} onChange={(event) => toggleSelected(item.id, event.target.checked)}/><img src={item.images?.[0]?.src || "/logo.png"} alt=""/></div><div><b>{item.name}</b><span>{item.sku || `WooCommerce #${item.id}`}</span>{item.brands?.length ? <span>{item.brands.map((brand) => brand.name).join(", ")}</span> : null}</div><span className={`admin-status ${item.status === "publish" ? "instock" : ""}`}>{item.status === "publish" ? "Active" : item.status}</span><span className={`admin-status ${item.stock_status}`}>{item.stock_status}</span><strong>$ {item.price || item.regular_price || "0.00"}</strong><div className="admin-row-actions"><button type="button" className="admin-quiet" disabled={deletionBusy} onClick={() => { setEditing(editProduct(item)); setImageUrl(""); setMessage(""); }}>Edit</button>{canDelete ? <button type="button" className="admin-danger" disabled={deletionBusy} onClick={() => void remove(item)}>{deleting === item.id ? "Deleting" : "Delete"}</button> : null}</div></div>)}</div>
+        <div className="admin-table admin-products-table admin-products-rich">{visible.map((item) => <div key={item.id} data-selected={selected.has(item.id)}><div className="admin-product-select-cell"><input type="checkbox" aria-label={`Select ${item.name}`} checked={selected.has(item.id)} disabled={deletionBusy} onChange={(event) => toggleSelected(item.id, event.target.checked)}/><img loading="lazy" decoding="async" src={item.images?.[0]?.src || "/logo.png"} alt=""/></div><div><b>{item.name}</b><span>{item.sku || `WooCommerce #${item.id}`}</span>{item.brands?.length ? <span>{item.brands.map((brand) => brand.name).join(", ")}</span> : null}</div><span className={`admin-status ${item.status === "publish" ? "instock" : ""}`}>{item.status === "publish" ? "Active" : item.status}</span><span className={`admin-status ${item.stock_status}`}>{item.stock_status}</span><strong>$ {item.price || item.regular_price || "0.00"}</strong><div className="admin-row-actions"><button type="button" className="admin-quiet" disabled={deletionBusy} onClick={() => { setEditing(editProduct(item)); setImageUrl(""); setMessage(""); }}>Edit</button>{canDelete ? <button type="button" className="admin-danger" disabled={deletionBusy} onClick={() => void remove(item)}>{deleting === item.id ? "Deleting" : "Delete"}</button> : null}</div></div>)}</div>
         {pageLoading ? <p className="admin-empty" role="status">Loading products…</p> : pageError ? (
           <div className="admin-product-page-error" role="alert"><p>{pageError}</p><button type="button" className="admin-quiet" onClick={() => setRefreshRevision((value) => value + 1)}>Retry</button></div>
         ) : !visible.length ? <p className="admin-empty">No products match your search.</p> : null}
