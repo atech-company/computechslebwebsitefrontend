@@ -25,6 +25,8 @@ jobs:
           cache: npm
       # Match Hostinger's install behavior until the existing lockfile is synchronized.
       - run: npm install --no-audit --no-fund
+      - name: Admin product route regression tests
+        run: npm test -- src/app/api/admin/commerce/products/route.test.ts
       - name: Build with upstream HTTP 500
         shell: bash
         run: |

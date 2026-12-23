@@ -1,6 +1,6 @@
 import "server-only";
 
-import { getStoreControlSettings } from "@/lib/admin/store-control";
+import { getRuntimeStoreControlSettings, getStoreControlSettings } from "@/lib/admin/store-control";
 import { WooCommerceError } from "@/lib/woocommerce/errors";
 
 export interface PaymentGateway {
@@ -24,7 +24,7 @@ export async function restFetchWithHeaders<T>(
   path: string,
   init?: RequestInit & { timeoutMs?: number },
 ): Promise<{ data: T; headers: Headers }> {
-  const settings = await getStoreControlSettings();
+  const settings = await (init?.method && init.method !== "GET" ? getStoreControlSettings() : getRuntimeStoreControlSettings());
   if (!settings.wooConsumerKey || !settings.wooConsumerSecret) {
     throw new WooCommerceError(
       "WC_CONSUMER_KEY and WC_CONSUMER_SECRET are required for this operation",

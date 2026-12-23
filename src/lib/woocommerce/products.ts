@@ -94,12 +94,12 @@ export async function getProducts(params: ProductListParams = {}): Promise<{
   };
 }
 
-export async function getProductBySlug(
+export const getProductBySlug = cache(async function getProductBySlug(
   slug: string,
 ): Promise<ProductCardModel | null> {
   const { products } = await getProducts({ slug, perPage: 1 });
   return products[0] ?? null;
-}
+});
 
 export async function getProductById(
   id: number,
