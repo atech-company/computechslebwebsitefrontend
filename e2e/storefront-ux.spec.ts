@@ -38,6 +38,7 @@ for (const width of [390, 768, 1440]) {
     expect(cardBox!.height).toBeLessThanOrEqual(380);
     expect(stageBox!.height / cardBox!.height).toBeGreaterThan(0.34);
     await expect(card.locator("canvas")).toHaveCount(0);
+    await expect(card.locator(".catalog-stage")).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
 
     if (width < 640) {
       const sku = card.getByText(/^SKU\s/i);
@@ -67,3 +68,16 @@ test("mobile catalog filters and sorting stay usable", async ({ page }) => {
   await expect(page.getByRole("dialog")).toBeVisible();
   await expect(page.getByLabel(/search/i).last()).toBeVisible();
 });
+
+for (const theme of ["light", "dark"] as const) {
+  test(`product photo area is transparent in ${theme} mode`, async ({ page }) => {
+    await disableSeasonalUi(page);
+    await page.addInitScript((value) => localStorage.setItem("theme", value), theme);
+    await page.goto("/en/shop", { waitUntil: "domcontentloaded" });
+    await expect(page.locator("html")).toHaveClass(new RegExp(`\\b${theme}\\b`));
+    const stage = page.locator(".perf-product-card .catalog-stage").first();
+    await expect(stage).toBeVisible();
+    await expect(stage).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    await expect(stage.locator("canvas")).toHaveCount(0);
+  });
+}
