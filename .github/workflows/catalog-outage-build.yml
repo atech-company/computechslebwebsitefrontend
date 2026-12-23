@@ -1,0 +1,39 @@
+name: Build with WordPress unavailable
+on:
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      WOOCOMMERCE_URL: http://127.0.0.1:18765
+      NEXT_PUBLIC_SITE_URL: http://localhost:3000
+      CATALOG_SOURCE: woocommerce
+      CI: "true"
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      # Match Hostinger's install behavior until the existing lockfile is synchronized.
+      - run: npm install --no-audit --no-fund
+      - name: Build with upstream HTTP 500
+        shell: bash
+        run: |
+          node -e 'require("node:http").createServer((req,res) => {res.writeHead(500,{"Content-Type":"text/html"});res.end("Error establishing a database connection")}).listen(18765,"127.0.0.1")' &
+          mock_pid=$!
+          trap 'kill "$mock_pid" 2>/dev/null || true' EXIT
+          for attempt in {1..20}; do
+            if [ "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:18765/)" = "500" ]; then break; fi
+            sleep 0.5
+          done
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:18765/)" = "500"
+          npm run build

@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { connection } from "next/server";
 import { getServerEnv } from "@/lib/env";
 import { routing } from "@/i18n/routing";
 import { getProducts, getCategories, getBrands } from "@/lib/woocommerce/products";
@@ -18,6 +19,8 @@ async function getAllProducts() {
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  // Do not bake an incomplete sitemap into the build during an upstream outage.
+  await connection();
   const site = getServerEnv().NEXT_PUBLIC_SITE_URL.replace(/\/$/, "");
   const languageAlternates = (path: string) => ({
     languages: {

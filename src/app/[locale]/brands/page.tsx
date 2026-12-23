@@ -4,6 +4,8 @@ import { Link } from "@/i18n/navigation";
 import { Breadcrumbs } from "@/components/layout/breadcrumbs";
 import { FadeIn } from "@/components/animations/fade-in";
 import { getBrands } from "@/lib/woocommerce/products";
+import { connection } from "next/server";
+import type { StoreBrand } from "@/types/woocommerce";
 export const revalidate = 600;
 type Props = {
   params: Promise<{ locale: string }>;
@@ -16,11 +18,18 @@ export async function generateMetadata({ params }: Props) {
 }
 
 export default async function BrandsPage({ params }: Props) {
+  await connection();
   const { locale } = await params;
   setRequestLocale(locale);
   const tNav = await getTranslations("nav");
   const tHome = await getTranslations("home");
-  const brands = await getBrands(100, false);
+  let brands: StoreBrand[] = [];
+  let unavailable = false;
+  try {
+    brands = await getBrands(100, false);
+  } catch {
+    unavailable = true;
+  }
 
   return (
     <div className="site-container py-10">
@@ -41,7 +50,12 @@ export default async function BrandsPage({ params }: Props) {
           </p>
         </div>
 
-        {brands.length ? (
+        {unavailable ? (
+          <div role="status" className="rounded-2xl border border-border p-10 text-center text-muted">
+            <p>{locale === "ar" ? "العلامات التجارية غير متاحة مؤقتاً. يرجى المحاولة مجدداً." : "Brands are temporarily unavailable. Please try again shortly."}</p>
+            <a href={`/${locale}/brands`} className="mt-4 inline-block text-accent underline">{locale === "ar" ? "إعادة المحاولة" : "Try again"}</a>
+          </div>
+        ) : brands.length ? (
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
             {brands.map((brand) => (
               <Link
@@ -73,7 +87,7 @@ export default async function BrandsPage({ params }: Props) {
           </div>
         ) : (
           <p className="rounded-2xl border border-dashed border-border p-10 text-center text-muted">
-            No brands found
+            {locale === "ar" ? "لا توجد علامات تجارية" : "No brands found"}
           </p>
         )}
       </FadeIn>
