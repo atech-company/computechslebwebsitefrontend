@@ -764,14 +764,19 @@ html:not(.dark) .store-theme { --background: var(--store-bg, var(--background));
   background: var(--card);
 }
 
+/* Keep the branding behind transparent product photos subtle and crisp. */
 .perf-product-card .catalog-stage::before {
   position: absolute;
   z-index: 0;
   inset: 12%;
-  background: url("/computechs-logo.png") center / min(58%, 9rem) auto no-repeat;
+  background: url("/computechs-logo.png") center / min(52%, 8rem) auto no-repeat;
   content: "";
-  opacity: 0.065;
+  opacity: 0.035;
   pointer-events: none;
+  filter: none;
+}
+.dark .perf-product-card .catalog-stage::before {
+  opacity: 0.045;
 }
 
 .product-card-primary-label {
@@ -1494,7 +1499,7 @@ html:not(.dark) .store-theme { --background: var(--store-bg, var(--background));
   height: auto;
   max-width: none;
   transform: translate(-50%, -50%);
-  filter: drop-shadow(0 1px 1px rgb(255 255 255 / 35%));
+  filter: none;
 }
 .store-header-search { overflow: visible; }
 .store-header-search-results {
