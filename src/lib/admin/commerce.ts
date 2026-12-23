@@ -1,6 +1,6 @@
 import "server-only";
 
-import { getStoreControlSettings, type CommerceSource } from "@/lib/admin/store-control";
+import { getRuntimeStoreControlSettings, getStoreControlSettings, type CommerceSource } from "@/lib/admin/store-control";
 import { deleteDatabaseProduct, deleteShopifyProduct, findProviderProductBySku, getDatabaseCategories, getDatabaseProducts, getShopifyCollections, getShopifyProducts, saveDatabaseProduct, saveShopifyProduct, updateDatabaseStock, updateShopifyStock } from "@/lib/admin/catalog-providers";
 import { restFetch, restFetchWithHeaders } from "@/lib/woocommerce/server-rest";
 import { WooCommerceError } from "@/lib/woocommerce/errors";
@@ -88,14 +88,14 @@ export async function getAdminSalesToday(): Promise<AdminSalesSnapshot> {
 }
 
 export async function getAdminProducts(page = 1) {
-  const source = (await getStoreControlSettings()).primarySource;
+  const source = (await getRuntimeStoreControlSettings()).primarySource;
   if (source === "shopify") return getShopifyProducts();
   if (source === "database") return getDatabaseProducts();
   return restFetch<AdminProduct[]>(`/products?per_page=30&page=${page}&orderby=modified&order=desc`);
 }
 
 export async function getAdminProductPage(page = 1, query = ""): Promise<AdminProductPage> {
-  const source = (await getStoreControlSettings()).primarySource;
+  const source = (await getRuntimeStoreControlSettings()).primarySource;
   if (source !== "woocommerce") {
     const products = source === "shopify" ? await getShopifyProducts() : await getDatabaseProducts();
     return paginateAdminProducts(products.filter((item) => matchesProductSearch(item, query)), page);
@@ -118,7 +118,7 @@ export async function getAdminProductPage(page = 1, query = ""): Promise<AdminPr
 }
 
 export async function getAdminProductCategories() {
-  const source = (await getStoreControlSettings()).primarySource;
+  const source = (await getRuntimeStoreControlSettings()).primarySource;
   if (source === "shopify") return getShopifyCollections();
   if (source === "database") return getDatabaseCategories();
   return restFetch<AdminProductCategory[]>("/products/categories?per_page=100&orderby=name&order=asc&hide_empty=false");
