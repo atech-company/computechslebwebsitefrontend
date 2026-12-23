@@ -9,11 +9,11 @@ interface ProductPriceProps {
 export function ProductPrice({ product, className }: ProductPriceProps) {
   return (
     <div className={cn("flex flex-wrap items-baseline gap-2", className)}>
-      <span className="text-lg font-bold tracking-tight text-foreground">
+      <span className="text-base font-bold tracking-[-0.02em] text-foreground sm:text-lg">
         {product.formattedPrice}
       </span>
       {product.onSale ? (
-        <span className="text-xs text-muted line-through sm:text-sm">
+        <span className="text-[11px] font-medium text-muted line-through sm:text-xs">
           {product.formattedRegularPrice}
         </span>
       ) : null}

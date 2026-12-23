@@ -8,6 +8,23 @@ import { getDocument, listDocuments, readBlocks } from "@/lib/admin/documents";
 import { collectionSchema, settingsSchema, themeSchema, type TemplateName } from "@/lib/admin/theme";
 import type { AdminBlock } from "@/lib/admin/pages";
 
+function seasonalThemeIsActive(theme: z.infer<typeof themeSchema> | null) {
+  if (!theme || !theme.seasonalDecorations || theme.seasonalTheme === "none") {
+    return false;
+  }
+
+  const today = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Beirut",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
+
+  if (theme.seasonalStart && today < theme.seasonalStart) return false;
+  if (theme.seasonalEnd && today > theme.seasonalEnd) return false;
+  return true;
+}
+
 export type StorefrontConfig = {
   accent: string;
   accentHover: string;
@@ -56,7 +73,7 @@ export const getStorefrontConfig = cache(async (): Promise<StorefrontConfig | nu
       supportEmail: profile?.supportEmail || "",
       returnsUrl: profile?.returnsUrl || "",
       privacyUrl: profile?.privacyUrl || "",
-      seasonalDecorations: tokens?.seasonalDecorations !== false,
+      seasonalDecorations: seasonalThemeIsActive(tokens),
     };
   } catch {
     return null;

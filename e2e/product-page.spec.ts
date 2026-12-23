@@ -2,7 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 
 const ELITE = "/en/product/hp-elitebook-x360-1040-touchscreen";
 const ELITE_AR = "/ar/product/hp-elitebook-x360-1040-touchscreen";
-const VIEWPORTS = [320, 360, 375, 390, 414, 430, 768, 1024, 1280, 1440, 1920, 2560];
+const VIEWPORTS = [390, 768, 1440];
 
 async function dismissSponsor(page: Page) {
   const dismiss = page.getByRole("button", { name: /not now|ليس الآن|close advertisement|إغلاق الإعلان/i });

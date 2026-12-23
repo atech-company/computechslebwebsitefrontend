@@ -22,7 +22,7 @@ import { useCompareStore } from "@/stores/compare-store";
 import { useUiStore } from "@/stores/ui-store";
 import { useWishlistStore } from "@/stores/wishlist-store";
 import { useHydrated } from "@/hooks/use-hydrated";
-import { cn, getProductCardSpecs, getProductCardTitle } from "@/lib/utils";
+import { cn, formatMoney, getProductCardSpecs, getProductCardTitle } from "@/lib/utils";
 import type { ProductCardModel } from "@/types/woocommerce";
 import type { AppLocale } from "@/i18n/routing";
 
@@ -69,7 +69,19 @@ export function ProductCard({
   const alternateSrc = alternate?.src || alternate?.thumbnail;
   const displayName = getProductCardTitle(product);
   const specification = getProductCardSpecs(product);
+  const specificationIsSku = specification.startsWith("SKU ");
   const added = addToCart.isSuccess && !addToCart.isPending;
+  const actionLabel = added
+    ? t("added")
+    : !product.isInStock
+      ? t("outOfStock")
+      : t("addToCart");
+  const savings = product.regularPrice - product.price;
+  const formattedSavings = formatMoney(
+    savings * 10 ** product.currencyMinorUnit,
+    product.currencyMinorUnit,
+    product.currencyCode,
+  );
 
   const handleAddToCart = async () => {
     setCartDrawerOpen(true);
@@ -102,7 +114,7 @@ export function ProductCard({
           aria-label={displayName}
         >
           {primarySrc ? (
-            <span className="absolute inset-0 py-3 ps-3 pe-12 sm:p-4">
+            <span className="absolute inset-0 py-2 ps-2 pe-11 sm:p-3">
               <span className="relative block h-full w-full">
                 <Image
                   src={primarySrc}
@@ -162,9 +174,9 @@ export function ProductCard({
               size="icon"
               variant="outline"
               className={cn(
-                "h-8 w-8 rounded-full border-slate-200 bg-white text-slate-600 shadow-none hover:border-accent hover:bg-slate-50 hover:text-accent sm:h-9 sm:w-9 dark:border-slate-300 dark:bg-white dark:text-slate-700 dark:hover:bg-slate-100",
+                "h-8 w-8 rounded-full border-border bg-interactive text-interactive-foreground shadow-sm hover:border-cyan hover:bg-interactive-hover hover:text-cyan sm:h-9 sm:w-9",
                 isWished &&
-                  "border-accent bg-blue-50 text-accent dark:border-accent dark:bg-blue-50 dark:text-accent",
+                  "border-cyan bg-accent text-white",
               )}
               aria-label={isWished ? "Remove from wishlist" : "Add to wishlist"}
               aria-pressed={isWished}
@@ -177,9 +189,9 @@ export function ProductCard({
               size="icon"
               variant="outline"
               className={cn(
-                "h-8 w-8 rounded-full border-slate-200 bg-white text-slate-600 shadow-none hover:border-accent hover:bg-slate-50 hover:text-accent sm:h-9 sm:w-9 dark:border-slate-300 dark:bg-white dark:text-slate-700 dark:hover:bg-slate-100",
+                "h-8 w-8 rounded-full border-border bg-interactive text-interactive-foreground shadow-sm hover:border-cyan hover:bg-interactive-hover hover:text-cyan sm:h-9 sm:w-9",
                 isCompared &&
-                  "border-accent bg-blue-50 text-accent dark:border-accent dark:bg-blue-50 dark:text-accent",
+                  "border-cyan bg-accent text-white",
               )}
               aria-label={isCompared ? "Remove from compare" : "Add to compare"}
               aria-pressed={isCompared}
@@ -190,8 +202,8 @@ export function ProductCard({
         </div>
       </div>
 
-      <div className="flex min-w-0 flex-1 flex-col gap-2 p-3 sm:p-4">
-        <div className="flex min-h-5 items-center justify-between gap-2">
+      <div className="flex min-w-0 flex-1 flex-col gap-1.5 p-2.5 sm:p-3">
+        <div className="flex min-h-4 items-center justify-between gap-2">
           {product.brands?.[0] ? (
             <p className="truncate text-[11px] font-semibold uppercase tracking-wide text-muted">
               {product.brands[0].name}
@@ -203,23 +215,33 @@ export function ProductCard({
         </div>
         <Link
           href={`/product/${product.slug}`}
-          className="line-clamp-2 min-h-10 text-sm font-semibold leading-5 text-foreground transition-colors hover:text-accent"
+          className="line-clamp-2 min-h-9 text-[13px] font-semibold leading-[1.125rem] text-foreground transition-colors hover:text-accent sm:text-sm sm:leading-5"
         >
           {displayName}
         </Link>
-        <p className="line-clamp-1 min-h-4 text-xs text-muted" title={specification}>
+        <p
+          className={cn(
+            "line-clamp-1 min-h-4 text-[11px] text-muted sm:text-xs",
+            specificationIsSku && "max-sm:hidden",
+          )}
+          title={specification}
+        >
           {specification || "\u00a0"}
         </p>
         <ProductPrice product={product} className="mt-auto pt-1" />
-        {product.onSale && product.regularPrice > product.price ? <p className="text-xs font-medium text-success">Save {(product.regularPrice - product.price).toLocaleString(undefined, { maximumFractionDigits: 2 })}</p> : null}
+        {product.onSale && savings > 0 ? (
+          <p className="text-[11px] font-semibold text-success sm:text-xs">
+            Save {formattedSavings}
+          </p>
+        ) : null}
         {product.attributes?.find((attribute) => /condition/i.test(attribute.name))?.terms?.[0]?.name ? <p className="text-[11px] font-semibold uppercase tracking-wide text-muted">{product.attributes.find((attribute) => /condition/i.test(attribute.name))?.terms?.[0]?.name}</p> : null}
 
-        <div className="product-card-actions mt-2 grid min-w-0 grid-cols-[auto_1fr] gap-2 border-t border-border pt-3">
+        <div className="product-card-actions mt-1.5 grid min-w-0 grid-cols-[auto_1fr] gap-2 border-t border-border pt-2.5">
           <Button
             type="button"
             size="sm"
             variant="outline"
-            className="product-card-quick w-10 min-w-0 px-0 text-muted hover:text-accent sm:w-auto sm:px-3 [&_span]:max-sm:sr-only"
+            className="product-card-quick w-10 min-w-0 border-border bg-interactive px-0 text-interactive-foreground hover:border-cyan hover:bg-interactive-hover hover:text-cyan sm:w-auto sm:px-3 [&_span]:max-sm:sr-only"
             aria-label={`${t("quickView")}: ${displayName}`}
             title={t("quickView")}
             onClick={() => setQuickViewOpen(true)}
@@ -240,8 +262,9 @@ export function ProductCard({
               size="sm"
               onClick={handleAddToCart}
               disabled={!product.isPurchasable || !product.isInStock || addToCart.isPending}
-              className="product-card-primary w-full min-w-0 overflow-hidden bg-accent px-2 text-white hover:bg-accent-hover sm:px-3 disabled:border-border disabled:bg-surface-subtle disabled:text-muted disabled:opacity-100"
-              aria-label={`${t("addToCart")}: ${displayName}`}
+              className="product-card-primary w-full min-w-0 overflow-hidden bg-accent px-2 text-white shadow-sm hover:bg-accent-hover sm:px-3 disabled:border-border disabled:bg-surface-subtle disabled:text-muted disabled:opacity-100"
+              aria-label={`${actionLabel}: ${displayName}`}
+              aria-live="polite"
             >
               {addToCart.isPending ? (
                 <LoaderCircle className="h-4 w-4 animate-spin" />
@@ -251,7 +274,7 @@ export function ProductCard({
                 <ShoppingCart className="h-4 w-4" />
               )}
               <span className="product-card-primary-label hidden min-w-0 truncate sm:inline">
-                {added ? t("added") : !product.isInStock ? t("outOfStock") : t("addToCart")}
+                {actionLabel}
               </span>
             </Button>
           )}

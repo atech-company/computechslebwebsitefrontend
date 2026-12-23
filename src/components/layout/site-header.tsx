@@ -40,6 +40,7 @@ interface SiteHeaderProps {
   categories?: MegaMenuCategory[];
   cartCount?: number;
   logoUrl?: string;
+  whatsappUrl?: string;
 }
 
 function IconBadge({ count }: { count: number }) {
@@ -55,6 +56,7 @@ export function SiteHeader({
   categories = [],
   cartCount: cartCountProp,
   logoUrl,
+  whatsappUrl,
 }: SiteHeaderProps) {
   const t = useTranslations("nav");
   const locale = useLocale();
@@ -79,6 +81,7 @@ export function SiteHeader({
     { href: "/shop" as const, label: t("shop") },
     { href: "/deals" as const, label: t("deals") },
     { href: "/brands" as const, label: t("brands") },
+    ...companyLinks,
   ];
 
   return (
@@ -206,12 +209,6 @@ export function SiteHeader({
           </div>
         </div>
 
-        <div className="border-t border-border">
-          <nav aria-label={locale === "ar" ? "عن الشركة" : "Company navigation"} className="site-container flex min-w-0 flex-wrap items-center justify-end gap-x-3 gap-y-1 py-1 sm:gap-x-5">
-            {companyLinks.map(link => <Link key={link.href} href={link.href} className="inline-flex min-h-8 items-center whitespace-nowrap rounded-lg px-2 text-sm font-medium text-foreground transition-colors hover:bg-surface-subtle hover:text-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent">{link.label}</Link>)}
-          </nav>
-        </div>
-
         {categories.length > 0 ? (
           <div className="relative z-10 hidden border-t border-border lg:block">
             <div className="site-container">
@@ -221,7 +218,9 @@ export function SiteHeader({
         ) : null}
       </header>
 
-      {mobileNavLoaded || mobileNavOpen ? <MobileNav categories={categories} /> : null}
+      {mobileNavLoaded || mobileNavOpen ? (
+        <MobileNav categories={categories} whatsappUrl={whatsappUrl} />
+      ) : null}
       {searchLoaded || searchOpen ? <SearchDialog /> : null}
     </>
   );

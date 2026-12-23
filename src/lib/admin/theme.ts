@@ -15,6 +15,9 @@ export const themeSchema = z.object({
   announcement: z.string().max(180).default(""),
   footerNote: z.string().max(240).default(""),
   seasonalDecorations: z.boolean().default(true),
+  seasonalTheme: z.enum(["none", "christmas"]).default("christmas"),
+  seasonalStart: z.string().regex(/^$|^\d{4}-\d{2}-\d{2}$/).default(""),
+  seasonalEnd: z.string().regex(/^$|^\d{4}-\d{2}-\d{2}$/).default(""),
 });
 
 export type ThemeTokens = z.infer<typeof themeSchema>;

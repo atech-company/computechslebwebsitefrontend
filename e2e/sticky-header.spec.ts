@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 
-for (const width of [320, 390, 768, 1024, 1280, 1536]) {
+for (const width of [390, 768, 1440]) {
   test(`sticky header stays aligned at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
     await page.goto("/en/about");

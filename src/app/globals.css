@@ -17,9 +17,13 @@
   --header: #ffffff;
   --logo-surface: #ffffff;
   --surface-subtle: #eef2f7;
-  --photo-surface: transparent;
+  --photo-surface: #ffffff;
   --accent: #2563eb;
   --accent-hover: #1d4ed8;
+  --interactive: #0b1120;
+  --interactive-hover: #172033;
+  --interactive-foreground: #ffffff;
+  --focus-ring: #06b6d4;
   --success: #15803d;
   --danger: #be123c;
 }
@@ -31,11 +35,15 @@
   --border: #253044;
   --surface: #111827;
   --header: #0b1120;
-  --logo-surface: #0b1120;
+  --logo-surface: transparent;
   --surface-subtle: #172033;
-  --photo-surface: transparent;
+  --photo-surface: #ffffff;
   --accent: #2563eb;
   --accent-hover: #3b82f6;
+  --interactive: #172033;
+  --interactive-hover: #253044;
+  --interactive-foreground: #ffffff;
+  --focus-ring: #22d3ee;
   --success: #4ade80;
   --danger: #fb7185;
 }
@@ -53,6 +61,9 @@
   --color-photo-surface: var(--photo-surface);
   --color-accent: var(--accent);
   --color-accent-hover: var(--accent-hover);
+  --color-interactive: var(--interactive);
+  --color-interactive-hover: var(--interactive-hover);
+  --color-interactive-foreground: var(--interactive-foreground);
   --color-success: var(--success);
   --color-danger: var(--danger);
   --color-midnight: var(--midnight);
@@ -77,6 +88,11 @@ body {
   font-family: var(--font-display), system-ui, sans-serif;
   min-height: 100vh;
   overflow-x: clip;
+}
+
+:where(a, button, input, select, textarea, summary):focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
 }
 
 .site-container {
@@ -745,15 +761,7 @@ html:not(.dark) .store-theme { --background: var(--store-bg, var(--background));
 .perf-product-card {
   container-name: product-card;
   container-type: inline-size;
-  background: transparent;
-}
-
-.product-image-cutout {
-  mix-blend-mode: multiply;
-}
-
-.dark .product-image-cutout {
-  mix-blend-mode: normal;
+  background: var(--card);
 }
 
 .perf-product-card .catalog-stage::before {
@@ -1473,8 +1481,8 @@ html:not(.dark) .store-theme { --background: var(--store-bg, var(--background));
    Only the legacy transparent artwork is cropped, proportionally to its frame.
    Custom admin-uploaded logos remain fully contained. */
 .store-sticky-header { overflow: visible; }
-.store-header-row { height: 64px; gap: 8px; overflow: visible; }
-.store-header-logo { width: 100px; height: 44px; isolation: isolate; }
+.store-header-row { height: 58px; gap: 8px; overflow: visible; }
+.store-header-logo { width: 94px; height: 40px; isolation: isolate; background: transparent; }
 .store-header-logo-default { overflow: hidden; }
 .store-header-logo-custom { overflow: visible; }
 .store-header-logo-custom img { display: block; width: 100%; height: 100%; object-fit: contain; }
@@ -1486,6 +1494,7 @@ html:not(.dark) .store-theme { --background: var(--store-bg, var(--background));
   height: auto;
   max-width: none;
   transform: translate(-50%, -50%);
+  filter: drop-shadow(0 1px 1px rgb(255 255 255 / 35%));
 }
 .store-header-search { overflow: visible; }
 .store-header-search-results {
@@ -1494,22 +1503,22 @@ html:not(.dark) .store-theme { --background: var(--store-bg, var(--background));
 .store-header-actions > * { flex-shrink: 0; }
 @media (max-width: 639px) {
   .store-header-row { gap: 5px; }
-  .store-header-logo { width: clamp(78px, 25vw, 100px); height: 42px; }
+  .store-header-logo { width: clamp(78px, 23vw, 94px); height: 38px; }
   .store-header-menu, .store-header-actions > :is(button, a) { width: 34px; height: 38px; }
   .store-header-actions { gap: 2px; }
 }
 @media (min-width: 640px) {
-  .store-header-logo { width: 142px; height: 49px; }
+  .store-header-logo { width: 128px; height: 44px; }
   .store-header-row { gap: 12px; }
 }
 @media (min-width: 1024px) {
-  .store-header-row { height: 68px; }
-  .store-header-logo { width: 158px; height: 54px; }
+  .store-header-row { height: 62px; }
+  .store-header-logo { width: 146px; height: 50px; }
   .store-header-logo-default .store-header-logo-artwork { width: 142%; }
 }
 @media (min-width: 1536px) {
   .store-header-row { gap: 18px; }
-  .store-header-logo { width: 176px; height: 60px; }
+  .store-header-logo { width: 158px; height: 52px; }
 }
 
 

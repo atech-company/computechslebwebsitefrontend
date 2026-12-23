@@ -42,6 +42,9 @@ describe("custom css policy", () => {
 describe("theme tokens", () => {
   it("fills defaults and rejects unsafe asset urls", () => {
     expect(themeSchema.parse({}).colorPrimary).toBe("#2563eb");
+    expect(themeSchema.parse({}).seasonalTheme).toBe("christmas");
+    expect(themeSchema.safeParse({ seasonalStart: "12/01/2026" }).success).toBe(false);
+    expect(themeSchema.safeParse({ seasonalStart: "2026-12-01", seasonalEnd: "2026-12-26" }).success).toBe(true);
     expect(themeSchema.safeParse({ logoUrl: "javascript:alert(1)" }).success).toBe(false);
   });
 });

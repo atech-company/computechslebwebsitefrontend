@@ -373,13 +373,14 @@ export function CatalogFilters({
         "grid gap-7 lg:grid-cols-[17.5rem_minmax(0,1fr)] lg:items-start",
         pending && "pointer-events-none opacity-70",
       )}
+      aria-busy={pending}
     >
       <aside className="hidden lg:sticky lg:top-24 lg:block">
         {filterPanel("desktop")}
       </aside>
 
       <section className="min-w-0">
-        <div className="rounded-xl border border-border bg-card p-3">
+        <div className="sticky top-[58px] z-20 rounded-xl border border-border bg-card/95 p-3 shadow-sm backdrop-blur lg:static lg:bg-card lg:shadow-none">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
@@ -421,14 +422,14 @@ export function CatalogFilters({
               </div>
             </div>
 
-            <div className="flex flex-1 flex-wrap items-center justify-end gap-2 sm:flex-none">
+            <div className="flex min-w-0 flex-1 items-center justify-end gap-2 sm:flex-none">
               <label className="sr-only" htmlFor="catalog-sort">
                 {t("sort")}
               </label>
               <select
                 id="catalog-sort"
                 value={sortSelectValue(values.orderby, values.order)}
-                className={cn(selectClass, "h-10 w-auto min-w-36 rounded-xl")}
+                className={cn(selectClass, "h-10 min-w-0 flex-1 rounded-xl sm:w-auto sm:min-w-36 sm:flex-none")}
                 onChange={(event) => {
                   const sort = parseSortSelect(event.target.value);
                   pushFilters({ orderby: sort.orderby, order: sort.order });
@@ -488,6 +489,12 @@ export function CatalogFilters({
               </div>
             </div>
           </div>
+
+          <p className="mt-2 text-xs font-medium text-muted sm:hidden" aria-live="polite">
+            {typeof resultCount === "number"
+              ? t("resultCount", { count: resultCount })
+              : t("products")}
+          </p>
 
           {activeChips.length ? (
             <div className="mt-3 flex flex-wrap gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">

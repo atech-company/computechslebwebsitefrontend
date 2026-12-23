@@ -41,7 +41,7 @@ export function SiteShell({
     <>
       <AnnouncementBar message={announcement} />
       {seasonalEnabled ? <ChristmasExperience /> : null}
-      <SiteHeader categories={categories} logoUrl={logoUrl} />
+      <SiteHeader categories={categories} logoUrl={logoUrl} whatsappUrl={whatsappUrl} />
       <main className="flex-1 pb-[calc(4.5rem+env(safe-area-inset-bottom))] lg:pb-0">{children}</main>
       <SiteFooter note={footerNote} supportEmail={supportEmail} returnsUrl={returnsUrl} privacyUrl={privacyUrl} />
       <DeferredCartDrawer />

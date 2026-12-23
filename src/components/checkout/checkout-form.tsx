@@ -14,6 +14,8 @@ import {
   MapPin,
   Navigation,
   Rocket,
+  ShieldCheck,
+  Truck,
 } from "lucide-react";
 import { useCartQuery } from "@/hooks/use-cart";
 import { formatMoney } from "@/lib/utils";
@@ -337,7 +339,10 @@ export function CheckoutForm() {
       className="grid gap-10 lg:grid-cols-[1.4fr_0.9fr]"
       noValidate
     >
-      <div className="space-y-8">
+      <div className="space-y-8 rounded-2xl border border-border bg-card p-5 sm:p-7">
+        <ol className="grid grid-cols-3 gap-2 text-center text-[11px] font-semibold text-muted" aria-label="Checkout progress">
+          {[tCart("title"), t("deliveryDetails"), t("placeOrder")].map((label, index) => <li key={label} className="relative"><span className={`mx-auto mb-2 grid h-7 w-7 place-items-center rounded-full ${index === 1 ? "bg-accent text-white" : "bg-surface-subtle text-foreground"}`}>{index + 1}</span><span className="line-clamp-1">{label}</span></li>)}
+        </ol>
         <p className="text-sm text-muted">{t("guestNote")}</p>
 
         <section className="space-y-4">
@@ -472,6 +477,10 @@ export function CheckoutForm() {
             </>
           )}
         </Button>
+        <div className="grid gap-2 border-t border-border pt-5 text-xs text-muted sm:grid-cols-2">
+          <p className="flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-success" aria-hidden="true"/>Secure order processing</p>
+          <p className="flex items-center gap-2"><Truck className="h-4 w-4 text-accent" aria-hidden="true"/>Lebanon delivery support</p>
+        </div>
       </div>
 
       <aside className="h-fit rounded-2xl border border-border bg-card p-6 lg:sticky lg:top-24">
