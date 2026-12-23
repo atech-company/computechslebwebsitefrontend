@@ -1,6 +1,6 @@
 import "server-only";
 import { revalidateTag } from "next/cache";
-import { getStoreControlSettings } from "@/lib/admin/store-control";
+import { getRuntimeStoreControlSettings } from "@/lib/admin/store-control";
 import type { AdminProduct, CommerceId } from "@/lib/admin/commerce";
 import { restFetch } from "@/lib/woocommerce/server-rest";
 import { WooCommerceError } from "@/lib/woocommerce/errors";
@@ -15,7 +15,7 @@ export type AdminBrand = {
 };
 export type BrandInput = { name: string; description: string; slug?: string; image?: { id: number } };
 async function requireWooCommerce() {
-  if ((await getStoreControlSettings()).primarySource !== "woocommerce") {
+  if ((await getRuntimeStoreControlSettings()).primarySource !== "woocommerce") {
     throw new WooCommerceError("Brands are currently managed through WooCommerce. Select WooCommerce as the primary catalog provider to use this workspace.", 409);
   }
 }
