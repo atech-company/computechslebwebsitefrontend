@@ -24,7 +24,7 @@ export function summarizeOrders(orders: DashboardOrder[], now = new Date()): Non
       if (Number.isFinite(date.getTime())) { const bucket = days.find(x=>x.date===day(date)); if(bucket) bucket.count++; }
     }
   }
-  const counts = statuses.map(([status,label]) => ({label,count:orders.filter(o=>o.status===status).length}));
+  const counts: Array<{label:string;count:number}> = statuses.map(([status,label]) => ({label,count:orders.filter(o=>o.status===status).length}));
   const other = orders.length - counts.reduce((n,x)=>n+x.count,0);
   if(other) counts.push({label:"Other",count:other});
   return { count:orders.length, currencyTotals:[...money].map(([currency,total])=>({currency,total})).sort((a,b)=>a.currency.localeCompare(b.currency)), statuses:counts, days, countries:[...countries].map(([code,count])=>({code,count})).sort((a,b)=>b.count-a.count||a.code.localeCompare(b.code)), unknownCountry };
