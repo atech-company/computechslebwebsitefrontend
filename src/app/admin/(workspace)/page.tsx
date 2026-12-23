@@ -1,10 +1,16 @@
 import Link from "next/link";
+import { LiveDashboard } from "@/components/admin/live-dashboard";
+import { requireAdmin } from "@/lib/admin/auth";
+import { canAccess } from "@/lib/admin/permissions";
 import { unstable_noStore as noStore } from "next/cache";
 import { AlertTriangle, ArrowUpRight, Boxes, FilePenLine, ReceiptText } from "lucide-react";
 import { getAdminProducts, getAdminSalesToday } from "@/lib/admin/commerce";
 
 export default async function AdminOverviewPage() {
   noStore();
+  const user = await requireAdmin();
+  if (canAccess(user.role, "analytics")) return <LiveDashboard canViewOrders={canAccess(user.role,"orders")} canViewInventory={canAccess(user.role,"inventory")}/>;
+  // Preserve the existing overview for staff outside the analytics role.
   const [salesResult, productsResult] = await Promise.allSettled([getAdminSalesToday(), getAdminProducts()]);
   const sales = salesResult.status === "fulfilled" ? salesResult.value : { totalSales: 0, totalOrders: 0, source: "latest-page" as const };
   const products = productsResult.status === "fulfilled" ? productsResult.value : [];
