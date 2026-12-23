@@ -2,6 +2,7 @@ import { getProductReviews } from "@/lib/admin/product-reviews";
 import { getSessionUser } from "@/lib/auth/session";
 import { FeedbackForm } from "@/components/account/feedback-form";
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { PackageCheck, Star } from "lucide-react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -91,7 +92,6 @@ export default async function ProductPage({ params }: Props) {
   const ar=locale==="ar";
   const displayName = formatProductDisplayName(product.name);
   const headline = getProductHeadline(product.name);
-  const related = await getRelatedProducts(product.id, 8).catch(() => []);
   const specifications = extractProductSpecifications(product);
   const highlights = specifications.slice(0, 4);
   const site = getServerEnv().NEXT_PUBLIC_SITE_URL.replace(/\/$/, "");
@@ -342,20 +342,24 @@ export default async function ProductPage({ params }: Props) {
           {feedback.available?(user?<FeedbackForm mode="product-review" locale={locale} productSlug={product.slug}/>:<Button asChild><Link href={"/account/login?next="+encodeURIComponent("/"+locale+"/product/"+slug+"#reviews")}>{ar?"سجّل الدخول لإضافة تقييم":"Sign in to review this product"}</Link></Button>):<p className="text-sm text-muted">{ar?"التقييمات غير متاحة حالياً":"Reviews are currently unavailable."}</p>}
         </section>
 
-        {related.length ? (
-          <section className="mt-14 min-w-0 pb-20 lg:pb-0">
-            <div className="mb-6 flex min-w-0 items-end justify-between gap-4">
-              <h2 className="text-2xl font-semibold tracking-tight">{t("related")}</h2>
-              <Button asChild variant="ghost">
-                <Link href="/shop">{t("shopAll")}</Link>
-              </Button>
-            </div>
-            <ProductGrid products={related} locale={locale} />
-          </section>
-        ) : (
-          <div className="h-16 lg:hidden" />
-        )}
+        <Suspense fallback={<div className="mt-14 h-32 animate-pulse rounded-2xl bg-surface-subtle motion-reduce:animate-none" aria-hidden="true" />}>
+          <RelatedProductSection productId={product.id} locale={locale} title={t("related")} shopLabel={t("shopAll")} />
+        </Suspense>
       </div>
     </main>
+  );
+}
+
+async function RelatedProductSection({ productId, locale, title, shopLabel }: { productId: number; locale: string; title: string; shopLabel: string }) {
+  const related = await getRelatedProducts(productId, 8).catch(() => []);
+  if (!related.length) return <div className="h-16 lg:hidden" />;
+  return (
+    <section className="mt-14 min-w-0 pb-20 lg:pb-0">
+      <div className="mb-6 flex min-w-0 items-end justify-between gap-4">
+        <h2 className="text-2xl font-semibold tracking-tight">{title}</h2>
+        <Button asChild variant="ghost"><Link href="/shop">{shopLabel}</Link></Button>
+      </div>
+      <ProductGrid products={related} locale={locale} />
+    </section>
   );
 }
