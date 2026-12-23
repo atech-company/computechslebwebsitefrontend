@@ -53,3 +53,20 @@ for (const width of [390, 768, 1440]) {
     }
   });
 }
+
+for (const theme of ["light", "dark"] as const) {
+  test(`header logo retains original styling in ${theme} mode`, async ({ page }) => {
+    await page.addInitScript(value => localStorage.setItem("theme", value), theme);
+    await page.goto("/en/about");
+    await expect(page.locator("html")).toHaveClass(new RegExp(`\\b${theme}\\b`));
+    const logo = page.locator(".store-header-logo");
+    const image = logo.locator("img");
+    await expect(image).toBeVisible();
+    await expect(logo).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    await expect(logo).toHaveCSS("box-shadow", "none");
+    await expect(image).toHaveCSS("filter", "none");
+    await expect(image).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    await expect(image).toHaveCSS("opacity", "1");
+    await expect(image).toHaveCSS("mix-blend-mode", "normal");
+  });
+}
