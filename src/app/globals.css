@@ -15,7 +15,7 @@
   --border: #d8e0eb;
   --surface: #ffffff;
   --header: #ffffff;
-  --logo-surface: #ffffff;
+  --logo-surface: transparent;
   --surface-subtle: #eef2f7;
   --photo-surface: #ffffff;
   --accent: #2563eb;
@@ -768,11 +768,13 @@ html:not(.dark) .store-theme { --background: var(--store-bg, var(--background));
   position: absolute;
   z-index: 0;
   inset: 12%;
-  background: url("/computechs-logo.png") center / min(58%, 9rem) auto no-repeat;
+  background: url("/computechs-logo.png") center / min(52%, 8rem) auto no-repeat;
   content: "";
-  opacity: 0.065;
+  opacity: 0.035;
   pointer-events: none;
+  filter: none;
 }
+.dark .perf-product-card .catalog-stage::before { opacity: 0.035; }
 
 .product-card-primary-label {
   overflow: hidden;
@@ -1482,7 +1484,8 @@ html:not(.dark) .store-theme { --background: var(--store-bg, var(--background));
    Custom admin-uploaded logos remain fully contained. */
 .store-sticky-header { overflow: visible; }
 .store-header-row { height: 58px; gap: 8px; overflow: visible; }
-.store-header-logo { width: 94px; height: 40px; isolation: isolate; background: transparent; }
+.store-header-logo { width: 94px; height: 40px; isolation: isolate; background: transparent; box-shadow: none; }
+.store-header-logo img { background: transparent; filter: none; box-shadow: none; opacity: 1; mix-blend-mode: normal; }
 .store-header-logo-default { overflow: hidden; }
 .store-header-logo-custom { overflow: visible; }
 .store-header-logo-custom img { display: block; width: 100%; height: 100%; object-fit: contain; }
@@ -1494,7 +1497,7 @@ html:not(.dark) .store-theme { --background: var(--store-bg, var(--background));
   height: auto;
   max-width: none;
   transform: translate(-50%, -50%);
-  filter: drop-shadow(0 1px 1px rgb(255 255 255 / 35%));
+  filter: none;
 }
 .store-header-search { overflow: visible; }
 .store-header-search-results {

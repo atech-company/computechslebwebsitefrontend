@@ -104,7 +104,7 @@ export function SiteHeader({
 
           <Link
             href="/"
-            className={`store-header-logo relative flex shrink-0 items-center justify-center bg-logo-surface ${logoUrl ? "store-header-logo-custom" : "store-header-logo-default"}`}
+            className={`store-header-logo relative flex shrink-0 items-center justify-center bg-transparent ${logoUrl ? "store-header-logo-custom" : "store-header-logo-default"}`}
             aria-label="Computechs home"
           >
             {logoUrl ? (
