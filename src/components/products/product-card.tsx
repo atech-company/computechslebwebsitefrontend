@@ -104,7 +104,7 @@ export function ProductCard({
       data-locale={locale}
     >
       <div
-        className="catalog-stage relative aspect-[5/4] overflow-hidden border-b border-border bg-photo-surface sm:aspect-[4/3]"
+        className="catalog-stage relative aspect-[5/4] overflow-hidden border-b border-border bg-transparent sm:aspect-[4/3]"
         onMouseEnter={() => { setHoveringImage(true); setAlternateRequested(true); }}
         onMouseLeave={() => setHoveringImage(false)}
       >
