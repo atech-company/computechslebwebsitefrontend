@@ -78,6 +78,13 @@ for (const theme of ["light", "dark"] as const) {
     const stage = page.locator(".perf-product-card .catalog-stage").first();
     await expect(stage).toBeVisible();
     await expect(stage).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    const watermark = await stage.evaluate((element) => {
+      const style = getComputedStyle(element, "::before");
+      return { opacity: Number(style.opacity), filter: style.filter, pointerEvents: style.pointerEvents };
+    });
+    expect(watermark).toEqual({ opacity: theme === "dark" ? 0.045 : 0.035, filter: "none", pointerEvents: "none" });
+    const defaultLogo = page.locator(".store-header-logo-default .store-header-logo-artwork");
+    if (await defaultLogo.count()) await expect(defaultLogo).toHaveCSS("filter", "none");
     await expect(stage.locator("canvas")).toHaveCount(0);
   });
 }
