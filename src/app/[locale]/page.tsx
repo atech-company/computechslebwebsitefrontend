@@ -1,5 +1,6 @@
 import Image from "next/image";
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { HomeHero } from "@/components/homepage/hero";
@@ -50,16 +51,24 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function HomePage({ params }: Props) {
+  await connection();
   const { locale } = await params;
   setRequestLocale(locale);
   const t = await getTranslations("home");
 
-  const [deals, featured, categories, brands] = await Promise.all([
+  const [dealsResult, featuredResult, categoriesResult, brandsResult] = await Promise.allSettled([
     getProducts({ onSale: true, perPage: 8, orderby: "date", order: "desc" }),
     getProducts({ perPage: 16, orderby: "popularity", order: "desc" }),
     getCategories({ hideEmpty: true }),
     getBrands(),
   ]);
+
+  const emptyProducts: Awaited<ReturnType<typeof getProducts>> = { products: [], total: 0, totalPages: 0 };
+  const deals = dealsResult.status === "fulfilled" ? dealsResult.value : emptyProducts;
+  const featured = featuredResult.status === "fulfilled" ? featuredResult.value : emptyProducts;
+  const categories = categoriesResult.status === "fulfilled" ? categoriesResult.value : [];
+  const brands = brandsResult.status === "fulfilled" ? brandsResult.value : [];
+  const catalogUnavailable = [dealsResult, featuredResult, categoriesResult, brandsResult].some((result) => result.status === "rejected");
 
   const campaignFile = await readCampaignFile().catch(() => undefined);
   const hero = resolveHeroSlides({
@@ -158,6 +167,7 @@ export default async function HomePage({ params }: Props) {
         }}
       />
       <CategoryShowcase slides={hero.slides} locale={locale} />
+      {catalogUnavailable ? <p role="status" className="site-container py-4 text-center text-sm text-muted">{locale === "ar" ? "بعض المنتجات غير متاحة مؤقتاً. يرجى المحاولة مجدداً." : "Some catalog sections are temporarily unavailable. Please try again shortly."}</p> : null}
 
       <section className="content-auto-section bg-surface-subtle py-10 lg:py-16">
         <div className="site-container">
