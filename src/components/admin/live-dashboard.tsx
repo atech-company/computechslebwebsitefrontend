@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Activity, ArrowUpRight, Boxes, Globe2, RefreshCw, ReceiptText, TrendingUp } from "lucide-react";
+import { Activity, ArrowUpRight, Boxes, Globe, RefreshCw, ReceiptText, TrendingUp } from "lucide-react";
 import type { DashboardSnapshot } from "@/lib/admin/dashboard-model";
 import { DashboardGlobe } from "@/components/admin/dashboard-globe";
 
@@ -14,15 +14,17 @@ function Money({items}:{items:Array<{currency:string;total:number}>}){
   if(!items.length)return <span>No qualifying orders</span>;
   return <>{items.map(x=><span key={x.currency}>{new Intl.NumberFormat("en",{style:"currency",currency:x.currency,currencyDisplay:"narrowSymbol"}).format(x.total)} <small>{x.currency}</small></span>)}</>;
 }
-export function LiveDashboard(){
+export function LiveDashboard({canViewOrders,canViewInventory}:{canViewOrders:boolean;canViewInventory:boolean}){
   const [data,setData]=useState<DashboardSnapshot|null>(null);
   const [failure,setFailure]=useState("");
   const [refresh,setRefresh]=useState(0);
   const [busy,setBusy]=useState(true);
   useEffect(()=>{
-    let stopped=false,timeout:ReturnType<typeof setTimeout>|undefined,controller:AbortController|undefined;
+    let stopped=false,running=false,timeout:ReturnType<typeof setTimeout>|undefined,controller:AbortController|undefined;
     async function load(){
-      if(stopped||document.hidden)return;
+      timeout=undefined;
+      if(stopped||document.hidden||running)return;
+      running=true;
       controller=new AbortController();setBusy(true);
       try{
         const response=await fetch("/api/admin/dashboard",{cache:"no-store",signal:controller.signal});
@@ -30,9 +32,9 @@ export function LiveDashboard(){
         const result=await response.json() as DashboardSnapshot;
         if(!stopped){setData(result);setFailure("");}
       }catch(error){if(!stopped&&!controller.signal.aborted)setFailure(error instanceof Error?error.message:"Dashboard unavailable.");}
-      finally{if(!stopped){setBusy(false);timeout=setTimeout(load,30000);}}
+      finally{running=false;if(!stopped){setBusy(false);if(!document.hidden)timeout=setTimeout(load,30000);}}
     }
-    function visibility(){if(document.hidden){if(timeout)clearTimeout(timeout);}else if(!controller||controller.signal.aborted||timeout!==undefined){if(timeout)clearTimeout(timeout);timeout=undefined;void load();}}
+    function visibility(){if(timeout)clearTimeout(timeout);timeout=undefined;if(!document.hidden&&!running)void load();}
     void load();document.addEventListener("visibilitychange",visibility);
     return()=>{stopped=true;controller?.abort();if(timeout)clearTimeout(timeout);document.removeEventListener("visibilitychange",visibility);};
   },[refresh]);
@@ -53,9 +55,9 @@ export function LiveDashboard(){
     </section>
     <section className="dashboard-grid">
       <article className="admin-panel dashboard-panel"><div className="dashboard-heading"><div><p className="admin-kicker">ACTIVITY</p><h2>Orders over 7 days</h2></div><Activity size={20}/></div><p className="dashboard-muted">Beirut dates · latest 100 orders only; earlier orders may be outside this sample.</p>{o?<div className="dashboard-bars" role="img" aria-label={o.days.map(d=>d.date+": "+d.count).join(", ")}>{o.days.map(d=><div key={d.date} className="dashboard-bar"><strong>{d.count}</strong><div className="dashboard-bar-track"><i style={{height:(d.count/max*100)+"%"}}/></div><span>{d.date.slice(5)}</span></div>)}</div>:<p className="dashboard-muted">{busy?"Loading activity…":"Order data unavailable"}</p>}</article>
-      <article className="admin-panel dashboard-panel"><div className="dashboard-heading"><div><p className="admin-kicker">ORDER FLOW</p><h2>Status distribution</h2></div><ReceiptText size={20}/></div>{o?<Ring items={o.statuses} label="orders"/>:<p className="dashboard-muted">Order data unavailable</p>}<Link className="dashboard-link" href="/admin/orders">Open orders <ArrowUpRight size={14}/></Link></article>
-      <article className="admin-panel dashboard-panel"><div className="dashboard-heading"><div><p className="admin-kicker">INVENTORY</p><h2>Stock distribution</h2></div><Boxes size={20}/></div><p className="dashboard-muted">First {i?.sampleCount??15} catalog items, not the full catalog.</p>{i?<Ring label="sample" items={[{label:"In stock",count:i.inStock},{label:"Backorder",count:i.backorder},{label:"Out of stock",count:i.outOfStock}]}/>:<p className="dashboard-muted">Inventory data unavailable</p>}<Link className="dashboard-link" href="/admin/inventory">Open inventory <ArrowUpRight size={14}/></Link></article>
-      <article className="admin-panel dashboard-panel"><div className="dashboard-heading"><div><p className="admin-kicker">LIVE ORDER GEOGRAPHY</p><h2>Global activity</h2></div><Globe2 size={20}/></div>{o?<DashboardGlobe countries={o.countries} unknownCountry={o.unknownCountry}/>:<p className="dashboard-muted">Order destinations unavailable.</p>}</article>
+      <article className="admin-panel dashboard-panel"><div className="dashboard-heading"><div><p className="admin-kicker">ORDER FLOW</p><h2>Status distribution</h2></div><ReceiptText size={20}/></div>{o?<Ring items={o.statuses} label="orders"/>:<p className="dashboard-muted">Order data unavailable</p>}{canViewOrders?<Link className="dashboard-link" href="/admin/orders">Open orders <ArrowUpRight size={14}/></Link>:null}</article>
+      <article className="admin-panel dashboard-panel"><div className="dashboard-heading"><div><p className="admin-kicker">INVENTORY</p><h2>Stock distribution</h2></div><Boxes size={20}/></div><p className="dashboard-muted">First {i?.sampleCount??15} catalog items, not the full catalog.</p>{i?<Ring label="sample" items={[{label:"In stock",count:i.inStock},{label:"Backorder",count:i.backorder},{label:"Out of stock",count:i.outOfStock}]}/>:<p className="dashboard-muted">Inventory data unavailable</p>}{canViewInventory?<Link className="dashboard-link" href="/admin/inventory">Open inventory <ArrowUpRight size={14}/></Link>:null}</article>
+      <article className="admin-panel dashboard-panel"><div className="dashboard-heading"><div><p className="admin-kicker">LIVE ORDER GEOGRAPHY</p><h2>Global activity</h2></div><Globe size={20}/></div>{o?<DashboardGlobe countries={o.countries} unknownCountry={o.unknownCountry}/>:<p className="dashboard-muted">Order destinations unavailable.</p>}</article>
     </section>
     <section className="admin-panel dashboard-panel"><div className="dashboard-heading"><div><p className="admin-kicker">TRAFFIC ANALYTICS</p><h2>Website visitors</h2></div><Activity size={20}/></div><p className="dashboard-muted">No visitor analytics feed is configured in this dashboard. Live visitors and visitor locations are not estimated from orders.</p></section>
   </div>;
