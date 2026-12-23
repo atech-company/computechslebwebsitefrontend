@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { NextIntlClientProvider, hasLocale } from "next-intl";
 import { setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { getStorefrontConfig } from "@/lib/admin/storefront";
 import { getServerEnv } from "@/lib/env";
 import { loadMessages } from "@/i18n/load-messages";
@@ -20,6 +21,7 @@ type Props = {
 export const revalidate = 300;
 
 export async function generateMetadata(): Promise<Metadata> {
+  await connection();
   const config = await getStorefrontConfig();
   if (!config?.faviconUrl) return {};
   return { icons: { icon: config.faviconUrl } };
@@ -30,6 +32,9 @@ export function generateStaticParams() {
 }
 
 export default async function LocaleLayout({ children, params }: Props) {
+  // The shared layout reads live WordPress categories and admin settings.
+  // Defer the render until a real request; keep explicit fetch cache tags/TTLs.
+  await connection();
   const { locale } = await params;
   if (!hasLocale(routing.locales, locale)) notFound();
   setRequestLocale(locale);
