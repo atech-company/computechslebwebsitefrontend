@@ -1,9 +1,9 @@
 import { revalidatePath, revalidateTag } from "next/cache";
 import { z } from "zod";
-import { invalidateBrandCatalog } from "@/lib/admin/brands";
+import { getAdminBrands, invalidateBrandCatalog } from "@/lib/admin/brands";
 import { getAdminSession, writeAudit } from "@/lib/admin/auth";
 import { canAccess } from "@/lib/admin/permissions";
-import { deleteAdminProduct, getAdminProductPage, getAdminProducts, saveAdminProduct, updateAdminProductStock } from "@/lib/admin/commerce";
+import { deleteAdminProduct, getAdminProductCategories, getAdminProductPage, getAdminProducts, saveAdminProduct, updateAdminProductStock } from "@/lib/admin/commerce";
 import { jsonError, jsonOk } from "@/lib/api-response";
 import { getStoreControlSettings } from "@/lib/admin/store-control";
 import { storeFetch } from "@/lib/woocommerce/store-client";
@@ -53,6 +53,11 @@ export async function GET(request: Request) {
     if (!user) return jsonOk({ message: "Sign in required" }, { status: 401 });
     if (!canAccess(user.role, "products") && !canAccess(user.role, "inventory")) return jsonOk({ message: "Permission denied" }, { status: 403 });
     const params = new URL(request.url).searchParams;
+    if (params.get("editor") === "1") {
+      if (!canAccess(user.role, "products")) return jsonOk({ message: "Permission denied" }, { status: 403 });
+      const [categories, brands] = await Promise.all([getAdminProductCategories(), getAdminBrands().catch(() => undefined)]);
+      return jsonOk({ categories, brands }, { headers: { "Cache-Control": "private, no-store" } });
+    }
     if (params.has("page")) {
       const page = Number(params.get("page"));
       const query = (params.get("q") || "").trim();
