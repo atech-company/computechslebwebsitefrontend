@@ -39,17 +39,14 @@ export default async function LocaleLayout({ children, params }: Props) {
   if (!hasLocale(routing.locales, locale)) notFound();
   setRequestLocale(locale);
 
-  const messages = await loadMessages(locale);
-  let categories: Awaited<ReturnType<typeof getCategories>> = [];
-  try {
-    categories = await getCategories({ hideEmpty: true });
-  } catch {
-    categories = [];
-  }
+  const [messages, categories, storefront] = await Promise.all([
+    loadMessages(locale),
+    getCategories({ hideEmpty: true }).catch(() => []),
+    getStorefrontConfig(),
+  ]);
 
   const sponsorCampaign = getActiveSponsorCampaign(locale);
   const dir = locale === "ar" ? "rtl" : "ltr";
-  const storefront = await getStorefrontConfig();
   const themeStyle = storefront ? {
     ...(storefront.accent ? { "--store-accent": storefront.accent, "--store-accent-hover": storefront.accentHover || storefront.accent } : {}),
     ...(storefront.background ? { "--store-bg": storefront.background, "--store-text": storefront.text || storefront.background } : {}),
