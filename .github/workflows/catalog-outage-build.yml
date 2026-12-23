@@ -23,7 +23,8 @@ jobs:
         with:
           node-version: "22"
           cache: npm
-      - run: npm ci --no-audit --no-fund
+      # Match Hostinger's install behavior until the existing lockfile is synchronized.
+      - run: npm install --no-audit --no-fund
       - name: Build with upstream HTTP 500
         shell: bash
         run: |
