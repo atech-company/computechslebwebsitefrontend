@@ -62,7 +62,7 @@ export function ProductGallery({
     const thumb = thumbsRef.current?.querySelector<HTMLElement>(
       `[data-thumb-index="${activeIndex}"]`,
     );
-    thumb?.scrollIntoView({ inline: "nearest", block: "nearest", behavior: "smooth" });
+    thumb?.scrollIntoView({ inline: "nearest", block: "nearest", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   }, [activeIndex]);
 
   function onPointerDown(event: React.PointerEvent) {
@@ -127,12 +127,13 @@ export function ProductGallery({
 
         {active?.src && !failed ? (
           <Image
+            key={active.src}
             src={active.src}
             alt={active.alt || productName}
             fill
             priority
             sizes="(max-width: 1024px) 100vw, 52vw"
-            className="object-contain object-center"
+            className={cn("store-gallery-image object-contain object-center", loaded && "is-loaded")}
             onLoad={() => setLoaded(true)}
             onError={() => {
               setFailed(true);
