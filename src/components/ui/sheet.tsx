@@ -18,7 +18,7 @@ export const SheetOverlay = React.forwardRef<
   <DialogPrimitive.Overlay
     ref={ref}
     className={cn(
-      "mobile-no-backdrop fixed inset-0 z-50 bg-[#080F1E]/70 md:bg-[#080F1E]/60 md:backdrop-blur-sm data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
+      "store-motion-overlay mobile-no-backdrop fixed inset-0 z-50 bg-[#080F1E]/70 md:bg-[#080F1E]/60 md:backdrop-blur-sm data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
       className,
     )}
     {...props}
@@ -27,7 +27,7 @@ export const SheetOverlay = React.forwardRef<
 SheetOverlay.displayName = DialogPrimitive.Overlay.displayName;
 
 const sheetVariants = cva(
-  "fixed z-50 flex flex-col gap-4 bg-[#f5f5f7] p-6 shadow-[0_0_60px_rgba(0,0,0,0.22)] transition ease-in-out data-[state=closed]:duration-200 data-[state=open]:duration-250 md:data-[state=closed]:duration-300 md:data-[state=open]:duration-400 data-[state=open]:animate-in data-[state=closed]:animate-out dark:bg-[#1c1c1e]",
+  "store-motion-sheet fixed z-50 flex flex-col gap-4 bg-[#f5f5f7] p-6 shadow-[0_0_60px_rgba(0,0,0,0.22)] transition ease-in-out data-[state=closed]:duration-200 data-[state=open]:duration-250 md:data-[state=closed]:duration-300 md:data-[state=open]:duration-400 data-[state=open]:animate-in data-[state=closed]:animate-out dark:bg-[#1c1c1e]",
   {
     variants: {
       side: {
@@ -57,6 +57,7 @@ export const SheetContent = React.forwardRef<
     <SheetOverlay />
     <DialogPrimitive.Content
       ref={ref}
+      data-motion-side={side ?? "right"}
       className={cn(sheetVariants({ side }), className)}
       {...props}
     >
