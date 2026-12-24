@@ -333,8 +333,8 @@ body {
 
 @media (prefers-reduced-motion: no-preference) {
   .hero-guide-card.is-active .hero-guide-card__row {
-    animation: hero-guide-enter 360ms ease-out both;
-    animation-delay: calc(var(--guide-index) * 90ms + 180ms);
+    animation: hero-guide-enter 260ms ease-out backwards;
+    animation-delay: min(calc(var(--guide-index) * 35ms), 105ms);
   }
 }
 
@@ -385,11 +385,11 @@ body {
 
 @media (prefers-reduced-motion: no-preference) {
   .campaign-slide.is-active .campaign-copy {
-    animation: hero-copy-enter 620ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: hero-copy-enter 340ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
   }
 
   .campaign-slide.is-active .campaign-stage {
-    animation: hero-stage-enter 720ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: hero-stage-enter 380ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
   }
 }
 
@@ -402,7 +402,7 @@ body {
 @keyframes hero-copy-enter {
   from {
     opacity: 0;
-    transform: translate3d(-1.5rem, 0, 0);
+    transform: translate3d(-0.5rem, 0, 0);
   }
   to {
     opacity: 1;
@@ -417,7 +417,7 @@ body {
 @keyframes hero-copy-enter-rtl {
   from {
     opacity: 0;
-    transform: translate3d(1.5rem, 0, 0);
+    transform: translate3d(0.5rem, 0, 0);
   }
   to {
     opacity: 1;
@@ -730,15 +730,15 @@ html:not(.dark) .store-theme { --background: var(--store-bg, var(--background));
 
 @media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
   .performance-fade-in {
-    animation: performance-fade-in 420ms ease-out both;
-    animation-delay: var(--fade-delay);
+    animation: performance-fade-in 260ms cubic-bezier(.2,.65,.3,1) backwards;
+    animation-delay: min(var(--fade-delay), 60ms);
   }
 }
 
 @keyframes performance-fade-in {
   from {
-    opacity: 0;
-    transform: translate3d(0, var(--fade-y), 0);
+    opacity: .94;
+    transform: translate3d(0, min(var(--fade-y), 5px), 0);
   }
   to {
     opacity: 1;
@@ -1676,3 +1676,44 @@ html:not(.dark) .store-theme { --background: var(--store-bg, var(--background));
 .admin-app .admin-whatsapp-action:hover { background:#11653e; }
 .admin-order-message-actions button:disabled { opacity:.5; cursor:not-allowed; }
 @media(max-width:640px) { .admin-order-info,.admin-order-message-fields { grid-template-columns:minmax(0,1fr); } .admin-order-row-actions { justify-content:flex-start; } .admin-order-total { justify-content:flex-start; } }
+
+/* Refined commerce motion: no navigation timers, forced loading, or extra libraries. */
+.store-route-enter { min-width:0; }
+@media (prefers-reduced-motion: no-preference) {
+  .store-route-enter { animation:store-route-enter 180ms ease-out; }
+  .store-card-image { transition:opacity 220ms ease,scale 280ms cubic-bezier(.2,.7,.3,1); }
+  .store-motion-button { transition-property:color,background-color,border-color,opacity,scale; transition-duration:150ms; transition-timing-function:ease-out; }
+  .store-motion-button:active:not(:disabled):not([aria-disabled="true"]) { scale:.98; }
+  .store-motion-dropdown,.store-header-search-results { animation:store-dropdown-enter 150ms ease-out; }
+  .store-gallery-image.is-loaded { animation:store-image-enter 180ms ease-out; }
+  .store-motion-overlay[data-state="open"] { animation:store-overlay-in 160ms ease-out; }
+  .store-motion-overlay[data-state="closed"] { animation:store-overlay-out 130ms ease-in; }
+  .store-motion-dialog[data-state="open"] { animation:store-dialog-in 200ms cubic-bezier(.2,.7,.3,1); }
+  .store-motion-dialog[data-state="closed"] { animation:store-dialog-out 140ms ease-in; }
+  .store-motion-sheet { --sheet-enter-x:100%; --sheet-enter-y:0%; }
+  .store-motion-sheet[data-motion-side="left"] { --sheet-enter-x:-100%; }
+  .store-motion-sheet[data-motion-side="top"] { --sheet-enter-x:0%; --sheet-enter-y:-100%; }
+  .store-motion-sheet[data-motion-side="bottom"] { --sheet-enter-x:0%; --sheet-enter-y:100%; }
+  .store-motion-sheet[data-state="open"] { animation:store-sheet-in 240ms cubic-bezier(.2,.7,.3,1); }
+  .store-motion-sheet[data-state="closed"] { animation:store-sheet-out 180ms ease-in; }
+}
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
+  .perf-product-card { transition:border-color 180ms ease-out,translate 180ms ease-out; }
+  .perf-product-card:hover,.perf-product-card:focus-within { border-color:color-mix(in srgb,var(--accent) 45%,var(--border)); }
+  .perf-product-card:hover { translate:0 -2px; }
+  .perf-product-card .catalog-stage:hover .store-card-image { scale:1.035; }
+}
+@keyframes store-route-enter { from { opacity:.94; } to { opacity:1; } }
+@keyframes store-dropdown-enter { from { opacity:.85; translate:0 -4px; } to { opacity:1; translate:none; } }
+@keyframes store-image-enter { from { opacity:.8; } to { opacity:1; } }
+@keyframes store-overlay-in { from { opacity:0; } to { opacity:1; } }
+@keyframes store-overlay-out { from { opacity:1; } to { opacity:0; } }
+@keyframes store-dialog-in { from { opacity:.7; scale:.98; } to { opacity:1; scale:1; } }
+@keyframes store-dialog-out { from { opacity:1; scale:1; } to { opacity:0; scale:.98; } }
+@keyframes store-sheet-in { from { translate:var(--sheet-enter-x) var(--sheet-enter-y); } to { translate:0 0; } }
+@keyframes store-sheet-out { from { translate:0 0; } to { translate:var(--sheet-enter-x) var(--sheet-enter-y); } }
+@media (prefers-reduced-motion:reduce) {
+  .store-route-enter,.store-motion-dropdown,.store-header-search-results,.store-gallery-image,
+  .store-motion-overlay,.store-motion-dialog,.store-motion-sheet { animation:none!important; }
+  .store-motion-button,.store-card-image,.perf-product-card { transition:none!important; }
+}

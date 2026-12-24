@@ -108,7 +108,7 @@ export function ProductCard({
         onPointerEnter={(event) => {
           if (event.pointerType !== "mouse") return;
           setHoveringImage(true);
-          setAlternateRequested(true);
+          if (alternateSrc) setAlternateRequested(true);
         }}
         onPointerLeave={() => setHoveringImage(false)}
       >
@@ -126,7 +126,7 @@ export function ProductCard({
                   fill
                   sizes="(max-width: 767px) 50vw, (max-width: 1279px) 33vw, (max-width: 1679px) 25vw, 20vw"
                   className={cn(
-                    "object-contain object-center transition-opacity duration-200 motion-reduce:transition-none",
+                    "store-card-image object-contain object-center motion-reduce:transition-none",
                     hoveringImage && alternateReady && "opacity-0",
                   )}
                 />
@@ -138,7 +138,7 @@ export function ProductCard({
                     sizes="(max-width: 767px) 50vw, (max-width: 1279px) 33vw, (max-width: 1679px) 25vw, 20vw"
                     onLoad={() => setAlternateReady(true)}
                     className={cn(
-                      "object-contain object-center transition-opacity duration-200 motion-reduce:transition-none",
+                      "store-card-image object-contain object-center motion-reduce:transition-none",
                       hoveringImage && alternateReady ? "opacity-100" : "opacity-0",
                     )}
                   />

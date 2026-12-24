@@ -237,7 +237,7 @@ export function HomeHero({
   const [emblaRef, emblaApi] = useEmblaCarousel({
     direction: isArabic ? "rtl" : "ltr",
     loop: slides.length > 1,
-    duration: reduce || settings?.animation === "fade" ? 18 : 32,
+    duration: reduce ? 0 : settings?.animation === "fade" ? 20 : 26,
     watchDrag: slides.length > 1,
   });
   const [selected, setSelected] = useState(0);
@@ -326,11 +326,11 @@ export function HomeHero({
       onKeyDown={(event) => {
         if (event.key === "ArrowLeft") {
           event.preventDefault();
-          emblaApi?.scrollPrev();
+          if (isArabic) emblaApi?.scrollNext(reduce); else emblaApi?.scrollPrev(reduce);
         }
         if (event.key === "ArrowRight") {
           event.preventDefault();
-          emblaApi?.scrollNext();
+          if (isArabic) emblaApi?.scrollPrev(reduce); else emblaApi?.scrollNext(reduce);
         }
       }}
     >
@@ -468,7 +468,7 @@ export function HomeHero({
                         "--hero-autoplay-ms": `${autoplayMs}ms`,
                       } as React.CSSProperties
                     }
-                    onClick={() => emblaApi?.scrollTo(index)}
+                    onClick={() => emblaApi?.scrollTo(index, reduce)}
                   />
                 ))}
               </div>
@@ -477,7 +477,7 @@ export function HomeHero({
                   type="button"
                   className="grid h-10 w-10 place-items-center rounded-full hover:bg-white/10"
                   aria-label={isArabic ? "الشريحة السابقة" : "Previous slide"}
-                  onClick={() => emblaApi?.scrollPrev()}
+                  onClick={() => emblaApi?.scrollPrev(reduce)}
                 >
                   <ChevronLeft className="h-5 w-5 rtl:rotate-180" />
                 </button>
@@ -485,7 +485,7 @@ export function HomeHero({
                   type="button"
                   className="grid h-10 w-10 place-items-center rounded-full hover:bg-white/10"
                   aria-label={isArabic ? "الشريحة التالية" : "Next slide"}
-                  onClick={() => emblaApi?.scrollNext()}
+                  onClick={() => emblaApi?.scrollNext(reduce)}
                 >
                   <ChevronRight className="h-5 w-5 rtl:rotate-180" />
                 </button>
