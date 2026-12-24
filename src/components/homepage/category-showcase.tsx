@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { getImageProps } from "next/image";
 import { BadgeCheck, Banknote, Headphones, Truck } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import type { HeroSlide } from "@/lib/homepage/hero-slides";
@@ -46,7 +46,12 @@ export function CategoryShowcase({ slides, locale }: { slides: HeroSlide[]; loca
       <section className="bg-surface-subtle py-3 sm:py-4" aria-label={language === "ar" ? "فئات المتجر" : "Shop categories"}>
         <div className="site-container">
           <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-12 lg:auto-rows-[13.5rem]">
-            {items.map((slide, index) => (
+            {items.map((slide, index) => {
+              const sizes = index === 0 ? "(max-width: 1023px) 100vw, 66vw" : index === 1 ? "(max-width: 639px) 100vw, (max-width: 1023px) 50vw, 33vw" : "(max-width: 1023px) 50vw, 25vw";
+              const common = { alt: slide.imageAlt, fill: true, sizes, loading: index === 0 ? "eager" as const : "lazy" as const, fetchPriority: index === 0 ? "high" as const : "auto" as const };
+              const { props: mobile } = getImageProps({ ...common, src: slide.mobileImage || slide.desktopImage });
+              const { props: desktop } = getImageProps({ ...common, src: slide.desktopImage });
+              return (
               <Link
                 key={slide.id}
                 href={slide.href}
@@ -65,17 +70,14 @@ export function CategoryShowcase({ slides, locale }: { slides: HeroSlide[]; loca
                 </div>
 
                 <div className={`absolute inset-x-0 bottom-0 ${index < 2 ? "top-[7.25rem] sm:top-[8rem]" : "top-[4rem] sm:top-[4.5rem]"}`}>
-                  <Image
-                    src={slide.desktopImage}
-                    alt={slide.imageAlt}
-                    fill
-                    sizes={index === 0 ? "(max-width: 1023px) 100vw, 66vw" : "(max-width: 639px) 50vw, (max-width: 1023px) 50vw, 25vw"}
-                    className="object-contain object-bottom p-2.5 transition-transform duration-300 group-hover:scale-[1.025] sm:p-4"
-                    priority={index < 2}
-                  />
+                  <picture>
+                    <source media="(min-width: 768px)" srcSet={desktop.srcSet || desktop.src} sizes={sizes} />
+                    <img {...mobile} className="object-contain object-bottom p-2.5 transition-transform duration-300 group-hover:scale-[1.025] sm:p-4" />
+                  </picture>
                 </div>
               </Link>
-            ))}
+              );
+            })}
           </div>
         </div>
       </section>
