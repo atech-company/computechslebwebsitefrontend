@@ -105,8 +105,12 @@ export function ProductCard({
     >
       <div
         className="catalog-stage relative aspect-[5/4] overflow-hidden border-b border-border bg-transparent sm:aspect-[4/3]"
-        onMouseEnter={() => { setHoveringImage(true); setAlternateRequested(true); }}
-        onMouseLeave={() => setHoveringImage(false)}
+        onPointerEnter={(event) => {
+          if (event.pointerType !== "mouse") return;
+          setHoveringImage(true);
+          setAlternateRequested(true);
+        }}
+        onPointerLeave={() => setHoveringImage(false)}
       >
         <Link
           href={`/product/${product.slug}`}
