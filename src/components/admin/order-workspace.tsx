@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { OrderInvoicePanel } from "@/components/admin/order-invoice";
 import { Copy, MessageCircle, ExternalLink } from "lucide-react";
 import type { AdminOrder, AdminOrderAddress } from "@/lib/admin/commerce";
 import { formatOrderMessage, normalizeWhatsAppPhone, orderWhatsAppUrl, type OrderMessageLanguage } from "@/lib/admin/order-whatsapp";
@@ -92,6 +93,7 @@ export function OrderWorkspace({ initial, initialQuery = "" }: { initial: AdminO
       </dl>
       <div className="admin-detail-items">{selected.line_items.map((item,index)=><div key={`${item.name}-${index}`}><span>{item.quantity}× {item.name}</span><b>{item.total != null ? `${selected.currency} ${item.total}` : ""}</b></div>)}</div>
       <div className="admin-order-total">{selected.shipping_total != null?<span>Shipping: {selected.currency} {selected.shipping_total}</span>:null}{selected.discount_total != null?<span>Discount: {selected.currency} {selected.discount_total}</span>:null}<strong>Order total: {selected.currency} {selected.total}</strong></div>
+      <OrderInvoicePanel key={"invoice-"+selected.id} order={selected}/>
       <OrderMessage key={selected.id} order={selected}/>
     </section> : null}
   </div>;
