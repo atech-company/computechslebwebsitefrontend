@@ -28,7 +28,7 @@ export function useCommerceList<T>(resource:"customers"|"orders",initial:Commerc
   const key=JSON.stringify([page,query.trim(),status,revision]);
   const loaded=useRef(JSON.stringify([initial.page,"","all",0]));
   useEffect(()=>{
-    if(loaded.current===key)return;
+    if(loaded.current===key){setBusy(false);setError("");return;}
     const controller=new AbortController();let stopped=false;
     setBusy(true);setError("");
     const timer=setTimeout(async()=>{
