@@ -154,3 +154,62 @@ test.describe("product details layout", () => {
     expect(product.offers.availability).toMatch(/schema\.org\/(InStock|OutOfStock)$/);
   });
 });
+
+
+test.describe("product photo viewer dismissal", () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+
+  for (const [locale, path] of [["English", ELITE], ["Arabic", ELITE_AR]] as const) {
+    test(`close enlarged photo with a real touch tap in ${locale}`, async ({ page }) => {
+      await page.setViewportSize({ width: 390, height: 844 });
+      await openProduct(page, path);
+      const open = page.getByTestId("product-gallery-zoom-open");
+      const viewer = page.getByTestId("product-gallery-zoom-dialog");
+      const close = page.getByTestId("product-gallery-zoom-close");
+
+      for (let attempt = 0; attempt < 2; attempt++) {
+        await open.tap();
+        await expect(viewer).toBeVisible();
+        await expect(close).toBeVisible();
+        const bounds = await close.boundingBox();
+        expect(bounds).not.toBeNull();
+        expect(bounds!.width).toBeGreaterThanOrEqual(44);
+        expect(bounds!.height).toBeGreaterThanOrEqual(44);
+        expect(bounds!.y).toBeGreaterThanOrEqual(0);
+        expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(844);
+        const receivesTap = await close.evaluate((button) => {
+          const rect = button.getBoundingClientRect();
+          const hit = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
+          return hit !== null && button.contains(hit);
+        });
+        expect(receivesTap, "image must not cover the close button").toBe(true);
+        await close.tap();
+        await expect(viewer).toHaveCount(0);
+      }
+      await expect(open).toBeFocused();
+    });
+  }
+
+  test("close from short mobile viewport, backdrop and Escape", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 580 });
+    await openProduct(page, ELITE);
+    const open = page.getByTestId("product-gallery-zoom-open");
+    const viewer = page.getByTestId("product-gallery-zoom-dialog");
+    await open.tap();
+    await expect(viewer).toBeVisible();
+    await page.getByTestId("product-gallery-zoom-close").tap();
+    await expect(viewer).toHaveCount(0);
+
+    await open.tap();
+    await expect(viewer).toBeVisible();
+    // A corner of the padded viewer is outside the photo and the close control.
+    await page.touchscreen.tap(4, 4);
+    await expect(viewer).toHaveCount(0);
+
+    await open.tap();
+    await expect(viewer).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(viewer).toHaveCount(0);
+    await expect(open).toBeFocused();
+  });
+});
