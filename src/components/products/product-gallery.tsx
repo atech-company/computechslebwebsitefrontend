@@ -4,7 +4,7 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import Image from "next/image";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { ChevronLeft, ChevronRight, Expand, ImageIcon, X } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 
 export interface GalleryImage {
@@ -25,6 +25,7 @@ export function ProductGallery({
   className,
 }: ProductGalleryProps) {
   const t = useTranslations("product");
+  const locale = useLocale();
   const labelId = useId();
   const safeImages = images.length > 0 ? images : [{ id: 0, src: "", alt: productName }];
   const [activeIndex, setActiveIndex] = useState(0);
@@ -217,6 +218,7 @@ export function ProductGallery({
           <DialogPrimitive.Content
             className="product-photo-viewer fixed inset-0 z-[111] grid grid-rows-[auto_minmax(0,1fr)] gap-3 outline-none"
             data-testid="product-gallery-zoom-dialog"
+            dir={locale === "ar" ? "rtl" : "ltr"}
             aria-describedby={undefined}
             onClick={(event) => {
               if (event.target === event.currentTarget) setZoomOpen(false);
