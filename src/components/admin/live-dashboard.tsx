@@ -13,10 +13,10 @@ const number = (value:number) => new Intl.NumberFormat("en-US").format(value);
 function PanelHeader({kicker,title,icon}:{kicker:string;title:string;icon:ReactNode}) {
   return <div className="dashboard-heading"><div><p className="admin-kicker">{kicker}</p><h2>{title}</h2></div><span className="dashboard-panel-icon">{icon}</span></div>;
 }
-function Metric({label,value,note,icon,color,children}:{label:string;value:ReactNode;note:string;icon:ReactNode;color:string;children?:ReactNode}){
+function Metric({label,value,valueKey,note,icon,color,children}:{label:string;value:ReactNode;valueKey:string;note:string;icon:ReactNode;color:string;children?:ReactNode}){
   return <article className="admin-panel dashboard-kpi dash-enter" style={{"--metric-color":color} as CSSProperties}>
     <div className="dash-metric-top"><span className="dash-metric-icon">{icon}</span><span>{label}</span></div>
-    <div className="dash-metric-value">{value}</div><small>{note}</small>{children}
+    <div className="dash-metric-value" key={valueKey}>{value}</div><small>{note}</small>{children}
   </article>;
 }
 function MiniProgress({count,total,label,color}:{count:number;total:number;label:string;color:string}){
@@ -38,7 +38,7 @@ function ActivityChart({days}:{days:NonNullable<DashboardSnapshot["orders"]>["da
   const active=model.days.find(day=>day.date===selected) || model.days.at(-1);
   return <div className="dash-activity-content">
     <div className="dash-chart-toolbar"><div><span className="dashboard-muted">Orders in displayed dates</span><div className="dash-chart-total">{number(model.total)}</div></div><div className="dash-range" aria-label="Activity date range">{([3,7] as const).map(value=><button key={value} type="button" aria-pressed={range===value} onClick={()=>{setRange(value);setSelected(null);}}>{value}D</button>)}</div></div>
-    <div className="dash-chart-plot"><div className="dash-chart-axis" aria-hidden="true">{model.ticks.map(tick=><span key={tick}>{tick}</span>)}</div><div className="dash-chart-columns" style={{"--bar-count":model.days.length} as CSSProperties}>{model.days.map((day,index)=><button key={day.date} type="button" className="dash-chart-column" aria-pressed={day.date===active?.date} aria-label={day.date+": "+day.count+" orders"} onClick={()=>setSelected(day.date)}><div className="dash-bar-slot"><span className="dash-bar-number">{day.count}</span><i className="dash-bar-fill" style={{"--bar-delay":Math.min(index*45,270)+"ms",height:dashboardPercent(day.count,model.scale)+"%"} as CSSProperties}/></div><span className="dash-bar-date">{day.date.slice(5)}</span></button>)}</div></div>
+    <div className="dash-chart-plot"><div className="dash-chart-axis" aria-hidden="true">{model.ticks.map(tick=><span key={tick}>{tick}</span>)}</div><div className="dash-chart-columns" style={{"--bar-count":model.days.length} as CSSProperties}>{model.days.map((day,index)=><button key={day.date} type="button" className="dash-chart-column" aria-pressed={day.date===active?.date} aria-label={day.date+": "+day.count+" orders"} onClick={()=>setSelected(day.date)}><div className="dash-bar-slot" style={{"--bar-height":dashboardPercent(day.count,model.scale)+"%"} as CSSProperties}><span className="dash-bar-number">{day.count}</span><i className="dash-bar-fill" style={{"--bar-delay":Math.min(index*45,270)+"ms",height:dashboardPercent(day.count,model.scale)+"%"} as CSSProperties}/></div><span className="dash-bar-date">{day.date.slice(5)}</span></button>)}</div></div>
     <div className="dash-chart-footer"><div><CalendarDays size={15}/><span>{active?.date || "No dates"}</span><strong>{active?number(active.count)+" orders":"—"}</strong></div><div><TrendingUp size={15}/><span>Daily average</span><strong>{model.average.toFixed(1)}</strong></div><div><BarChart3 size={15}/><span>Peak day</span><strong>{number(model.peak)}</strong></div></div>
   </div>;
 }
@@ -60,7 +60,7 @@ export function LiveDashboard({canViewOrders,canViewInventory}:{canViewOrders:bo
       controller=new AbortController();setBusy(true);
       try{
         const response=await fetch("/api/admin/dashboard",{cache:"no-store",signal:controller.signal});
-        if(!response.ok)throw new Error(response.status===403?"Analytics access denied.":"Dashboard connection unavailable.");
+        if(!response.ok){if(!stopped&&(response.status===401||response.status===403))setData(null);throw new Error(response.status===403?"Analytics access denied.":"Dashboard connection unavailable.");}
         const result=await response.json() as DashboardSnapshot;
         if(!stopped){setData(result);setFailure("");}
       }catch(error){if(!stopped&&!controller.signal.aborted)setFailure(error instanceof Error?error.message:"Dashboard unavailable.");}
@@ -84,10 +84,10 @@ export function LiveDashboard({canViewOrders,canViewInventory}:{canViewOrders:bo
     </section>
     {failure?<p className="dashboard-alert" role="alert">{failure} {data?"Showing last available snapshot.":""}</p>:null}
     <section className="dashboard-kpis" aria-label="Key store statistics">
-      <Metric label="Recent orders" color="#60a5fa" icon={<ReceiptText size={20}/>} value={o?number(o.count):"—"} note="Latest 100 WooCommerce orders max">{o?<MiniProgress count={completed} total={o.count} label="Completed" color="#2dd4bf"/>:null}</Metric>
-      <Metric label="Order value" color="#2dd4bf" icon={<TrendingUp size={20}/>} value={<div className="dashboard-money">{o?<Money items={o.currencyTotals}/>:"—"}</div>} note="Processing / completed · not net revenue">{o?<MiniProgress count={completed+processing} total={o.count} label="Processing + completed" color="#2dd4bf"/>:null}</Metric>
-      <Metric label="Catalog items" color="#a78bfa" icon={<Boxes size={20}/>} value={i?.total!=null?number(i.total):"—"} note="Provider-reported total">{i?<MiniProgress count={i.inStock} total={i.sampleCount} label="In stock (sample)" color="#a78bfa"/>:null}</Metric>
-      <Metric label="Low stock" color="#fbbf24" icon={<AlertTriangle size={20}/>} value={i?number(i.lowStock):"—"} note={"Tracked stock ≤ 3 · "+(i?.sampleCount??15)+"-item sample"}>{i?<MiniProgress count={i.lowStock} total={i.sampleCount} label="Low stock (sample)" color="#fbbf24"/>:null}</Metric>
+      <Metric label="Recent orders" color="#60a5fa" icon={<ReceiptText size={20}/>} valueKey={String(o?.count??"unavailable")} value={o?number(o.count):"—"} note="Latest 100 WooCommerce orders max">{o?<MiniProgress count={completed} total={o.count} label="Completed" color="#2dd4bf"/>:null}</Metric>
+      <Metric label="Order value" color="#2dd4bf" icon={<TrendingUp size={20}/>} valueKey={JSON.stringify(o?.currencyTotals??null)} value={<div className="dashboard-money">{o?<Money items={o.currencyTotals}/>:"—"}</div>} note="Processing / completed · not net revenue">{o?<MiniProgress count={completed+processing} total={o.count} label="Processing + completed" color="#2dd4bf"/>:null}</Metric>
+      <Metric label="Catalog items" color="#a78bfa" icon={<Boxes size={20}/>} valueKey={String(i?.total??"unavailable")} value={i?.total!=null?number(i.total):"—"} note="Provider-reported total">{i?<MiniProgress count={i.inStock} total={i.sampleCount} label="In stock (sample)" color="#a78bfa"/>:null}</Metric>
+      <Metric label="Low stock" color="#fbbf24" icon={<AlertTriangle size={20}/>} valueKey={String(i?.lowStock??"unavailable")} value={i?number(i.lowStock):"—"} note={"Tracked stock ≤ 3 · "+(i?.sampleCount??15)+"-item sample"}>{i?<MiniProgress count={i.lowStock} total={i.sampleCount} label="Low stock (sample)" color="#fbbf24"/>:null}</Metric>
     </section>
     <section className="dash-main-grid">
       <article className="admin-panel dashboard-panel dash-enter dash-activity-panel"><PanelHeader kicker="PERFORMANCE" title="Order activity" icon={<BarChart3 size={20}/>}/><p className="dashboard-muted">Beirut dates · latest 100 orders; earlier orders may be outside this sample.</p>{o?<ActivityChart days={o.days}/>:<Placeholder busy={busy}>Order activity unavailable.</Placeholder>}</article>
