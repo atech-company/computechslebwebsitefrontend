@@ -34,11 +34,11 @@ export function OrderEditor({order,onCancel,onSaved}:{order:AdminOrder|null;onCa
   }
   async function save(event:FormEvent){
     event.preventDefault();if(busy)return;setError("");
-    const changes=lines.flatMap(line=>{
+    const changes=lines.flatMap<{product_id:number;quantity:number}|{id:number;quantity:number;subtotal?:string;total?:string}>(line=>{
       if(line.kind==="new")return [{product_id:line.product_id,quantity:line.quantity}];
       if(line.removed)return [{id:line.id,quantity:0}];
       const before=order?.line_items.find(item=>item.id===line.id);
-      if(before&&before.quantity===line.quantity&&before.subtotal===line.subtotal&&before.total===line.total)return [];
+      if(before&&before.quantity===line.quantity&&(before.subtotal??"")===line.subtotal&&(before.total??"")===line.total)return [];
       return [{id:line.id,quantity:line.quantity,subtotal:line.subtotal,total:line.total}];
     });
     if(!order&&(!billing.first_name?.trim()||!billing.email?.trim()||!lines.length)){setError("Enter the billing first name, email and at least one product.");return;}
