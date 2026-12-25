@@ -13,6 +13,7 @@ import type { StoreCategory } from "@/types/woocommerce";
 
 export function SiteShell({
   children,
+  cartEnabled = true,
   categories,
   locale,
   sponsorCampaign,
@@ -26,6 +27,7 @@ export function SiteShell({
   whatsappUrl,
 }: {
   children: React.ReactNode;
+  cartEnabled?: boolean;
   categories: StoreCategory[];
   locale?: string;
   sponsorCampaign?: SponsorCampaign | null;
@@ -42,11 +44,11 @@ export function SiteShell({
     <>
       <AnnouncementBar message={announcement} />
       {seasonalEnabled ? <ChristmasExperience /> : null}
-      <SiteHeader categories={categories} logoUrl={logoUrl} whatsappUrl={whatsappUrl} />
+      <SiteHeader categories={categories} logoUrl={logoUrl} whatsappUrl={whatsappUrl} cartEnabled={cartEnabled} />
       <main className="flex-1 pb-[calc(4.5rem+env(safe-area-inset-bottom))] lg:pb-0"><PageTransition>{children}</PageTransition></main>
       <SiteFooter note={footerNote} supportEmail={supportEmail} returnsUrl={returnsUrl} privacyUrl={privacyUrl} />
-      <DeferredCartDrawer />
-      <BottomNav />
+      {cartEnabled ? <DeferredCartDrawer /> : null}
+      <BottomNav cartEnabled={cartEnabled} />
       <CompareBar />
       <WhatsAppButton href={whatsappUrl} />
       {sponsorCampaign && locale ? (

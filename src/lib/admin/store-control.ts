@@ -143,16 +143,25 @@ export async function getStoreControlAdminView(): Promise<StoreControlAdminView>
 export async function saveStoreControlSettings(input: StoreControlSettings, actorId: number) {
   await ensureAdminSchema();
   const current = await getStoreControlSettings();
+  const shopifyDomain = cleanShopifyDomain(input.shopifyDomain).toLowerCase();
+  const sameShopifyStore = shopifyDomain === current.shopifyDomain.toLowerCase();
   const merged = storeControlSchema.parse({
     ...current,
     ...input,
-    shopifyDomain: cleanShopifyDomain(input.shopifyDomain),
+    shopifyDomain,
     wooConsumerKey: input.wooConsumerKey || current.wooConsumerKey,
     wooConsumerSecret: input.wooConsumerSecret || current.wooConsumerSecret,
     wooMediaApplicationPassword: input.wooMediaApplicationPassword || current.wooMediaApplicationPassword,
-    shopifyAdminAccessToken: input.shopifyAdminAccessToken || current.shopifyAdminAccessToken,
-    shopifyStorefrontAccessToken: input.shopifyStorefrontAccessToken || current.shopifyStorefrontAccessToken,
+    shopifyAdminAccessToken: input.shopifyAdminAccessToken || (sameShopifyStore ? current.shopifyAdminAccessToken : ""),
+    shopifyStorefrontAccessToken: input.shopifyStorefrontAccessToken || (sameShopifyStore ? current.shopifyStorefrontAccessToken : ""),
   });
+  if (shopifyDomain && !/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.myshopify\.com$/.test(shopifyDomain)) {
+    throw new Error("Enter the store’s myshopify.com domain.");
+  }
+  if (merged.primarySource === "shopify") {
+    const { verifyShopifyStorefront } = await import("@/lib/admin/storefront-catalog");
+    await verifyShopifyStorefront(merged);
+  }
   const stored: Record<string, unknown> = { ...merged };
   for (const key of secretKeys) stored[key] = encrypt(merged[key]);
   await getAdminDb().execute(
@@ -181,17 +190,13 @@ export async function testStoreConnection(provider: CommerceSource): Promise<Con
       if (!response.ok) throw new Error(data?.message || `WooCommerce returned ${response.status}.`);
       return { ok: true, provider, label: "WooCommerce connected", detail: data?.environment?.version ? `WooCommerce ${data.environment.version}` : settings.wooUrl, latencyMs: Date.now() - started };
     }
-    if (!settings.shopifyDomain || !settings.shopifyAdminAccessToken) throw new Error("Add the Shopify store domain and Admin API token.");
-    const response = await fetch(`https://${settings.shopifyDomain}/admin/api/${settings.shopifyApiVersion}/graphql.json`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "X-Shopify-Access-Token": settings.shopifyAdminAccessToken },
-      body: JSON.stringify({ query: "query StoreConnection { shop { name myshopifyDomain } }" }),
-      cache: "no-store",
-      signal: AbortSignal.timeout(12000),
-    });
-    const data = await response.json().catch(() => null) as { data?: { shop?: { name?: string; myshopifyDomain?: string } }; errors?: Array<{ message?: string }> } | null;
-    if (!response.ok || data?.errors?.length || !data?.data?.shop) throw new Error(data?.errors?.[0]?.message || `Shopify returned ${response.status}.`);
-    return { ok: true, provider, label: "Shopify connected", detail: data.data.shop.name || data.data.shop.myshopifyDomain || settings.shopifyDomain, latencyMs: Date.now() - started };
+    const { verifyShopifyStorefront } = await import("@/lib/admin/storefront-catalog");
+    const count = await verifyShopifyStorefront(settings);
+    return {
+      ok: true, provider, label: "Shopify Storefront API connected",
+      detail: count ? settings.shopifyDomain : "No products are published to this Storefront API channel.",
+      latencyMs: Date.now() - started,
+    };
   } catch (error) {
     return { ok: false, provider, label: "Connection failed", detail: error instanceof Error ? error.message : "Unknown connection error", latencyMs: Date.now() - started };
   }

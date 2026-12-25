@@ -1,5 +1,6 @@
 import { cache } from "react";
 import { getRuntimeStoreControlSettings } from "@/lib/admin/store-control";
+import { getAlternativeCatalog, listProviderProducts, providerTerms } from "@/lib/admin/storefront-catalog";
 import { storeFetch } from "@/lib/woocommerce/store-client";
 import { normalizeProduct, normalizeProducts } from "@/lib/woocommerce/normalize";
 import { formatMoney, formatProductDisplayName } from "@/lib/utils";
@@ -48,6 +49,9 @@ export async function getProducts(params: ProductListParams = {}): Promise<{
   total: number;
   totalPages: number;
 }> {
+  const catalog = params.fresh ? await getAlternativeCatalog(true) : await getAlternativeCatalog();
+  if (catalog) return listProviderProducts(catalog, params);
+
   const query: Record<string, string | number | boolean | undefined> = {
     page: params.page ?? 1,
     per_page: params.perPage ?? 12,
@@ -104,6 +108,8 @@ export const getProductBySlug = cache(async function getProductBySlug(
 export async function getProductById(
   id: number,
 ): Promise<ProductCardModel | null> {
+  const catalog = await getAlternativeCatalog();
+  if (catalog) return catalog.find((product) => product.id === id) ?? null;
   const revalidate = await catalogRevalidate();
   const result = await storeFetch<StoreProduct>({
     path: `/products/${id}`,
@@ -117,6 +123,16 @@ export async function getRelatedProducts(
   id: number,
   perPage = 8,
 ): Promise<ProductCardModel[]> {
+  const catalog = await getAlternativeCatalog();
+  if (catalog) {
+    const product = catalog.find((item) => item.id === id);
+    const listed = listProviderProducts(catalog, { perPage: catalog.length }).products.filter((item) => item.id !== id);
+    const categories = new Set(product?.categories.map((item) => item.id));
+    return [
+      ...listed.filter((item) => item.categories.some((category) => categories.has(category.id))),
+      ...listed.filter((item) => !item.categories.some((category) => categories.has(category.id))),
+    ].slice(0, perPage);
+  }
   const revalidate = await catalogRevalidate();
   const result = await storeFetch<StoreProduct[]>({
     path: "/products",
@@ -137,6 +153,8 @@ function uniqueById<T extends { id: number }>(items: T[]): T[] {
 }
 
 const fetchAllCategories = cache(async function fetchAllCategories() {
+  const catalog = await getAlternativeCatalog();
+  if (catalog) return providerTerms(catalog, "categories");
   const revalidate = await catalogRevalidate(2);
   const result = await storeFetch<StoreCategory[]>({
     path: "/products/categories",
@@ -206,6 +224,8 @@ export const getBrands = cache(async function getBrands(
   perPage = 100,
   hideEmpty = true,
 ): Promise<StoreBrand[]> {
+  const catalog = await getAlternativeCatalog();
+  if (catalog) return providerTerms(catalog, "brands").slice(0, perPage);
   const revalidate = await catalogRevalidate(2);
   const result = await storeFetch<StoreBrand[]>({
     path: "/products/brands",
@@ -225,6 +245,7 @@ export async function getBrandBySlug(
 }
 
 export async function getProductAttributes() {
+  if ((await getRuntimeStoreControlSettings()).primarySource !== "woocommerce") return [];
   const revalidate = await catalogRevalidate(3);
   const result = await storeFetch<
     Array<{
@@ -282,6 +303,13 @@ export async function getCollectionData(params: {
 
 export async function getSearchSuggestions(term: string, limit = 8) {
   if (!term.trim()) return { products: [] as Array<{ id: number; name: string; slug: string; formattedPrice: string; image: { src: string; alt: string } | null; brands: Array<{ id: number; name: string; slug: string }> }>, categories: [] as StoreCategory[] };
+  if ((await getRuntimeStoreControlSettings()).primarySource !== "woocommerce") {
+    const result = await searchSuggestions(term, Math.min(10, Math.max(1, limit)));
+    return {
+      categories: result.categories,
+      products: result.products.map(({ id, name, slug, formattedPrice, image, brands }) => ({ id, name, slug, formattedPrice, image, brands })),
+    };
+  }
   const revalidate = await catalogRevalidate(5);
   const [productsResult, categories] = await Promise.all([
     storeFetch<Array<Pick<StoreProduct, "id" | "name" | "slug" | "prices" | "images" | "brands">>>({

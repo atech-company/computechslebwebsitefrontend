@@ -29,14 +29,15 @@ export function ProductGallery({
   const labelId = useId();
   const safeImages = images.length > 0 ? images : [{ id: 0, src: "", alt: productName }];
   const [activeIndex, setActiveIndex] = useState(0);
-  const [loaded, setLoaded] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [imageState, setImageState] = useState<{ src: string; loaded: boolean }>();
   const [zoomOpen, setZoomOpen] = useState(false);
   const thumbsRef = useRef<HTMLDivElement>(null);
   const pointerX = useRef<number | null>(null);
 
   const count = safeImages.length;
   const active = safeImages[Math.min(activeIndex, count - 1)];
+  const loaded = imageState?.src === active?.src && imageState?.loaded === true;
+  const failed = imageState?.src === active?.src && imageState?.loaded === false;
 
   const goTo = useCallback(
     (index: number) => {
@@ -47,15 +48,31 @@ export function ProductGallery({
   );
 
   useEffect(() => {
-    setLoaded(false);
-    setFailed(false);
-  }, [active?.src]);
+    if (!zoomOpen) return;
+    const onEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setZoomOpen(false);
+    };
+    window.addEventListener("keydown", onEscape);
+    return () => window.removeEventListener("keydown", onEscape);
+  }, [zoomOpen]);
 
   useEffect(() => {
-    const thumb = thumbsRef.current?.querySelector<HTMLElement>(
+    const track = thumbsRef.current;
+    const thumb = track?.querySelector<HTMLElement>(
       `[data-thumb-index="${activeIndex}"]`,
     );
-    thumb?.scrollIntoView({ inline: "nearest", block: "nearest", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    if (!track || !thumb) return;
+    const frame = track.getBoundingClientRect();
+    const item = thumb.getBoundingClientRect();
+    const offset = item.left < frame.left
+      ? item.left - frame.left
+      : Math.max(0, item.right - frame.right);
+    if (offset) {
+      track.scrollBy({
+        left: offset,
+        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth",
+      });
+    }
   }, [activeIndex]);
 
   function onPointerDown(event: React.PointerEvent) {
@@ -108,7 +125,7 @@ export function ProductGallery({
       </p>
 
       <div
-        className="relative aspect-[4/3] w-full min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-slate-50 lg:aspect-auto lg:h-[min(520px,52vw)] dark:border-slate-800 dark:bg-slate-900"
+        className="storefront-edge relative aspect-[4/3] w-full min-w-0 overflow-hidden border border-slate-200 bg-slate-50 lg:aspect-auto lg:h-[min(520px,52vw)] dark:border-slate-800 dark:bg-slate-900"
         data-testid="product-gallery-stage"
         onPointerDown={onPointerDown}
         onPointerUp={onPointerUp}
@@ -129,11 +146,8 @@ export function ProductGallery({
             priority
             sizes="(max-width: 1024px) 100vw, 52vw"
             className={cn("store-gallery-image object-contain object-center", loaded && "is-loaded")}
-            onLoad={() => setLoaded(true)}
-            onError={() => {
-              setFailed(true);
-              setLoaded(true);
-            }}
+            onLoad={() => setImageState({ src: active.src, loaded: true })}
+            onError={() => setImageState({ src: active.src, loaded: false })}
           />
         ) : (
           <div className="flex h-full flex-col items-center justify-center gap-2 text-sm text-muted">

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   session: vi.fn(), audit: vi.fn(), remove: vi.fn(), settings: vi.fn(),
-  storefront: vi.fn(), tag: vi.fn(), path: vi.fn(), brand: vi.fn(),
+  storefront: vi.fn(), alternative: vi.fn(), tag: vi.fn(), path: vi.fn(), brand: vi.fn(),
   categories: vi.fn(), brands: vi.fn(), productPage: vi.fn(),
 }));
 vi.mock("next/cache", () => ({ revalidateTag: mocks.tag, revalidatePath: mocks.path }));
@@ -15,6 +15,10 @@ vi.mock("@/lib/admin/commerce", () => ({
 }));
 vi.mock("@/lib/admin/store-control", () => ({ getStoreControlSettings: mocks.settings }));
 vi.mock("@/lib/woocommerce/store-client", () => ({ storeFetch: mocks.storefront }));
+vi.mock("@/lib/admin/storefront-catalog", () => ({
+  getAlternativeCatalog: mocks.alternative,
+  providerProductId: (_source: string, id: number) => 2_000_000_000_000_000 + id,
+}));
 import { DELETE, GET } from "./route";
 
 const request = () => new Request("https://computechsleb.com/api/admin/commerce/products", {
@@ -45,7 +49,8 @@ describe("product deletion visibility", () => {
   });
   it("does not delete from a second provider by guessing product identity", async () => {
     mocks.settings.mockResolvedValue({ primarySource: "database" });
-    expect(await (await DELETE(request())).json()).toMatchObject({ storefrontVerified: false, warnings: [expect.stringContaining("not WooCommerce")] });
+    mocks.alternative.mockResolvedValue([]);
+    expect(await (await DELETE(request())).json()).toMatchObject({ storefrontVerified: true, warnings: [] });
     expect(mocks.remove).toHaveBeenCalledExactlyOnceWith(42, "database");
     expect(mocks.storefront).not.toHaveBeenCalled();
   });

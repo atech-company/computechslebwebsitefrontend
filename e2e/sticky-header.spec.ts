@@ -2,6 +2,9 @@ import { test, expect } from "@playwright/test";
 
 for (const width of [390, 768, 1440]) {
   test(`sticky header stays aligned at ${width}px`, async ({ page }) => {
+    await page.route("**/api/search?*", (route) => route.fulfill({
+      json: { products: [{ id: 1, name: "Test laptop", slug: "test-laptop", formattedPrice: "$100.00", image: null, brands: [] }], categories: [] },
+    }));
     await page.setViewportSize({ width, height: 800 });
     await page.goto("/en/about");
     const header = page.locator(".store-sticky-header");
@@ -39,6 +42,7 @@ for (const width of [390, 768, 1440]) {
       const searchBox = await search.boundingBox();
       expect(searchBox!.x).toBeGreaterThanOrEqual(after!.x + after!.width - 1);
       expect(searchBox!.x + searchBox!.width).toBeLessThanOrEqual(controls!.x + 1);
+      await search.locator("input").click();
       await search.locator("input").fill("laptop");
       const results = header.locator(".store-header-search-results");
       await expect(results).toBeVisible();

@@ -6,8 +6,8 @@ import type { CommerceSource, ConnectionResult, StoreControlAdminView, StoreCont
 
 const providers: Array<{ key: CommerceSource; title: string; detail: string; icon: typeof Store }> = [
   { key: "woocommerce", title: "WooCommerce", detail: "Products, orders, checkout, inventory, and customers from WordPress.", icon: Store },
-  { key: "shopify", title: "Shopify", detail: "Products and inventory through Shopify Admin and Storefront GraphQL APIs.", icon: Globe2 },
-  { key: "database", title: "Internal database", detail: "Products managed entirely by this dashboard without an external catalog.", icon: Database },
+  { key: "shopify", title: "Shopify", detail: "Show products published to Shopify’s Storefront API. Customers buy through Shopify.", icon: Globe2 },
+  { key: "database", title: "Custom admin", detail: "Show published products from this dashboard. Use WhatsApp orders or catalog-only mode.", icon: Database },
 ];
 
 type SecretName = keyof StoreControlAdminView["secrets"];
@@ -90,8 +90,8 @@ export function StoreControlWorkspace({ initial }: { initial: StoreControlAdminV
 
       <div className="admin-control-grid">
         <section className="admin-panel admin-control-panel is-wide">
-          <div className="admin-control-title"><span><Server size={18}/></span><div><h3>Primary data source</h3><p>The storefront and dashboard read products from this provider.</p></div></div>
-          <div className="admin-provider-grid">{providers.map((provider) => <button type="button" key={provider.key} className={form.primarySource === provider.key ? "admin-provider-card is-selected" : "admin-provider-card"} onClick={() => selectPrimary(provider.key)}><provider.icon size={22}/><b>{provider.title}</b><small>{provider.detail}</small><i>{form.primarySource === provider.key ? <CheckCircle2 size={17}/> : null}</i></button>)}</div>
+          <div className="admin-control-title"><span><Server size={18}/></span><div><h3>Primary data source</h3><p>Save to switch the storefront and dashboard product catalog. Order and customer records stay with WooCommerce.</p></div></div>
+          <div className="admin-provider-grid">{providers.map((provider) => <button type="button" key={provider.key} aria-pressed={form.primarySource === provider.key} className={form.primarySource === provider.key ? "admin-provider-card is-selected" : "admin-provider-card"} onClick={() => selectPrimary(provider.key)}><provider.icon size={22}/><b>{provider.title}</b><small>{provider.detail}</small><i>{form.primarySource === provider.key ? <CheckCircle2 size={17}/> : null}</i></button>)}</div>
         </section>
 
         <section className="admin-panel admin-control-panel">
@@ -117,6 +117,7 @@ export function StoreControlWorkspace({ initial }: { initial: StoreControlAdminV
           <div className="admin-control-title"><span><Globe2 size={18}/></span><div><h3>Shopify</h3><p>Use the myshopify.com domain. Tokens are encrypted and never returned to the browser.</p></div><button className="admin-quiet" disabled={testing === "shopify"} onClick={() => void test("shopify")}><PlugZap size={14}/>{testing === "shopify" ? "Testing…" : "Test connection"}</button></div>
           <div className="admin-connection-fields"><label>Store domain<input className="admin-input" value={form.shopifyDomain} onChange={(event) => setForm({ ...form, shopifyDomain: event.target.value })} placeholder="your-store.myshopify.com"/></label><label>API version<input className="admin-input" value={form.shopifyApiVersion} onChange={(event) => setForm({ ...form, shopifyApiVersion: event.target.value })} placeholder="2026-07"/></label><label>Admin API access token {configured("shopifyAdminAccessToken")}<input className="admin-input" type="password" value={form.shopifyAdminAccessToken} onChange={(event) => setForm({ ...form, shopifyAdminAccessToken: event.target.value })} placeholder={secrets.shopifyAdminAccessToken ? "Leave blank to keep saved token" : "shpat_…"}/></label><label>Storefront access token {configured("shopifyStorefrontAccessToken")}<input className="admin-input" type="password" value={form.shopifyStorefrontAccessToken} onChange={(event) => setForm({ ...form, shopifyStorefrontAccessToken: event.target.value })} placeholder={secrets.shopifyStorefrontAccessToken ? "Leave blank to keep saved token" : "Public Storefront token"}/></label></div>
           <ConnectionStatus result={results.shopify}/>
+          <p className="admin-control-note">Use the public Storefront API token for the catalog. Publish the products to both the token’s sales channel and Online Store so shoppers can buy them. The Admin API token enables product management in this dashboard.</p>
         </section>
 
         <section className="admin-panel admin-control-panel">

@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    ".tmp-extract-slugs.js",
+    ".tmp-inspect-gallery.js",
+    "test-results/**",
   ]),
 ]);
 

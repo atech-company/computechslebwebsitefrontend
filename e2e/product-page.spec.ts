@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 
-const ELITE = "/en/product/hp-elitebook-x360-1040-touchscreen";
-const ELITE_AR = "/ar/product/hp-elitebook-x360-1040-touchscreen";
+const PRODUCT = "/en/product/elegoo-centauri-carbon-2-combo-fdm-3d-printer";
+const PRODUCT_AR = "/ar/product/elegoo-centauri-carbon-2-combo-fdm-3d-printer";
 const VIEWPORTS = [390, 768, 1440];
 
 async function dismissSponsor(page: Page) {
@@ -28,9 +28,9 @@ async function openProduct(page: Page, path: string) {
 
 test.describe("product details layout", () => {
   for (const width of VIEWPORTS) {
-    test(`EliteBook has no page overflow at ${width}px`, async ({ page }) => {
+    test(`product details have no page overflow at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
-      const errors = await openProduct(page, ELITE);
+      const errors = await openProduct(page, PRODUCT);
 
       const heading = page.locator("h1").first();
       await expect(heading).toBeVisible();
@@ -78,7 +78,7 @@ test.describe("product details layout", () => {
 
   test("Arabic layout does not overflow", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await openProduct(page, ELITE_AR);
+    await openProduct(page, PRODUCT_AR);
     await expect(page.locator("[dir=rtl]").first()).toBeVisible();
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - window.innerWidth,
@@ -89,7 +89,7 @@ test.describe("product details layout", () => {
   test("dark theme does not overflow", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.addInitScript(() => localStorage.setItem("theme", "dark"));
-    await openProduct(page, ELITE);
+    await openProduct(page, PRODUCT);
     await page.locator("html").evaluate((el) => el.classList.add("dark"));
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - window.innerWidth,
@@ -99,7 +99,7 @@ test.describe("product details layout", () => {
 
   test("add to cart control remains usable", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
-    await openProduct(page, ELITE);
+    await openProduct(page, PRODUCT);
     const add = page.getByRole("button", { name: /add to cart/i }).first();
     await expect(add).toBeVisible();
     await add.click();

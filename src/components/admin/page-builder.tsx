@@ -27,8 +27,15 @@ export function PageBuilder({ initial }: { initial: AdminPage[] }) {
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
-    if (!page.id) { setRevisions([]); return; }
-    fetch(`/api/admin/pages/revisions?pageId=${page.id}`).then((response) => response.ok ? response.json() : null).then((data: { revisions?: Revision[] } | null) => setRevisions(data?.revisions || [])).catch(() => undefined);
+    const controller = new AbortController();
+    const request = page.id
+      ? fetch(`/api/admin/pages/revisions?pageId=${encodeURIComponent(page.id)}`, { signal: controller.signal })
+        .then((response) => response.ok ? response.json() as Promise<{ revisions?: Revision[] }> : null)
+      : Promise.resolve(null);
+    void request.then((data) => {
+      if (!controller.signal.aborted) setRevisions(data?.revisions || []);
+    }).catch(() => undefined);
+    return () => controller.abort();
   }, [page.id, page.version]);
 
   function updateBlock(index: number, patch: Partial<AdminBlock>) {

@@ -215,6 +215,8 @@ export interface StoreCheckout {
 
 /** Normalized product for UI */
 export interface ProductCardModel {
+  source?: "shopify" | "database";
+  purchaseUrl?: string;
   id: number;
   name: string;
   slug: string;

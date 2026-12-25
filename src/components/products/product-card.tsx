@@ -17,6 +17,7 @@ import { Link } from "@/i18n/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ProductPrice } from "@/components/products/product-price";
+import { ProviderPurchaseAction } from "@/components/products/provider-purchase-action";
 import { useAddToCart } from "@/hooks/use-cart";
 import { useCompareStore } from "@/stores/compare-store";
 import { useUiStore } from "@/stores/ui-store";
@@ -104,7 +105,7 @@ export function ProductCard({
       data-locale={locale}
     >
       <div
-        className="catalog-stage relative aspect-[5/4] overflow-hidden border-b border-border bg-transparent sm:aspect-[4/3]"
+        className="catalog-stage relative overflow-hidden border-b border-border bg-transparent"
         onPointerEnter={(event) => {
           if (event.pointerType !== "mouse") return;
           setHoveringImage(true);
@@ -118,7 +119,7 @@ export function ProductCard({
           aria-label={displayName}
         >
           {primarySrc ? (
-            <span className="absolute inset-0 py-2 ps-2 pe-11 sm:p-3">
+            <span className="absolute inset-0 py-2 ps-2 pe-8 sm:p-3">
               <span className="relative block h-full w-full">
                 <Image
                   src={primarySrc}
@@ -253,7 +254,9 @@ export function ProductCard({
             <Eye className="h-4 w-4" />
             <span className="product-card-quick-label">{t("quickView")}</span>
           </Button>
-          {product.hasOptions ? (
+          {product.source ? (
+            <ProviderPurchaseAction product={product} className="h-9 min-w-0 px-2 text-xs" />
+          ) : product.hasOptions ? (
             <Button asChild size="sm" className="w-full min-w-0 px-2 sm:px-3">
               <Link href={`/product/${product.slug}`}>
                 <Settings2 className="h-4 w-4" />

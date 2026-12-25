@@ -34,6 +34,8 @@
     "totalAmount": "المبلغ الإجمالي",
     "youSave": "وفّرت {amount}",
     "buyNow": "اشترِ الآن",
+    "buyOnShopify": "اشترِ عبر شوبيفاي",
+    "catalogOnly": "للعرض فقط",
     "outOfStock": "غير متوفر",
     "inStock": "متوفر",
     "sku": "رمز المنتج",

@@ -32,10 +32,11 @@ export function fetchCartFromApi() {
   );
 }
 
-export function useCartQuery() {
+export function useCartQuery(enabled = true) {
   const qc = useQueryClient();
   return useQuery({
     queryKey: ["cart"],
+    enabled,
     queryFn: async () => {
       const cart = await fetchCartFromApi();
       const previous = qc.getQueryData<StoreCart>(["cart"]);

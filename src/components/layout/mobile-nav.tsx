@@ -72,7 +72,7 @@ export function MobileNav({ categories, whatsappUrl }: MobileNavProps) {
         if (!next) setExpanded(null);
       }}
     >
-      <SheetContent side="left" className="depth-panel w-[min(100%,22rem)] gap-0 p-0">
+      <SheetContent side={locale === "ar" ? "right" : "left"} className="storefront-sheet depth-panel w-[min(100%,22rem)] gap-0 p-0">
         <SheetHeader className="border-b border-black/[0.08] px-5 py-4 text-left dark:border-white/10">
           <SheetTitle className="font-semibold tracking-[0.12em] text-[#1d1d1f] dark:text-[#f5f5f7]">
             COMPUTECHS

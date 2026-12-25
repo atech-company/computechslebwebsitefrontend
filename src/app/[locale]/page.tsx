@@ -20,6 +20,7 @@ import { readCampaignFile } from "@/lib/homepage/campaign-admin";
 import { resolveHeroSlides } from "@/lib/homepage/hero-slides";
 import homepage from "../../../content/homepage.json";
 import { getServerEnv } from "@/lib/env";
+import { getRuntimeStoreControlSettings } from "@/lib/admin/store-control";
 
 type Props = { params: Promise<{ locale: string }> };
 
@@ -56,6 +57,7 @@ export default async function HomePage({ params }: Props) {
   setRequestLocale(locale);
   const t = await getTranslations("home");
 
+  const commerceRequest = getRuntimeStoreControlSettings();
   const [dealsResult, featuredResult, categoriesResult, brandsResult] = await Promise.allSettled([
     getProducts({ onSale: true, perPage: 8, orderby: "date", order: "desc" }),
     getProducts({ perPage: 16, orderby: "popularity", order: "desc" }),
@@ -70,14 +72,15 @@ export default async function HomePage({ params }: Props) {
   const brands = brandsResult.status === "fulfilled" ? brandsResult.value : [];
   const catalogUnavailable = [dealsResult, featuredResult, categoriesResult, brandsResult].some((result) => result.status === "rejected");
 
-  const campaignFile = await readCampaignFile().catch(() => undefined);
-  const hero = resolveHeroSlides({
+  const useWooCampaigns = (await commerceRequest).primarySource === "woocommerce";
+  const campaignFile = useWooCampaigns ? await readCampaignFile().catch(() => undefined) : undefined;
+  const hero = useWooCampaigns ? resolveHeroSlides({
     deals: deals.products,
     featured: featured.products,
     ctaFallback: t("shopNow"),
     locale,
     file: campaignFile,
-  });
+  }) : null;
   const topCategories = categories.filter((c) => c.parent === 0).slice(0, 8);
   const dealIds = new Set(deals.products.map((product) => product.id));
   const featuredProducts = featured.products
@@ -166,10 +169,26 @@ export default async function HomePage({ params }: Props) {
           __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
         }}
       />
-      <CategoryShowcase slides={hero.slides} locale={locale} />
+      {hero ? <CategoryShowcase slides={hero.slides} locale={locale} /> : (
+        <section className="site-container py-5 sm:py-8">
+          <div className="storefront-edge bg-midnight px-6 py-10 text-white sm:px-10 sm:py-14">
+            <h1 className="text-3xl font-semibold tracking-tight sm:text-5xl">
+              {locale === "ar" ? "تسوّق مع كمبيوتركس" : "Shop Computechs"}
+            </h1>
+            <Link href="/shop" className="mt-5 inline-flex min-h-11 items-center rounded-xl bg-electric px-4 font-medium">{t("shopNow")}</Link>
+          </div>
+          {topCategories.length ? (
+            <div className="mt-4 flex flex-wrap gap-2">
+              {topCategories.map((category) => (
+                <Link key={category.id} href={`/category/${category.slug}`} className="inline-flex min-h-11 items-center rounded-xl border border-border bg-card px-4 text-sm font-medium hover:text-accent">{category.name}</Link>
+              ))}
+            </div>
+          ) : null}
+        </section>
+      )}
       {catalogUnavailable ? <p role="status" className="site-container py-4 text-center text-sm text-muted">{locale === "ar" ? "بعض المنتجات غير متاحة مؤقتاً. يرجى المحاولة مجدداً." : "Some catalog sections are temporarily unavailable. Please try again shortly."}</p> : null}
 
-      <section className="content-auto-section bg-surface-subtle py-10 lg:py-16">
+      {deals.products.length ? <section className="content-auto-section bg-surface-subtle py-10 lg:py-16">
         <div className="site-container">
           <FadeIn>
             <SectionHeading
@@ -180,17 +199,17 @@ export default async function HomePage({ params }: Props) {
             <ProductGrid products={deals.products} locale={locale} />
           </FadeIn>
         </div>
-      </section>
+      </section> : null}
 
-      <section className="site-container content-auto-section py-8 sm:py-12">
-        <div className="overflow-hidden rounded-[1.5rem] border border-border">
+      {hero ? <section className="site-container content-auto-section py-8 sm:py-12">
+        <div className="storefront-edge overflow-hidden border border-border">
           <HomeHero
             slides={hero.slides}
             settings={hero.settings}
             browseLabel={t("explore")}
           />
         </div>
-      </section>
+      </section> : null}
 
       <PublishedBlocks locale={locale as "en" | "ar"} />
 
@@ -205,7 +224,7 @@ export default async function HomePage({ params }: Props) {
         </FadeIn>
       </section>
 
-      <section className="site-container content-auto-section grid gap-4 py-10 md:grid-cols-3">
+      {useWooCampaigns ? <section className="site-container content-auto-section grid gap-4 py-10 md:grid-cols-3">
         {homepage.promoBanners.map((banner, index) => (
           <Link
             key={banner.title}
@@ -216,7 +235,7 @@ export default async function HomePage({ params }: Props) {
             <p className="mt-2 text-sm opacity-80">{banner.subtitle}</p>
           </Link>
         ))}
-      </section>
+      </section> : null}
 
       <section className="site-container content-auto-section py-10 lg:py-16">
         <FadeIn>

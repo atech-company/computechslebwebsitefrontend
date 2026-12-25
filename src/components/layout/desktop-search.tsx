@@ -90,7 +90,7 @@ export function DesktopSearch() {
       {open && value.trim().length >= 2 ? (
         <div
           id="desktop-search-results"
-          className="store-header-search-results absolute inset-x-0 top-[calc(100%+0.5rem)] z-50 overflow-hidden rounded-xl border border-border bg-card p-2"
+          className="store-header-search-results absolute inset-x-0 top-[calc(100%+0.5rem)] z-50 overflow-hidden border border-border bg-card p-2"
           onMouseDown={() => {
             if (blurTimer.current) window.clearTimeout(blurTimer.current);
           }}

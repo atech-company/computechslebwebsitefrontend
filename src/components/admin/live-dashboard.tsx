@@ -24,8 +24,32 @@ function MiniProgress({count,total,label,color}:{count:number;total:number;label
   return <div className="dash-mini-progress"><div><span>{label}</span><strong>{total?Math.round(percent)+"%":"—"}</strong></div><div className="dash-progress-track" role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={total?Math.round(percent):undefined}><i style={{width:percent+"%",background:color}}/></div></div>;
 }
 function Ring({items,label}:{items:Array<{label:string;count:number}>;label:string}){
-  const total=items.reduce((n,x)=>n+x.count,0);let offset=0;
-  return <div className="dashboard-ring-layout dash-ring-layout"><svg viewBox="0 0 160 160" role="img" aria-label={label+": "+items.map(x=>x.label+" "+x.count).join(", ")}><circle cx="80" cy="80" r="61" stroke="#26374d" strokeWidth="14" fill="none"/>{items.map(x=>{const length=dashboardPercent(x.count,total),start=offset;offset+=length;return length>0?<circle key={x.label} cx="80" cy="80" r="61" pathLength="100" stroke={colorFor(x.label)} strokeWidth="14" fill="none" strokeDasharray={Math.max(0,length-(length>2&&length<100 ? 0.8 : 0))+" "+(100-Math.max(0,length-(length>2&&length<100 ? 0.8 : 0)))} strokeDashoffset={-start} transform="rotate(-90 80 80)" className="dashboard-ring-segment"/>:null;})}<text x="80" y="80" textAnchor="middle" dominantBaseline="middle" className="dashboard-ring-total">{number(total)}</text><text x="80" y="100" textAnchor="middle" className="dashboard-ring-caption">{label}</text></svg><div className="dash-distribution">{items.map(x=><div key={x.label}><div className="dash-distribution-label"><i style={{background:colorFor(x.label)}}/><span>{x.label}</span><b>{number(x.count)}</b><small>{total?Math.round(dashboardPercent(x.count,total))+"%":"—"}</small></div><div className="dash-progress-track"><i style={{width:dashboardPercent(x.count,total)+"%",background:colorFor(x.label)}}/></div></div>)}</div></div>;
+  const total = items.reduce((sum, item) => sum + item.count, 0);
+  let offset = 0;
+  const segments = [];
+  for (const item of items) {
+    const length = total ? item.count / total * 100 : 0;
+    segments.push({ ...item, length, start: offset });
+    offset += length;
+  }
+  return (
+    <div className="dashboard-ring-layout">
+      <svg viewBox="0 0 140 140" role="img" aria-label={label + ": " + items.map((item) => item.label + " " + item.count).join(", ")}>
+        <circle cx="70" cy="70" r="53" stroke="#26374d" strokeWidth="16" fill="none" />
+        {segments.map(({ label, length, start }, index) => length > 0 && (
+          <circle key={label} cx="70" cy="70" r="53" pathLength="100" stroke={colors[index % colors.length]} strokeWidth="16" fill="none"
+            strokeDasharray={`${length} ${100 - length}`} strokeDashoffset={-start} transform="rotate(-90 70 70)" className="dashboard-ring-segment" />
+        ))}
+        <text x="70" y="70" textAnchor="middle" className="dashboard-ring-total">{total}</text>
+        <text x="70" y="85" textAnchor="middle" className="dashboard-ring-caption">{label}</text>
+      </svg>
+      <div className="dashboard-legend">
+        {items.map((item, index) => (
+          <div key={item.label}><i style={{ background: colors[index % colors.length] }} /><span>{item.label}</span><strong>{item.count}</strong></div>
+        ))}
+      </div>
+    </div>
+  );
 }
 function Money({items}:{items:Array<{currency:string;total:number}>}){
   if(!items.length)return <span className="dash-no-value">No qualifying orders</span>;

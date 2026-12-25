@@ -400,7 +400,7 @@ export function CatalogFilters({
                 </Button>
                 <SheetContent
                   side={locale === "ar" ? "right" : "left"}
-                  className="w-[92vw] max-w-sm overflow-y-auto p-0"
+                  className="storefront-sheet w-[92vw] max-w-sm overflow-y-auto p-0"
                 >
                   <SheetHeader className="sr-only">
                     <SheetTitle>{t("filters")}</SheetTitle>

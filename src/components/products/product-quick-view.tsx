@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { AddToCartButton } from "@/components/products/add-to-cart-button";
 import { ProductPrice } from "@/components/products/product-price";
+import { ProviderPurchaseAction } from "@/components/products/provider-purchase-action";
 import { ProductSpecificationIcon } from "@/components/products/product-specification-icon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -42,7 +43,7 @@ export function ProductQuickView({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="native-scroll max-h-[92vh] max-w-5xl overflow-y-auto border border-border bg-card p-0 shadow-lg">
+      <DialogContent className="storefront-edge native-scroll max-h-[92vh] max-w-5xl overflow-y-auto border border-border bg-card p-0 shadow-lg">
         <div className="grid lg:grid-cols-[0.92fr_1.08fr]">
           <div className="catalog-stage relative min-h-56 overflow-hidden bg-photo-surface sm:min-h-[32rem]">
             <div className="absolute start-8 top-8 z-10 flex flex-wrap gap-2">
@@ -127,7 +128,9 @@ export function ProductQuickView({
             ) : null}
 
             <div className="mt-auto pt-7">
-              {product.hasOptions ? (
+              {product.source ? (
+                <ProviderPurchaseAction product={product} className="w-full" />
+              ) : product.hasOptions ? (
                 <Button asChild size="lg" className="w-full">
                   <Link href={`/product/${product.slug}`}>
                     <Settings2 className="h-4 w-4" />

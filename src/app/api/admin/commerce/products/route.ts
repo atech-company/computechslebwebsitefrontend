@@ -6,6 +6,7 @@ import { canAccess } from "@/lib/admin/permissions";
 import { deleteAdminProduct, getAdminProductCategories, getAdminProductPage, getAdminProducts, saveAdminProduct, updateAdminProductStock } from "@/lib/admin/commerce";
 import { jsonError, jsonOk } from "@/lib/api-response";
 import { getStoreControlSettings } from "@/lib/admin/store-control";
+import { getAlternativeCatalog, providerProductId } from "@/lib/admin/storefront-catalog";
 import { storeFetch } from "@/lib/woocommerce/store-client";
 
 const commerceIdSchema = z.union([z.number().int().positive(), z.string().trim().min(1).max(255)]);
@@ -126,7 +127,14 @@ export async function DELETE(request: Request) {
 
     let storefrontVerified = false;
     if (primarySource !== "woocommerce") {
-      warnings.push("Deleted from the selected admin provider, not WooCommerce. The public storefront currently reads WooCommerce; check Store connections.");
+      try {
+        const catalog = await getAlternativeCatalog(true);
+        const publicId = providerProductId(primarySource, product.id);
+        storefrontVerified = catalog !== null && !catalog.some((item) => item.id === publicId);
+        if (!storefrontVerified) warnings.push("The storefront still returns this product, or the catalog source changed during deletion.");
+      } catch {
+        warnings.push("Deletion accepted, but the public storefront could not be verified.");
+      }
     } else {
       try {
         const { data } = await storeFetch<Array<{ id: number }>>({

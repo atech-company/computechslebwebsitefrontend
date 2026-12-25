@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Image from "next/image";
 import { useLocale, useTranslations } from "next-intl";
 import { Link, useRouter } from "@/i18n/navigation";
@@ -34,14 +34,10 @@ export function SearchDialog() {
   const setOpen = useUiStore((s) => s.setSearchOpen);
   const [q, setQ] = useState("");
   const [active, setActive] = useState(0);
-  const [history, setHistory] = useState<string[]>([]);
+  const [history, setHistory] = useState<string[]>(readHistory);
   const trimmed = q.trim();
   const { data, isFetching } = useSearchSuggestions(q, open);
   const products = data?.products || [];
-
-  useEffect(() => {
-    if (open) setHistory(readHistory());
-  }, [open]);
 
   function remember(term: string) {
     const next = [term, ...readHistory().filter((item) => item !== term)].slice(0, 6);
@@ -57,7 +53,7 @@ export function SearchDialog() {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent className="max-w-xl">
+      <DialogContent className="storefront-edge max-w-xl">
         <DialogHeader>
           <DialogTitle>{t("search")}</DialogTitle>
         </DialogHeader>

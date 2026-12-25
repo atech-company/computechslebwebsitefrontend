@@ -25,7 +25,7 @@ export function CartDrawer() {
 
   return (
     <Sheet open={open} onOpenChange={setOpen}>
-      <SheetContent className="flex w-full flex-col sm:max-w-md">
+      <SheetContent className="storefront-sheet flex w-full flex-col sm:max-w-md">
         <SheetHeader><SheetTitle>{t("title")}</SheetTitle></SheetHeader>
         {addingCount > 0 ? <p className="flex items-center gap-2 text-sm font-medium text-accent" role="status"><LoaderCircle className="h-4 w-4 animate-spin" />{t("adding")}</p> : null}
         {undo ? <p className="flex items-center justify-between gap-2 text-sm">Removed {undo.name}<button type="button" className="font-semibold text-accent" onClick={() => { void addToCart.mutateAsync({ id: undo.id, quantity: undo.quantity }); setUndo(null); }}>Undo</button></p> : null}

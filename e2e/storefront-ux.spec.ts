@@ -1,7 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
+import sponsor from "../content/sponsor-popup.json";
 
 async function disableSeasonalUi(page: Page) {
-  await page.addInitScript(() => localStorage.setItem("computechs-christmas-theme", "off"));
+  await page.addInitScript((id) => {
+    localStorage.setItem("computechs-christmas-theme", "off");
+    localStorage.setItem(`computechs-sponsor:${id}`, String(Date.now()));
+  }, sponsor.id);
 }
 
 for (const width of [390, 768, 1440]) {
@@ -21,7 +25,7 @@ for (const width of [390, 768, 1440]) {
 
     if (width < 1280) {
       await header.getByRole("button", { name: /menu/i }).click();
-      const menu = page.getByRole("dialog");
+      const menu = page.getByRole("dialog", { name: "COMPUTECHS" });
       await expect(menu.getByRole("link", { name: "About Us" })).toBeVisible();
       await expect(menu.getByRole("link", { name: "Contact Us" })).toBeVisible();
       await expect(menu.getByRole("link", { name: /WhatsApp support/i })).toBeVisible();
@@ -39,6 +43,14 @@ for (const width of [390, 768, 1440]) {
     expect(stageBox!.height / cardBox!.height).toBeGreaterThan(0.34);
     await expect(card.locator("canvas")).toHaveCount(0);
     await expect(card.locator(".catalog-stage")).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    await expect(card).toHaveCSS("border-top-left-radius", width < 768 ? "10px" : "14px");
+    const image = card.locator(".store-card-image").first();
+    const longestTransition = () => image.evaluate((element) =>
+      Math.max(...getComputedStyle(element).transitionDuration.split(",").map((value) => parseFloat(value))),
+    );
+    await expect.poll(longestTransition).toBeGreaterThan(0.1);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect.poll(longestTransition).toBeLessThan(0.01);
 
     if (width < 640) {
       const sku = card.getByText(/^SKU\s/i);

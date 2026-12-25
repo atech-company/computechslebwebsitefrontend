@@ -1,5 +1,7 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { CheckoutForm } from "@/components/checkout/checkout-form";
+import { redirect } from "@/i18n/navigation";
+import { getRuntimeStoreControlSettings } from "@/lib/admin/store-control";
 
 type Props = { params: Promise<{ locale: string }> };
 
@@ -14,6 +16,9 @@ export async function generateMetadata({ params }: Props) {
 
 export default async function CheckoutPage({ params }: Props) {
   const { locale } = await params;
+  if ((await getRuntimeStoreControlSettings()).primarySource !== "woocommerce") {
+    redirect({ href: "/shop", locale });
+  }
   setRequestLocale(locale);
   const t = await getTranslations("checkout");
 

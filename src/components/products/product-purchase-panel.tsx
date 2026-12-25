@@ -43,13 +43,10 @@ export function ProductPurchasePanel({
   const addToCart = useAddToCart();
   const setCartDrawerOpen = useUiStore((state) => state.setCartDrawerOpen);
   const { min, max } = resolveQuantityBounds(product);
-  const [quantity, setQuantity] = useState(min);
+  const [requestedQuantity, setQuantity] = useState(min);
+  const quantity = Math.min(max, Math.max(min, requestedQuantity));
   const [justAdded, setJustAdded] = useState(false);
   const [stickyVisible, setStickyVisible] = useState(false);
-
-  useEffect(() => {
-    setQuantity((current) => Math.min(max, Math.max(min, current)));
-  }, [min, max, product.id]);
 
   useEffect(() => {
     if (!product.isInStock) return;
@@ -134,7 +131,7 @@ export function ProductPurchasePanel({
             <div className="flex h-11 shrink-0 items-center rounded-xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-950">
               <button
                 type="button"
-                onClick={() => setQuantity((current) => clamp(current - 1))}
+                onClick={() => setQuantity(clamp(quantity - 1))}
                 disabled={quantity <= min || pending}
                 className="grid h-11 w-11 place-items-center text-slate-700 transition duration-200 hover:bg-slate-50 disabled:opacity-35 dark:text-slate-200 dark:hover:bg-slate-800"
                 aria-label={t("decreaseQuantity")}
@@ -146,7 +143,7 @@ export function ProductPurchasePanel({
               </span>
               <button
                 type="button"
-                onClick={() => setQuantity((current) => clamp(current + 1))}
+                onClick={() => setQuantity(clamp(quantity + 1))}
                 disabled={quantity >= max || pending}
                 className="grid h-11 w-11 place-items-center text-slate-700 transition duration-200 hover:bg-slate-50 disabled:opacity-35 dark:text-slate-200 dark:hover:bg-slate-800"
                 aria-label={t("increaseQuantity")}

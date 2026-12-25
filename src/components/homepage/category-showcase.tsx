@@ -50,7 +50,7 @@ export function CategoryShowcase({ slides, locale }: { slides: HeroSlide[]; loca
               <Link
                 key={slide.id}
                 href={slide.href}
-                className={`group relative isolate overflow-hidden rounded-[1.15rem] border border-border bg-card shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition duration-200 hover:-translate-y-0.5 hover:border-slate-300 dark:hover:border-slate-600 ${tileLayout[index] ?? "min-h-[11.5rem] lg:col-span-3"}`}
+                className={`storefront-edge group relative isolate overflow-hidden border border-border bg-card shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-colors hover:border-accent/50 ${tileLayout[index] ?? "min-h-[11.5rem] lg:col-span-3"}`}
               >
                 <div className="absolute inset-x-0 top-0 z-10 flex items-start justify-between gap-2 p-4 sm:p-5">
                   <div>
@@ -70,8 +70,8 @@ export function CategoryShowcase({ slides, locale }: { slides: HeroSlide[]; loca
                     alt={slide.imageAlt}
                     fill
                     sizes={index === 0 ? "(max-width: 1023px) 100vw, 66vw" : "(max-width: 639px) 50vw, (max-width: 1023px) 50vw, 25vw"}
-                    className="object-contain object-bottom p-2.5 transition-transform duration-300 group-hover:scale-[1.025] sm:p-4"
-                    priority={index === 0}
+                    className="object-contain object-bottom p-2.5 transition-transform duration-[var(--store-motion-reveal)] ease-[var(--store-motion-ease)] motion-safe:group-hover:scale-[1.025] sm:p-4"
+                    priority={index < 2}
                   />
                 </div>
               </Link>

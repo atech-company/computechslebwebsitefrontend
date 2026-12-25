@@ -4,6 +4,7 @@ import { setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { getStorefrontConfig } from "@/lib/admin/storefront";
+import { getRuntimeStoreControlSettings } from "@/lib/admin/store-control";
 import { getServerEnv } from "@/lib/env";
 import { loadMessages } from "@/i18n/load-messages";
 import { routing } from "@/i18n/routing";
@@ -39,10 +40,11 @@ export default async function LocaleLayout({ children, params }: Props) {
   if (!hasLocale(routing.locales, locale)) notFound();
   setRequestLocale(locale);
 
-  const [messages, categories, storefront] = await Promise.all([
+  const [messages, categories, storefront, commerce] = await Promise.all([
     loadMessages(locale),
     getCategories({ hideEmpty: true }).catch(() => []),
     getStorefrontConfig(),
+    getRuntimeStoreControlSettings(),
   ]);
 
   const sponsorCampaign = getActiveSponsorCampaign(locale);
@@ -60,6 +62,7 @@ export default async function LocaleLayout({ children, params }: Props) {
         <div lang={locale} dir={dir} data-radius={storefront?.radius} className={`${locale === "ar" ? "font-[family-name:var(--font-arabic)]" : ""} ${storefront ? "store-theme" : ""}`.trim()} style={themeStyle}>
           {storefront?.css ? <style dangerouslySetInnerHTML={{ __html: storefront.css }} /> : null}
           <SiteShell
+            cartEnabled={commerce.primarySource === "woocommerce"}
             categories={categories}
             locale={locale}
             sponsorCampaign={sponsorCampaign}

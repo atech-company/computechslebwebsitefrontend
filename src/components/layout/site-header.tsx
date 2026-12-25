@@ -37,6 +37,7 @@ const SearchDialog = dynamic(
 );
 
 interface SiteHeaderProps {
+  cartEnabled?: boolean;
   categories?: MegaMenuCategory[];
   cartCount?: number;
   logoUrl?: string;
@@ -53,6 +54,7 @@ function IconBadge({ count }: { count: number }) {
 }
 
 export function SiteHeader({
+  cartEnabled = true,
   categories = [],
   cartCount: cartCountProp,
   logoUrl,
@@ -73,7 +75,7 @@ export function SiteHeader({
   const compareCount = useCompareStore((s) => s.ids.length);
   const [mobileNavLoaded, setMobileNavLoaded] = useState(false);
   const [searchLoaded, setSearchLoaded] = useState(false);
-  const { data: cart } = useCartQuery();
+  const { data: cart } = useCartQuery(cartEnabled);
   const cartCount = cartCountProp ?? cart?.items_count ?? 0;
   const hydrated = useHydrated();
 
@@ -190,7 +192,7 @@ export function SiteHeader({
               </Link>
             </Button>
 
-            <Button
+            {cartEnabled ? <Button
               type="button"
               variant="ghost"
               size="icon"
@@ -200,7 +202,7 @@ export function SiteHeader({
             >
               <ShoppingCart className="h-5 w-5" />
               <IconBadge count={cartCount} />
-            </Button>
+            </Button> : null}
 
             <div className="mx-1 hidden h-6 w-px bg-border sm:block" />
 

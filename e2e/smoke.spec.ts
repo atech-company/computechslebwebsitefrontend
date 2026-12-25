@@ -1,4 +1,9 @@
 import { test, expect } from "@playwright/test";
+import sponsor from "../content/sponsor-popup.json";
+
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript((id) => localStorage.setItem(`computechs-sponsor:${id}`, String(Date.now())), sponsor.id);
+});
 
 test("homepage shows Computechs branding", async ({ page }) => {
   await page.goto("/en");
@@ -6,18 +11,13 @@ test("homepage shows Computechs branding", async ({ page }) => {
 });
 
 test("homepage hero carousel changes campaigns", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/en");
   const carousel = page.getByRole("region", { name: "Featured campaigns" });
-
-  await expect(
-    carousel.getByRole("heading", {
-      name: "Power that stays in the fight.",
-    }),
-  ).toBeVisible();
-  await carousel.getByRole("button", { name: /Go to slide 2:/ }).click();
-  await expect(
-    carousel.getByRole("heading", { name: "A quieter kind of power." }),
-  ).toBeVisible();
+  const secondSlide = carousel.getByRole("button", { name: /Go to slide 2:/ });
+  await expect(carousel.getByRole("button", { name: /Go to slide 1:/ })).toHaveAttribute("aria-current", "true");
+  await secondSlide.click();
+  await expect(secondSlide).toHaveAttribute("aria-current", "true");
 });
 
 test("shop page loads", async ({ page }) => {

@@ -12,6 +12,8 @@ import { ProductGallery } from "@/components/products/product-gallery";
 import { ProductSpecificationIcon } from "@/components/products/product-specification-icon";
 import { ProductSpecifications } from "@/components/products/product-specifications";
 import { ProductPurchasePanel } from "@/components/products/product-purchase-panel";
+import { ProductPrice } from "@/components/products/product-price";
+import { ProviderPurchaseAction } from "@/components/products/provider-purchase-action";
 import { ProductPageScrollReset } from "@/components/products/product-page-scroll-reset";
 import { RecordRecentlyViewed } from "@/components/products/record-recently-viewed";
 import { ProductGrid } from "@/components/products/product-grid";
@@ -178,7 +180,7 @@ export default async function ProductPage({ params }: Props) {
         })),
         offers: {
           "@type": "Offer",
-          url: productUrl,
+          url: product.purchaseUrl || productUrl,
           price: product.price.toFixed(product.currencyMinorUnit),
           priceCurrency: product.currencyCode,
           availability: product.isInStock
@@ -304,7 +306,14 @@ export default async function ProductPage({ params }: Props) {
               </div>
             ) : null}
 
-            <ProductPurchasePanel product={product} whatsappUrl={waUrl} />
+            {product.source ? (
+              <div className="mt-6 grid gap-4 rounded-xl border border-border bg-card p-5">
+                <ProductPrice product={product} />
+                <ProviderPurchaseAction product={product} className="w-full sm:w-fit" />
+              </div>
+            ) : (
+              <ProductPurchasePanel product={product} whatsappUrl={waUrl} />
+            )}
           </div>
         </section>
 

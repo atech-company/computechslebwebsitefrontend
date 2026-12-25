@@ -3,6 +3,7 @@
 /* eslint-disable @next/next/no-img-element */
 
 import { ChangeEvent, FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { ArrowLeft, ChevronDown, ChevronUp, ExternalLink, GripVertical, ImagePlus, Plus, Star, Trash2, Upload } from "lucide-react";
 import { ADMIN_PRODUCT_PAGE_SIZE, matchesProductSearch, paginateAdminProducts, type AdminProductPage } from "@/lib/admin/product-pagination";
 import { reorderProductImages } from "@/lib/admin/product-gallery-order";
@@ -510,7 +511,7 @@ export function ProductWorkspace({ initial, categories: initialCategories, brand
 
             <section className="admin-panel admin-product-section">
               <h2>Product organization</h2>
-              <div className="flex items-center justify-between gap-2"><b className="text-sm">Product brands</b><a href="/admin/brands" className="admin-quiet">Manage brands</a></div>
+              <div className="flex items-center justify-between gap-2"><b className="text-sm">Product brands</b><Link href="/admin/brands" className="admin-quiet">Manage brands</Link></div>
               {!editorOptionsReady ? <p className="admin-empty">Waiting for product options…</p> : brands ? <div className="admin-product-category-list">{brands.length ? brands.map((brand) => <label key={brand.id} className="admin-check-row compact"><input type="checkbox" checked={editing.brandIds.includes(brand.id)} onChange={(event) => update({ brandIds: event.target.checked ? [...editing.brandIds, brand.id] : editing.brandIds.filter((id) => id !== brand.id) })}/><span><b>{brand.name}</b></span></label>) : <p className="admin-empty">Add a brand in the Brands workspace first.</p>}</div> : <p className="admin-empty">Brand management is unavailable for this provider or could not load. Existing assignments will not be changed.</p>}
               <h3 className="text-sm font-semibold">Categories</h3>
               <div className="admin-product-category-list">{!editorOptionsReady ? <p className="admin-empty">Waiting for category options…</p> : categories.length ? categories.map((category) => <label key={category.id} className="admin-check-row compact"><input type="checkbox" checked={editing.categoryIds.includes(category.id)} onChange={(event) => update({ categoryIds: event.target.checked ? [...editing.categoryIds, category.id] : editing.categoryIds.filter((id) => id !== category.id) })}/><span><b>{category.name}</b></span></label>) : <p className="admin-empty">No WooCommerce categories found.</p>}</div>
