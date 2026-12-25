@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import Image from "next/image";
+import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { ChevronLeft, ChevronRight, Expand, ImageIcon, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
@@ -50,15 +51,6 @@ export function ProductGallery({
   }, [active?.src]);
 
   useEffect(() => {
-    if (!zoomOpen) return;
-    const onEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setZoomOpen(false);
-    };
-    window.addEventListener("keydown", onEscape);
-    return () => window.removeEventListener("keydown", onEscape);
-  }, [zoomOpen]);
-
-  useEffect(() => {
     const thumb = thumbsRef.current?.querySelector<HTMLElement>(
       `[data-thumb-index="${activeIndex}"]`,
     );
@@ -80,6 +72,8 @@ export function ProductGallery({
   }
 
   function onKeyDown(event: React.KeyboardEvent) {
+    // Keyboard events from the portaled dialog can bubble through React.
+    if (zoomOpen) return;
     if (event.key === "ArrowRight") {
       event.preventDefault();
       goTo(activeIndex + 1);
@@ -96,10 +90,10 @@ export function ProductGallery({
       event.preventDefault();
       goTo(count - 1);
     }
-    if (event.key === "Escape") setZoomOpen(false);
   }
 
   return (
+    <DialogPrimitive.Root open={zoomOpen && Boolean(active?.src) && !failed} onOpenChange={setZoomOpen}>
     <div
       className={cn("flex w-full min-w-0 max-w-full flex-col gap-3", className)}
       data-testid="product-gallery"
@@ -148,14 +142,16 @@ export function ProductGallery({
         )}
 
         {active?.src && !failed ? (
-          <button
-            type="button"
-            className="absolute end-3 top-3 grid h-9 w-9 place-items-center rounded-lg border border-slate-200/80 bg-white/90 text-slate-700 shadow-sm dark:border-slate-700 dark:bg-slate-900/90 dark:text-slate-200"
-            aria-label={t("zoomImage")}
-            onClick={() => setZoomOpen(true)}
-          >
-            <Expand className="h-4 w-4" />
-          </button>
+          <DialogPrimitive.Trigger asChild>
+            <button
+              type="button"
+              data-testid="product-gallery-zoom-open"
+              className="absolute end-3 top-3 z-10 grid h-11 w-11 touch-manipulation place-items-center rounded-lg border border-slate-200/80 bg-white/90 text-slate-700 shadow-sm dark:border-slate-700 dark:bg-slate-900/90 dark:text-slate-200"
+              aria-label={t("zoomImage")}
+            >
+              <Expand className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </DialogPrimitive.Trigger>
         ) : null}
 
         {count > 1 ? (
@@ -215,36 +211,51 @@ export function ProductGallery({
         </div>
       ) : null}
 
-      {zoomOpen && active?.src ? (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#080F1E]/80 p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-label={t("zoomImage")}
-          onClick={() => setZoomOpen(false)}
-        >
-          <button
-            type="button"
-            className="absolute end-4 top-4 grid h-10 w-10 place-items-center rounded-lg bg-white/90 text-slate-800"
-            aria-label={t("closeZoom")}
-            onClick={() => setZoomOpen(false)}
+      {active?.src && !failed ? (
+        <DialogPrimitive.Portal>
+          <DialogPrimitive.Overlay className="product-photo-overlay fixed inset-0 z-[110] bg-[#080F1E]/85" />
+          <DialogPrimitive.Content
+            className="product-photo-viewer fixed inset-0 z-[111] grid grid-rows-[auto_minmax(0,1fr)] gap-3 outline-none"
+            data-testid="product-gallery-zoom-dialog"
+            aria-describedby={undefined}
+            onClick={(event) => {
+              if (event.target === event.currentTarget) setZoomOpen(false);
+            }}
           >
-            <X className="h-5 w-5" />
-          </button>
-          <div
-            className="relative h-[min(88vh,900px)] w-full max-w-5xl"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <Image
-              src={active.src}
-              alt={active.alt || productName}
-              fill
-              sizes="100vw"
-              className="object-contain"
-            />
-          </div>
-        </div>
+            <DialogPrimitive.Title className="sr-only">{t("zoomImage")}: {productName}</DialogPrimitive.Title>
+            <div
+              className="relative z-20 flex min-w-0 justify-end"
+              onClick={(event) => {
+                if (event.target === event.currentTarget) setZoomOpen(false);
+              }}
+            >
+              <DialogPrimitive.Close asChild>
+                <button
+                  type="button"
+                  data-testid="product-gallery-zoom-close"
+                  className="relative z-20 grid h-12 w-12 shrink-0 touch-manipulation place-items-center rounded-xl bg-white text-slate-800 shadow-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
+                  aria-label={t("closeZoom")}
+                >
+                  <X className="pointer-events-none h-6 w-6" aria-hidden="true" />
+                </button>
+              </DialogPrimitive.Close>
+            </div>
+            <div
+              className="relative z-0 min-h-0 w-full max-w-5xl justify-self-center"
+              data-testid="product-gallery-zoom-image"
+            >
+              <Image
+                src={active.src}
+                alt={active.alt || productName}
+                fill
+                sizes="100vw"
+                className="object-contain"
+              />
+            </div>
+          </DialogPrimitive.Content>
+        </DialogPrimitive.Portal>
       ) : null}
     </div>
+    </DialogPrimitive.Root>
   );
 }
