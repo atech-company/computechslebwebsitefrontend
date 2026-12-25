@@ -29,7 +29,7 @@ export const statusEdit=z.object({id:recordId,status:z.enum(orderStatuses)}).str
 export const deleteRecord=z.object({id:recordId}).strict();
 export function canManageCommerce(role:string){return role==="owner"||role==="manager";}
 export function mayTrashOrder(order:{status:string;date_paid?:string|null;refunds?:unknown[]}){
-  return ["pending","failed","cancelled"].includes(order.status)&&!order.date_paid&&Array.isArray(order.refunds)&&order.refunds.length===0;
+  return ["pending","failed","cancelled"].includes(order.status)&&order.date_paid===null&&Array.isArray(order.refunds)&&order.refunds.length===0;
 }
 export function parseListQuery(url:string){
   const p=new URL(url).searchParams;
