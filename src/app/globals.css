@@ -1866,3 +1866,17 @@ html:not(.dark) .store-theme { --background: var(--store-bg, var(--background));
 .admin-crud-line > button { align-self:center; }
 @media(max-width:900px) { .admin-crud-fields { grid-template-columns:repeat(2,minmax(0,1fr)); } .admin-crud-table article { grid-template-columns:38px minmax(0,1fr) auto; } .admin-crud-table article > .admin-crud-actions { grid-column:2/-1; justify-content:flex-start; } }
 @media(max-width:560px) { .admin-crud-fields { grid-template-columns:minmax(0,1fr); } .admin-crud-table article { grid-template-columns:32px minmax(0,1fr); } .admin-crud-table article > span { grid-column:2; } .admin-crud-line label { flex:1 1 80px; } .admin-crud-editor > .admin-primary { width:100%; } .admin-crud-search { flex-wrap:wrap; } }
+
+
+/* Product photo lightbox: keep the touch target above, and outside, the image. */
+.product-photo-viewer {
+  box-sizing: border-box;
+  height: 100vh;
+  height: 100dvh;
+  padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  overscroll-behavior: contain;
+  isolation: isolate;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .product-photo-overlay[data-state="open"] { animation: store-overlay-in 140ms ease-out; }
+}
