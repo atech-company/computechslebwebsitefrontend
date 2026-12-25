@@ -6,8 +6,8 @@ import { restFetch, restFetchWithHeaders } from "@/lib/woocommerce/server-rest";
 import { WooCommerceError } from "@/lib/woocommerce/errors";
 import { ADMIN_PRODUCT_PAGE_SIZE, matchesProductSearch, paginateAdminProducts, readCatalogCount, type AdminProductPage } from "@/lib/admin/product-pagination";
 
-export type AdminOrderAddress = { first_name?: string; last_name?: string; address_1?: string; address_2?: string; city?: string; state?: string; postcode?: string; country?: string; phone?: string };
-export type AdminOrder = { id: number; number: string; status: string; date_created: string; total: string; currency: string; billing: AdminOrderAddress & { first_name: string; last_name: string; email: string }; shipping?: AdminOrderAddress; payment_method_title?: string; shipping_total?: string; discount_total?: string; total_tax?: string; fee_lines?: Array<{ name: string; total?: string }>; refunds?: Array<{ total?: string }>; line_items: Array<{ name: string; quantity: number; subtotal?: string; total?: string }> };
+export type AdminOrderAddress = { first_name?: string; last_name?: string; company?: string; address_1?: string; address_2?: string; city?: string; state?: string; postcode?: string; country?: string; phone?: string };
+export type AdminOrder = { id: number; number: string; status: string; date_created: string; total: string; currency: string; billing: AdminOrderAddress & { first_name: string; last_name: string; email: string }; shipping?: AdminOrderAddress; customer_id?: number; customer_note?: string; date_paid?: string | null; payment_method_title?: string; shipping_total?: string; discount_total?: string; total_tax?: string; fee_lines?: Array<{ name: string; total?: string }>; refunds?: Array<{ total?: string }>; line_items: Array<{ id?: number; product_id?: number; variation_id?: number; name: string; quantity: number; subtotal?: string; total?: string }> };
 export type CommerceId = number | string;
 export type AdminProductImage = { id?: CommerceId; src: string; name?: string; alt?: string };
 export type AdminProductCategory = { id: CommerceId; name: string; slug: string; count?: number };
@@ -37,7 +37,7 @@ export type AdminProduct = {
   images: AdminProductImage[];
   sync_warnings?: string[];
 };
-export type AdminCustomer = { id: number; email: string; first_name: string; last_name: string; date_created: string; orders_count: number; total_spent: string };
+export type AdminCustomer = { id: number; email: string; first_name: string; last_name: string; date_created: string; orders_count: number; total_spent: string; role?: string; billing?: AdminOrderAddress & { email?: string }; shipping?: AdminOrderAddress };
 export type AdminCoupon = { id: number; code: string; amount: string; discount_type: string; description: string; date_expires: string | null; usage_count: number };
 export type ProductInput = {
   name: string;
