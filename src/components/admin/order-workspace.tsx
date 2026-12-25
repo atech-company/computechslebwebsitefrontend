@@ -1,8 +1,12 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
+import { OrderEditor } from "@/components/admin/order-editor";
+import { CommercePagination, useCommerceList, commerceRequest } from "@/components/admin/commerce-record-tools";
+import type { CommerceList } from "@/lib/admin/commerce-crud";
+import { mayTrashOrder } from "@/lib/admin/commerce-crud-schema";
 import { OrderInvoicePanel } from "@/components/admin/order-invoice";
-import { Copy, MessageCircle, ExternalLink } from "lucide-react";
+import { Copy, MessageCircle, ExternalLink, Plus, Pencil, Trash2 } from "lucide-react";
 import type { AdminOrder, AdminOrderAddress } from "@/lib/admin/commerce";
 import { formatOrderMessage, normalizeWhatsAppPhone, orderWhatsAppUrl, type OrderMessageLanguage } from "@/lib/admin/order-whatsapp";
 
@@ -46,44 +50,52 @@ function OrderMessage({ order }: { order: AdminOrder }) {
   </div>;
 }
 
-export function OrderWorkspace({ initial, initialQuery = "" }: { initial: AdminOrder[]; initialQuery?: string }) {
-  const [orders, setOrders] = useState(initial);
-  const [query, setQuery] = useState(initialQuery);
+export function OrderWorkspace({ initial, initialPage, initialQuery = "", canManage = false, canDelete = false }: { initial: AdminOrder[]; initialPage?:CommerceList<AdminOrder>; initialQuery?: string; canManage?:boolean; canDelete?:boolean }) {
   const [filter, setFilter] = useState("all");
+  const list=useCommerceList("orders",initialPage||{items:initial,page:1,total:null,totalPages:null,hasNext:initial.length===20},initialQuery,filter);
   const [saving, setSaving] = useState<number | null>(null);
   const [message, setMessage] = useState("");
   const [selected, setSelected] = useState<AdminOrder | null>(null);
-  const visible = useMemo(() => orders.filter((order) => (filter === "all" || order.status === filter) && `${order.number} ${order.billing.first_name} ${order.billing.last_name} ${order.billing.email} ${order.billing.phone || ""}`.toLowerCase().includes(query.toLowerCase())), [orders, query, filter]);
+  const [editor,setEditor]=useState<{order:AdminOrder|null}|null>(null);
+  const visible=list.data.items;
   async function changeStatus(order: AdminOrder, status: string) {
+    if(saving!==null||editor||!window.confirm("Change order #"+order.number+" to "+status+"? WooCommerce may adjust stock or send notifications. Changing status does not issue a payment refund."))return;
     setSaving(order.id); setMessage("");
     try {
-      const response = await fetch("/api/admin/commerce/orders", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: order.id, status }) });
-      const data = await response.json() as { order?: AdminOrder; message?: string };
-      if (!response.ok || !data.order) throw new Error(data.message || "Could not update this order.");
-      const updated = data.order;
-      setOrders(items => items.map(item => item.id === order.id ? updated : item));
-      setSelected(current => current?.id === order.id ? updated : current);
-      setMessage(`Order #${order.number} updated to ${status}.`);
+      const data=await commerceRequest<{order:AdminOrder;warning?:string}>("/api/admin/commerce/orders","PATCH",{id:order.id,status});
+      if(!data.order)throw new Error("Could not confirm status update.");
+      setSelected(current=>current?.id===order.id?data.order:current);
+      list.refresh();
+      setMessage("Order #"+order.number+" updated to "+data.order.status+". "+(data.warning||""));
     } catch(error) { setMessage(error instanceof Error ? error.message : "Could not update this order."); }
     finally { setSaving(null); }
   }
-  const selectOrder = (order: AdminOrder) => setSelected(order);
+  async function remove(order:AdminOrder){
+    if(saving!==null||editor||!window.confirm("Move unpaid order #"+order.number+" to WooCommerce trash? No refund or permanent deletion will be performed."))return;
+    setSaving(order.id);setMessage("");
+    try{const result=await commerceRequest<{deleted:boolean;warning?:string}>("/api/admin/commerce/orders","DELETE",{id:order.id});if(!result.deleted)throw new Error("Deletion not confirmed.");setSelected(current=>current?.id===order.id?null:current);list.refresh(true);setMessage("Order moved to trash. "+(result.warning||""));}
+    catch(error){setMessage(error instanceof Error?error.message:"Could not move order to trash.");}finally{setSaving(null);}
+  }
+  const selectOrder = (order: AdminOrder) => {if(!editor)setSelected(order);};
+  function saved(order:AdminOrder,warning?:string){setSelected(order);setEditor(null);list.refresh(true);setMessage("Order #"+order.number+" saved. Review the current totals. "+(warning||""));}
   return <div className="admin-content space-y-5">
     <section className="admin-panel overflow-hidden">
-      <div className="admin-section-title"><div><p className="admin-kicker">LIVE WOOCOMMERCE</p><h2>Orders</h2></div><span>{visible.length} shown</span></div>
-      <div className="admin-workspace-tools"><input className="admin-input" value={query} onChange={event=>setQuery(event.target.value)} placeholder="Search order, customer, email or phone"/><select className="admin-input" value={filter} onChange={event=>setFilter(event.target.value)}><option value="all">All statuses</option>{statuses.map(status=><option key={status}>{status}</option>)}</select></div>
+      <div className="admin-section-title"><div><p className="admin-kicker">LIVE WOOCOMMERCE</p><h2>Orders</h2></div><div className="admin-crud-actions"><span>{visible.length} shown</span>{canManage?<button type="button" className="admin-primary admin-crud-button" disabled={saving!==null||Boolean(editor)} onClick={()=>{setSelected(null);setEditor({order:null});setMessage("");}}><Plus size={17}/> Add order</button>:null}</div></div>
+      <div className="admin-workspace-tools"><input className="admin-input" aria-label="Search orders" value={list.query} onChange={event=>list.setQuery(event.target.value)} maxLength={180} placeholder="Search WooCommerce orders"/><select className="admin-input" value={filter} onChange={event=>{list.setPage(1);setFilter(event.target.value);}}><option value="all">All statuses</option>{statuses.map(status=><option key={status}>{status}</option>)}</select><button type="button" className="admin-quiet" disabled={list.busy} onClick={()=>list.refresh()}>Refresh</button></div>
+      {list.error?<p className="admin-feedback" role="alert">{list.error}</p>:null}{list.busy?<p className="admin-empty" role="status">Loading orders…</p>:null}
       {message ? <p className="admin-feedback" role="status">{message}</p> : null}
       <div className="admin-table admin-orders-table">{visible.map(order=><div key={order.id}>
         <button type="button" className="admin-row-link" onClick={()=>selectOrder(order)}><b>#{order.number}</b></button>
         <button type="button" className="admin-row-link" onClick={()=>selectOrder(order)}><span>{order.billing.first_name} {order.billing.last_name}<small>{order.billing.email}</small></span></button>
-        <select aria-label={`Status for order ${order.number}`} className="admin-status-select" value={order.status} disabled={saving===order.id} onChange={event=>void changeStatus(order,event.target.value)}>{(!statuses.includes(order.status)?[order.status,...statuses]:statuses).map(status=><option key={status} value={status}>{status}</option>)}</select>
+        <select aria-label={`Status for order ${order.number}`} className="admin-status-select" value={order.status} disabled={saving!==null||Boolean(editor)||list.busy} onChange={event=>void changeStatus(order,event.target.value)}>{(!statuses.includes(order.status)?[order.status,...statuses]:statuses).map(status=><option key={status} value={status}>{status}</option>)}</select>
         <span>{order.line_items.reduce((sum,item)=>sum+item.quantity,0)} items</span>
-        <div className="admin-order-row-actions"><strong>{order.currency} {order.total}</strong><button type="button" className="admin-quiet" aria-label={`View and send order ${order.number} via WhatsApp`} onClick={()=>selectOrder(order)}><MessageCircle size={15}/> WhatsApp</button></div>
+        <div className="admin-order-row-actions"><strong>{order.currency} {order.total}</strong><button type="button" className="admin-quiet" aria-label={`View and send order ${order.number} via WhatsApp`} disabled={Boolean(editor)||saving!==null} onClick={()=>selectOrder(order)}><MessageCircle size={15}/> WhatsApp</button>{canManage?<button type="button" className="admin-quiet admin-crud-button" disabled={saving!==null||Boolean(editor)||list.busy} onClick={()=>{setSelected(order);setEditor({order});setMessage("");}} aria-label={"Edit order "+order.number}><Pencil size={15}/> Edit</button>:null}{canDelete&&mayTrashOrder(order)&&order.date_paid===null?<button type="button" className="admin-danger" disabled={saving!==null||Boolean(editor)||list.busy} aria-label={"Trash order "+order.number} onClick={()=>void remove(order)}><Trash2 size={15}/></button>:null}</div>
       </div>)}</div>
-      {!visible.length ? <p className="admin-empty">No matching orders.</p> : null}
+      {!visible.length&&!list.busy ? <p className="admin-empty">No matching orders.</p> : null}
+      <CommercePagination page={list.page} total={list.data.total} totalPages={list.data.totalPages} hasNext={list.data.hasNext} busy={list.busy} onPage={list.setPage}/>
     </section>
-    {selected ? <section className="admin-panel admin-detail" aria-label={`Order ${selected.number} details`}>
-      <div className="admin-section-title"><div><p className="admin-kicker">ORDER #{selected.number}</p><h2>{selected.billing.first_name} {selected.billing.last_name}</h2></div><button type="button" className="admin-quiet" onClick={()=>setSelected(null)}>Close</button></div>
+    {editor?<OrderEditor key={editor.order?.id??"new"} order={editor.order} onCancel={()=>setEditor(null)} onSaved={saved}/>:selected ? <section className="admin-panel admin-detail" aria-label={`Order ${selected.number} details`}>
+      <div className="admin-section-title"><div><p className="admin-kicker">ORDER #{selected.number}</p><h2>{selected.billing.first_name} {selected.billing.last_name}</h2></div><div className="admin-crud-actions">{canManage?<button type="button" className="admin-quiet admin-crud-button" disabled={saving!==null} onClick={()=>setEditor({order:selected})}><Pencil size={15}/> Edit order</button>:null}<button type="button" className="admin-quiet" onClick={()=>setSelected(null)}>Close</button></div></div>
       <p className="admin-detail-contact">{selected.billing.email}{selected.billing.phone ? ` · ${selected.billing.phone}` : ""}</p>
       <dl className="admin-order-info">
         <div><dt>Order date</dt><dd>{selected.date_created?.replace("T"," ") || "Not provided"}</dd></div>
