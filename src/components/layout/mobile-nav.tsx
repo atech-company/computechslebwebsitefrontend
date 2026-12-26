@@ -30,6 +30,7 @@ export function MobileNav({ categories, whatsappUrl }: MobileNavProps) {
   const open = useUiStore((s) => s.mobileNavOpen);
   const setOpen = useUiStore((s) => s.setMobileNavOpen);
   const [expanded, setExpanded] = useState<number | null>(null);
+  const [categoriesOpen, setCategoriesOpen] = useState(true);
   const hydrated = useHydrated();
   const compareCount = useCompareStore((s) => s.ids.length);
   const wishlistCount = useWishlistStore((s) => s.ids.length);
@@ -66,10 +67,17 @@ export function MobileNav({ categories, whatsappUrl }: MobileNavProps) {
 
   const categorySection = parents.length > 0 ? (
     <div id="mobile-categories" className="mb-5 rounded-2xl border border-border bg-surface-subtle p-2">
-      <p className="px-3 pb-2 pt-1 text-xs font-semibold uppercase tracking-wider text-muted">
-        {locale === "ar" ? "الفئات" : "Categories"}
-      </p>
-      <ul className="space-y-1">
+      <button
+        type="button"
+        aria-expanded={categoriesOpen}
+        aria-controls="mobile-category-list"
+        onClick={() => setCategoriesOpen((current) => !current)}
+        className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-start text-xs font-semibold uppercase tracking-wider text-muted hover:bg-card"
+      >
+        <span>{locale === "ar" ? "الفئات" : "Categories"}</span>
+        <ChevronDown className={cn("h-4 w-4 transition-transform", categoriesOpen && "rotate-180")} />
+      </button>
+      {categoriesOpen ? <ul id="mobile-category-list" className="space-y-1">
         {parents.map((parent) => {
           const kids = childrenByParent.get(parent.id) ?? [];
           const isOpen = expanded === parent.id;
@@ -114,7 +122,7 @@ export function MobileNav({ categories, whatsappUrl }: MobileNavProps) {
             </li>
           );
         })}
-      </ul>
+      </ul> : null}
     </div>
   ) : null;
 
