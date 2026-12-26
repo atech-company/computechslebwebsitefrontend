@@ -10,6 +10,7 @@ import { type CatalogSearchParams, parseGridView } from "@/lib/catalog";
 import { resolveCatalogListParams } from "@/lib/catalog-server";
 import { stripHtml } from "@/lib/utils";
 import { getBrandBySlug, getProducts } from "@/lib/woocommerce/products";
+import { localizedAlternates } from "@/lib/seo";
 
 type Props = {
   params: Promise<{ locale: string; slug: string }>;
@@ -22,7 +23,7 @@ export async function generateMetadata({ params }: Props) {
   if (!brand) return { title: "Brand" };
   return {
     title: brand.name,
-    alternates: { canonical: `/${locale}/brands/${brand.slug}` },
+    alternates: localizedAlternates(locale, `/brands/${brand.slug}`),
     description: stripHtml(brand.description || "").slice(0, 160) || undefined,
   };
 }

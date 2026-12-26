@@ -6,10 +6,11 @@ import { getContact, listReviews } from "@/lib/admin/customer-feedback";
 import { getSessionUser } from "@/lib/auth/session";
 import { FeedbackForm } from "@/components/account/feedback-form";
 import { adminDatabaseConfigured } from "@/lib/admin/db";
+import { localizedAlternates } from "@/lib/seo";
 
 type Props = { params: Promise<{ locale: string }> };
 export const dynamic = "force-dynamic";
-export async function generateMetadata({params}:Props){const {locale}=await params;return {title:locale==="ar"?"تواصل معنا":"Contact Us",description:locale==="ar"?"تواصل مع فريق كمبيوتركس":"Contact Computechs for product advice, orders and support."};}
+export async function generateMetadata({params}:Props){const {locale}=await params;return {title:locale==="ar"?"تواصل معنا":"Contact Us",description:locale==="ar"?"تواصل مع فريق كمبيوتركس":"Contact Computechs for product advice, orders and support.",alternates:localizedAlternates(locale,"/contact")};}
 export default async function ContactPage({params}:Props) {
  const {locale}=await params; setRequestLocale(locale);
  const [contact,reviews,user]=await Promise.all([getContact(),listReviews().catch(()=>[]),getSessionUser()]);

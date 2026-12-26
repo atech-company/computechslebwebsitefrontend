@@ -3,10 +3,11 @@ import { ArrowUpRight, Laptop, Monitor, Cpu, Headphones, ShieldCheck, Compass, M
 import { Link } from "@/i18n/navigation";
 import { getAbout } from "@/lib/admin/company-pages";
 import { FadeIn } from "@/components/animations/fade-in";
+import { localizedAlternates } from "@/lib/seo";
 
 type Props={params:Promise<{locale:string}>};
 export const dynamic="force-dynamic";
-export async function generateMetadata({params}:Props){const {locale}=await params;return {title:locale==="ar"?"من نحن":"About Us",description:locale==="ar"?"تعرّف على كمبيوتركس لبنان":"Discover Computechs, a Lebanon-based electronics retailer."};}
+export async function generateMetadata({params}:Props){const {locale}=await params;return {title:locale==="ar"?"من نحن":"About Us",description:locale==="ar"?"تعرّف على كمبيوتركس لبنان":"Discover Computechs, a Lebanon-based electronics retailer.",alternates:localizedAlternates(locale,"/about")};}
 export default async function AboutPage({params}:Props){
  const {locale}=await params;setRequestLocale(locale);
  const ar=locale==="ar";const t=(en:string,a:string)=>ar?a:en;

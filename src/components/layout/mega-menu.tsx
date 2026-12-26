@@ -66,10 +66,11 @@ export function MegaMenu({ categories, className }: MegaMenuProps) {
             >
               <Link
                 href={`/category/${parent.slug}`}
+                aria-expanded={isOpen}
                 className={cn(
-                  "inline-flex items-center gap-1 rounded-lg px-3 py-2 text-sm font-medium text-muted transition-colors hover:bg-surface-subtle hover:text-foreground",
+                  "store-category-nav-link inline-flex items-center gap-1 rounded-full px-3 py-2 text-sm font-medium text-muted transition-colors hover:bg-surface-subtle hover:text-foreground",
                   isOpen &&
-                    "bg-surface-subtle text-foreground",
+                    "is-active bg-accent text-white shadow-sm",
                 )}
               >
                 {formatCategoryDisplayName(parent, locale)}
@@ -89,7 +90,7 @@ export function MegaMenu({ categories, className }: MegaMenuProps) {
 
       {activeParentId != null && activeChildren.length > 0 ? (
         <div className="absolute left-0 top-full z-40 w-[min(100vw-2rem,36rem)] pt-2">
-          <div className="store-motion-dropdown storefront-edge depth-panel overflow-hidden border border-border bg-card">
+          <div className="store-motion-dropdown storefront-edge depth-panel origin-top overflow-hidden border border-border bg-card">
             <div className="grid gap-1 p-3 sm:grid-cols-2">
               {activeChildren.map((child) => (
                 <Link

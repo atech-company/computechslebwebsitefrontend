@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
-import { Link } from "@/i18n/navigation";
+import { Link, usePathname } from "@/i18n/navigation";
 import { useUiStore } from "@/stores/ui-store";
 import { useWishlistStore } from "@/stores/wishlist-store";
 import { useCompareStore } from "@/stores/compare-store";
@@ -62,6 +62,7 @@ export function SiteHeader({
 }: SiteHeaderProps) {
   const t = useTranslations("nav");
   const locale = useLocale();
+  const pathname = usePathname();
   const companyLinks = [
     { href: "/about" as const, label: locale === "ar" ? "من نحن" : "About Us" },
     { href: "/contact" as const, label: locale === "ar" ? "تواصل معنا" : "Contact Us" },
@@ -128,7 +129,11 @@ export function SiteHeader({
               <Link
                 key={link.href}
                 href={link.href}
-                className="whitespace-nowrap rounded-lg px-2 py-2 text-sm font-medium text-muted transition-colors hover:bg-surface-subtle hover:text-foreground"
+                className={`store-header-nav-link whitespace-nowrap rounded-full px-3 py-2 text-sm font-medium transition-colors ${
+                  pathname === link.href || pathname.startsWith(`${link.href}/`)
+                    ? "is-active bg-accent text-white shadow-sm"
+                    : "text-muted hover:bg-surface-subtle hover:text-foreground"
+                }`}
               >
                 {link.label}
               </Link>

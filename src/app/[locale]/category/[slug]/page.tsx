@@ -17,6 +17,7 @@ import {
   getProducts,
 } from "@/lib/woocommerce/products";
 import type { StoreCategory } from "@/types/woocommerce";
+import { localizedAlternates } from "@/lib/seo";
 
 type Props = {
   params: Promise<{ locale: string; slug: string }>;
@@ -59,6 +60,7 @@ export async function generateMetadata({ params }: Props) {
     };
   } catch {
     return { title: locale === "ar" ? "الفئة" : "Category", robots: { index: false, follow: true } };
+  }
   }
 }
 

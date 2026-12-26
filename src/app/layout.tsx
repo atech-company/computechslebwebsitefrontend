@@ -23,6 +23,30 @@ export const metadata: Metadata = {
   creator: "Computechs Technology",
   publisher: "Computechs Technology",
   category: "electronics",
+  openGraph: {
+    type: "website",
+    siteName: "Computechs",
+    title: "Computechs | Premium Electronics",
+    description:
+      "Shop laptops, PC components, monitors, and creative tech from Computechs Lebanon.",
+    locale: "en_LB",
+    alternateLocale: ["ar_LB"],
+    images: [
+      {
+        url: "/computechs-logo.png",
+        width: 612,
+        height: 408,
+        alt: "Computechs Technology",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Computechs | Premium Electronics",
+    description:
+      "Shop laptops, PC components, monitors, and creative tech from Computechs Lebanon.",
+    images: ["/computechs-logo.png"],
+  },
   robots: {
     index: true,
     follow: true,

@@ -6,6 +6,7 @@ import { FadeIn } from "@/components/animations/fade-in";
 import { getBrands } from "@/lib/woocommerce/products";
 import { connection } from "next/server";
 import type { StoreBrand } from "@/types/woocommerce";
+import { localizedAlternates } from "@/lib/seo";
 export const revalidate = 600;
 type Props = {
   params: Promise<{ locale: string }>;
@@ -14,7 +15,14 @@ type Props = {
 export async function generateMetadata({ params }: Props) {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "nav" });
-  return { title: t("brands"), alternates: { canonical: `/${locale}/brands`, languages: { en: "/en/brands", ar: "/ar/brands" } } };
+  return {
+    title: t("brands"),
+    description:
+      locale === "ar"
+        ? "تصفح أشهر العلامات التجارية للأجهزة والإلكترونيات لدى كمبيوتركس."
+        : "Explore the leading laptop, computer, and electronics brands at Computechs.",
+    alternates: localizedAlternates(locale, "/brands"),
+  };
 }
 
 export default async function BrandsPage({ params }: Props) {

@@ -7,6 +7,7 @@ import { ProductGrid } from "@/components/products/product-grid";
 import { type CatalogSearchParams, parseGridView } from "@/lib/catalog";
 import { resolveCatalogListParams } from "@/lib/catalog-server";
 import { getCategories, getCatalogFacets, getProducts } from "@/lib/woocommerce/products";
+import { localizedAlternates } from "@/lib/seo";
 
 type Props = {
   params: Promise<{ locale: string }>;
@@ -18,6 +19,11 @@ export async function generateMetadata({ params }: Props) {
   const t = await getTranslations({ locale, namespace: "nav" });
   return {
     title: t("shop"),
+    description:
+      locale === "ar"
+        ? "تصفح أجهزة الكمبيوتر والإلكترونيات المتوفرة من كمبيوتركس لبنان."
+        : "Shop laptops, computer components, monitors, and accessories from Computechs Lebanon.",
+    alternates: localizedAlternates(locale, "/shop"),
   };
 }
 

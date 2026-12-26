@@ -30,6 +30,7 @@ import {
   getProductHeadline,
   stripHtml,
 } from "@/lib/utils";
+import { localizedAlternates } from "@/lib/seo";
 
 type Props = {
   params: Promise<{ locale: string; slug: string }>;
@@ -46,20 +47,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       ? `تسوق ${title} من كمبيوتركس لبنان.`
       : `Shop ${title} from Computechs Lebanon.`);
   const url = `/${locale}/product/${slug}`;
-  const alternateProductUrl = (language: string) =>
-    `/${language}/product/${slug}`;
-
   return {
     title,
     description,
-    alternates: {
-      canonical: url,
-      languages: {
-        en: alternateProductUrl("en"),
-        ar: alternateProductUrl("ar"),
-        "x-default": alternateProductUrl("en"),
-      },
-    },
+    alternates: localizedAlternates(locale, `/product/${slug}`),
     robots: {
       index: true,
       follow: true,
@@ -79,6 +70,16 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       type: "website",
       locale: locale === "ar" ? "ar_LB" : "en_LB",
       alternateLocale: locale === "ar" ? "en_LB" : "ar_LB",
+      images: product.images.slice(0, 4).map((image) => ({
+        url: image.src,
+        alt: image.alt || title,
+      })),
+    },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: product.images.slice(0, 4).map((image) => image.src),
     },
   };
 }

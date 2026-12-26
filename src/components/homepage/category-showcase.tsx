@@ -50,7 +50,8 @@ export function CategoryShowcase({ slides, locale }: { slides: HeroSlide[]; loca
               <Link
                 key={slide.id}
                 href={slide.href}
-                className={`storefront-edge group relative isolate overflow-hidden border border-border bg-card shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-colors hover:border-accent/50 ${tileLayout[index] ?? "min-h-[11.5rem] lg:col-span-3"}`}
+                className={`store-category-tile storefront-edge group relative isolate overflow-hidden border border-border bg-card shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-colors hover:border-accent/50 ${tileLayout[index] ?? "min-h-[11.5rem] lg:col-span-3"}`}
+                style={{ "--category-index": index } as React.CSSProperties}
               >
                 <div className="absolute inset-x-0 top-0 z-10 flex items-start justify-between gap-2 p-4 sm:p-5">
                   <div>
@@ -59,7 +60,7 @@ export function CategoryShowcase({ slides, locale }: { slides: HeroSlide[]; loca
                     </h2>
                     {index < 2 ? <p className="mt-1 line-clamp-3 max-w-[24ch] text-sm leading-5 text-muted">{slide.subtitle}</p> : null}
                   </div>
-                  <span className="rounded-full border border-border bg-card/90 px-3 py-1 text-xs font-semibold text-foreground">
+                  <span className="store-category-cta rounded-full border border-border bg-card/90 px-3 py-1 text-xs font-semibold text-foreground">
                     {language === "ar" ? "تسوق" : "Shop"}
                   </span>
                 </div>

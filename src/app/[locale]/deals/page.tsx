@@ -7,6 +7,7 @@ import { ProductGrid } from "@/components/products/product-grid";
 import { type CatalogSearchParams, parseGridView } from "@/lib/catalog";
 import { resolveCatalogListParams } from "@/lib/catalog-server";
 import { getCategories, getProducts } from "@/lib/woocommerce/products";
+import { localizedAlternates } from "@/lib/seo";
 
 type Props = {
   params: Promise<{ locale: string }>;
@@ -16,7 +17,14 @@ type Props = {
 export async function generateMetadata({ params }: Props) {
   const { locale } = await params;
   const t = await getTranslations({ locale, namespace: "nav" });
-  return { title: t("deals") };
+  return {
+    title: t("deals"),
+    description:
+      locale === "ar"
+        ? "اكتشف أفضل عروض الإلكترونيات والكمبيوتر من كمبيوتركس لبنان."
+        : "Discover the latest laptop and electronics deals from Computechs Lebanon.",
+    alternates: localizedAlternates(locale, "/deals"),
+  };
 }
 
 export default async function DealsPage({ params, searchParams }: Props) {
