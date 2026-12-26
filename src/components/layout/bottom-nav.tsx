@@ -27,6 +27,7 @@ export function BottomNav({ cartEnabled = true }: { cartEnabled?: boolean }) {
   const hydrated = useHydrated();
   const wishlist = useWishlistStore((state) => state.ids.length);
   const toggleCart = useUiStore((state) => state.toggleCartDrawer);
+  const setMobileNavOpen = useUiStore((state) => state.setMobileNavOpen);
   const { data: cart } = useCartQuery(cartEnabled);
   if (path.includes("/checkout")) return null;
   const cartCount = cart?.items_count ?? 0;
@@ -39,10 +40,22 @@ export function BottomNav({ cartEnabled = true }: { cartEnabled?: boolean }) {
           const Icon = item.icon;
           return (
             <li key={item.href}>
-              <Link href={item.href} className={cn("relative flex min-h-14 flex-col items-center justify-center gap-0.5 text-[10px] font-semibold", active ? "text-accent" : "text-muted")} aria-current={active ? "page" : undefined}>
-                <span className="relative"><Icon className="h-5 w-5" />{item.href === "/wishlist" && hydrated ? <Badge count={wishlist} /> : null}</span>
-                {item.label}
-              </Link>
+              {item.href === "/shop" ? (
+                <button
+                  type="button"
+                  className={cn("relative flex min-h-14 w-full flex-col items-center justify-center gap-0.5 text-[10px] font-semibold", active ? "text-accent" : "text-muted")}
+                  aria-label="Categories"
+                  onClick={() => setMobileNavOpen(true)}
+                >
+                  <Icon className="h-5 w-5" />
+                  Categories
+                </button>
+              ) : (
+                <Link href={item.href} className={cn("relative flex min-h-14 flex-col items-center justify-center gap-0.5 text-[10px] font-semibold", active ? "text-accent" : "text-muted")} aria-current={active ? "page" : undefined}>
+                  <span className="relative"><Icon className="h-5 w-5" />{item.href === "/wishlist" && hydrated ? <Badge count={wishlist} /> : null}</span>
+                  {item.label}
+                </Link>
+              )}
             </li>
           );
         })}

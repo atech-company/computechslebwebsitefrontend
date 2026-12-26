@@ -64,6 +64,60 @@ export function MobileNav({ categories, whatsappUrl }: MobileNavProps) {
     { href: "/contact" as const, label: t("contact") },
   ];
 
+  const categorySection = parents.length > 0 ? (
+    <div id="mobile-categories" className="mb-5 rounded-2xl border border-border bg-surface-subtle p-2">
+      <p className="px-3 pb-2 pt-1 text-xs font-semibold uppercase tracking-wider text-muted">
+        {locale === "ar" ? "الفئات" : "Categories"}
+      </p>
+      <ul className="space-y-1">
+        {parents.map((parent) => {
+          const kids = childrenByParent.get(parent.id) ?? [];
+          const isOpen = expanded === parent.id;
+
+          return (
+            <li key={parent.id} className="rounded-xl bg-card">
+              <div className="flex items-center gap-1">
+                <Link
+                  href={`/category/${parent.slug}`}
+                  onClick={close}
+                  className="min-w-0 flex-1 rounded-xl px-3 py-2.5 text-sm font-semibold text-foreground hover:bg-surface-subtle"
+                >
+                  {formatCategoryDisplayName(parent, locale)}
+                </Link>
+                {kids.length > 0 ? (
+                  <button
+                    type="button"
+                    aria-expanded={isOpen}
+                    aria-label={`${formatCategoryDisplayName(parent, locale)} ${locale === "ar" ? "الفئات الفرعية" : "subcategories"}`}
+                    onClick={() => setExpanded(isOpen ? null : parent.id)}
+                    className="me-1 rounded-lg p-2 text-muted hover:bg-surface-subtle"
+                  >
+                    <ChevronDown className={cn("h-4 w-4 transition-transform", isOpen && "rotate-180")} />
+                  </button>
+                ) : null}
+              </div>
+              {isOpen && kids.length > 0 ? (
+                <ul className="mb-2 ms-3 space-y-0.5 border-s border-border ps-3">
+                  {kids.map((child) => (
+                    <li key={child.id}>
+                      <Link
+                        href={`/category/${child.slug}`}
+                        onClick={close}
+                        className="block rounded-lg px-2 py-2 text-sm text-muted hover:bg-surface-subtle hover:text-accent"
+                      >
+                        {formatCategoryDisplayName(child, locale)}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  ) : null;
+
   return (
     <Sheet
       open={open}
@@ -106,6 +160,7 @@ export function MobileNav({ categories, whatsappUrl }: MobileNavProps) {
                 </li>
               ))}
             </ul>
+            {categorySection}
             <ul className="space-y-1">
               {mainLinks.map((link) => (
                 <li key={link.href}>
@@ -134,66 +189,6 @@ export function MobileNav({ categories, whatsappUrl }: MobileNavProps) {
               ) : null}
             </ul>
 
-            {parents.length > 0 ? (
-              <div className="mt-6">
-                <p className="px-3 pb-2 text-xs font-semibold uppercase tracking-wider text-slate-400">
-                  {t("shop")}
-                </p>
-                <ul className="space-y-1">
-                  {parents.map((parent) => {
-                    const kids = childrenByParent.get(parent.id) ?? [];
-                    const isOpen = expanded === parent.id;
-
-                    return (
-                      <li key={parent.id} className="rounded-xl">
-                        <div className="flex items-center gap-1">
-                          <Link
-                            href={`/category/${parent.slug}`}
-                            onClick={close}
-                            className="min-w-0 flex-1 rounded-xl px-3 py-2.5 text-sm font-medium text-slate-800 hover:bg-slate-100 dark:text-slate-100 dark:hover:bg-slate-800"
-                          >
-                            {formatCategoryDisplayName(parent, locale)}
-                          </Link>
-                          {kids.length > 0 ? (
-                            <button
-                              type="button"
-                              aria-expanded={isOpen}
-                              aria-label={parent.name}
-                              onClick={() =>
-                                setExpanded(isOpen ? null : parent.id)
-                              }
-                              className="mr-1 rounded-lg p-2 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
-                            >
-                              <ChevronDown
-                                className={cn(
-                                  "h-4 w-4 transition-transform",
-                                  isOpen && "rotate-180",
-                                )}
-                              />
-                            </button>
-                          ) : null}
-                        </div>
-                        {isOpen && kids.length > 0 ? (
-                          <ul className="mb-2 ms-3 space-y-0.5 border-s border-slate-200 ps-3 dark:border-slate-700">
-                            {kids.map((child) => (
-                              <li key={child.id}>
-                                <Link
-                                  href={`/category/${child.slug}`}
-                                  onClick={close}
-                                  className="block rounded-lg px-2 py-2 text-sm text-slate-600 hover:bg-slate-100 hover:text-[#2563EB] dark:text-slate-300 dark:hover:bg-slate-800"
-                                >
-                                  {formatCategoryDisplayName(child, locale)}
-                                </Link>
-                              </li>
-                            ))}
-                          </ul>
-                        ) : null}
-                      </li>
-                    );
-                  })}
-                </ul>
-              </div>
-            ) : null}
           </nav>
         </div>
 
