@@ -7,7 +7,7 @@ test("route motion keeps storefront content usable", async ({ page }) => {
   const route = page.getByTestId("storefront-route");
   await expect(route).toBeVisible();
   await expect(route).toHaveCSS("animation-name", "store-route-enter");
-  await expect(route).toHaveCSS("animation-duration", "0.18s");
+  await expect(route).toHaveCSS("animation-duration", "0.6s");
   await expect(route.locator("h1").first()).toBeVisible();
   await page.getByRole("link", { name: "Computechs home" }).click();
   await expect(page).toHaveURL(/\/en\/?$/);

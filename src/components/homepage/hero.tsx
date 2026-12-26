@@ -237,7 +237,7 @@ export function HomeHero({
   const [emblaRef, emblaApi] = useEmblaCarousel({
     direction: isArabic ? "rtl" : "ltr",
     loop: slides.length > 1,
-    duration: reduce ? 0 : settings?.animation === "fade" ? 20 : 26,
+    duration: reduce ? 0 : settings?.animation === "fade" ? 36 : 44,
     watchDrag: slides.length > 1,
   });
   const [selected, setSelected] = useState(0);

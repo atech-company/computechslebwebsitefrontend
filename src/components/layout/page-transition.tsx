@@ -14,7 +14,7 @@ export function PageTransition({ children }: { children: React.ReactNode }) {
     previousPathname.current = pathname;
     setIsTransitioning(true);
 
-    const timeout = window.setTimeout(() => setIsTransitioning(false), 560);
+    const timeout = window.setTimeout(() => setIsTransitioning(false), 1060);
     return () => window.clearTimeout(timeout);
   }, [pathname]);
 

@@ -9,10 +9,11 @@ import { useUiStore } from "@/stores/ui-store";
 import { useWishlistStore } from "@/stores/wishlist-store";
 import { useCompareStore } from "@/stores/compare-store";
 import { cn } from "@/lib/utils";
+import { useLocale } from "next-intl";
 
 const links = [
   { href: "/", label: "Home", icon: Home },
-  { href: "/shop", label: "Categories", icon: LayoutGrid },
+  { href: "/categories", label: "Categories", icon: LayoutGrid },
   { href: "/wishlist", label: "Wishlist", icon: Heart },
   { href: "/account", label: "Account", icon: UserRound },
 ] as const;
@@ -24,10 +25,10 @@ function Badge({ count }: { count: number }) {
 
 export function BottomNav({ cartEnabled = true }: { cartEnabled?: boolean }) {
   const path = usePathname();
+  const locale = useLocale();
   const hydrated = useHydrated();
   const wishlist = useWishlistStore((state) => state.ids.length);
   const toggleCart = useUiStore((state) => state.toggleCartDrawer);
-  const setMobileNavOpen = useUiStore((state) => state.setMobileNavOpen);
   const { data: cart } = useCartQuery(cartEnabled);
   if (path.includes("/checkout")) return null;
   const cartCount = cart?.items_count ?? 0;
@@ -36,26 +37,14 @@ export function BottomNav({ cartEnabled = true }: { cartEnabled?: boolean }) {
     <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-header/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden" aria-label="Store">
       <ul className={cn("grid", cartEnabled ? "grid-cols-5" : "grid-cols-4")}>
         {links.slice(0, 3).map((item) => {
-          const active = item.href === "/" ? path === "/" : path.startsWith(item.href);
+          const active = item.href === "/" ? path === "/" : item.href === "/categories" ? path === "/categories" || path.startsWith("/category/") : path.startsWith(item.href);
           const Icon = item.icon;
           return (
             <li key={item.href}>
-              {item.href === "/shop" ? (
-                <button
-                  type="button"
-                  className={cn("relative flex min-h-14 w-full flex-col items-center justify-center gap-0.5 text-[10px] font-semibold", active ? "text-accent" : "text-muted")}
-                  aria-label="Categories"
-                  onClick={() => setMobileNavOpen(true)}
-                >
-                  <Icon className="h-5 w-5" />
-                  Categories
-                </button>
-              ) : (
                 <Link href={item.href} className={cn("relative flex min-h-14 flex-col items-center justify-center gap-0.5 text-[10px] font-semibold", active ? "text-accent" : "text-muted")} aria-current={active ? "page" : undefined}>
                   <span className="relative"><Icon className="h-5 w-5" />{item.href === "/wishlist" && hydrated ? <Badge count={wishlist} /> : null}</span>
-                  {item.label}
+                  {item.href === "/categories" && locale === "ar" ? "الفئات" : item.label}
                 </Link>
-              )}
             </li>
           );
         })}
