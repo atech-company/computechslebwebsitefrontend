@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { IBM_Plex_Sans_Arabic } from "next/font/google";
+import { getLocale } from "next-intl/server";
 import "./globals.css";
 const plexArabic = IBM_Plex_Sans_Arabic({
   variable: "--font-arabic",
@@ -35,12 +36,14 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
+  const locale = await getLocale();
+
   return (
     <html
-      lang="en"
+      lang={locale}
       suppressHydrationWarning
       className={`${plexArabic.variable} h-full antialiased`}
     >

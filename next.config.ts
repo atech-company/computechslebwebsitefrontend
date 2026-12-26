@@ -13,8 +13,9 @@ const nextConfig: NextConfig = {
     ];
   },
   images: {
-    // Next's optimizer fetches WP as a server; Hostinger WAF 403s those
-    // requests and ties up Node workers until the proxy returns 504/503.
+    // Keep source images direct until Hostinger permits Next's server-side
+    // optimizer to fetch wp.computechsleb.com reliably. Enabling the optimizer
+    // while the WAF blocks it causes broken product images and slow requests.
     unoptimized: true,
     remotePatterns: [
       {

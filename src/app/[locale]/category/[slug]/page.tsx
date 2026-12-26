@@ -24,17 +24,41 @@ type Props = {
 };
 
 export async function generateMetadata({ params }: Props) {
-  const { slug } = await params;
+  const { locale, slug } = await params;
   try {
     const category = await getCategoryBySlug(slug);
     if (!category) return { title: "Category" };
+    const title = formatCategoryDisplayName(category, locale);
+    const description =
+      stripHtml(category.description || "").slice(0, 160) ||
+      (locale === "ar"
+        ? `تسوق منتجات ${title} من كمبيوتركس لبنان.`
+        : `Shop ${title} at Computechs Lebanon.`);
+    const canonical = `/${locale}/category/${slug}`;
+
     return {
-      title: category.name,
-      description:
-        stripHtml(category.description || "").slice(0, 160) || undefined,
+      title,
+      description,
+      alternates: {
+        canonical,
+        languages: {
+          en: `/en/category/${slug}`,
+          ar: `/ar/category/${slug}`,
+          "x-default": `/en/category/${slug}`,
+        },
+      },
+      openGraph: {
+        title,
+        description,
+        url: canonical,
+        siteName: "Computechs",
+        type: "website",
+        locale: locale === "ar" ? "ar_LB" : "en_LB",
+        alternateLocale: locale === "ar" ? "en_LB" : "ar_LB",
+      },
     };
   } catch {
-    return { title: "Category" };
+    return { title: locale === "ar" ? "الفئة" : "Category", robots: { index: false, follow: true } };
   }
 }
 

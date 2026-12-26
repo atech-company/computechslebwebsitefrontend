@@ -71,7 +71,7 @@ export function CategoryShowcase({ slides, locale }: { slides: HeroSlide[]; loca
                     fill
                     sizes={index === 0 ? "(max-width: 1023px) 100vw, 66vw" : "(max-width: 639px) 50vw, (max-width: 1023px) 50vw, 25vw"}
                     className="object-contain object-bottom p-2.5 transition-transform duration-300 group-hover:scale-[1.025] sm:p-4"
-                    priority={index < 2}
+                    priority={index === 0}
                   />
                 </div>
               </Link>
