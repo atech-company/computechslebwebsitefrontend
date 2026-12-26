@@ -372,7 +372,7 @@ export function HomeHero({
                   >
                     <CampaignPhoto
                       slide={slide}
-                      priority={index === 0}
+                      priority={false}
                       active={active}
                       reduce={Boolean(reduce)}
                     />
