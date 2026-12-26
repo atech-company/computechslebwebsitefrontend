@@ -48,7 +48,7 @@ export function SiteShell({
       <main className="flex-1 pb-[calc(4.5rem+env(safe-area-inset-bottom))] lg:pb-0"><PageTransition>{children}</PageTransition></main>
       <SiteFooter note={footerNote} supportEmail={supportEmail} returnsUrl={returnsUrl} privacyUrl={privacyUrl} />
       {cartEnabled ? <DeferredCartDrawer /> : null}
-      <BottomNav cartEnabled={cartEnabled} />
+      <BottomNav />
       <CompareBar />
       <WhatsAppButton href={whatsappUrl} />
       {sponsorCampaign && locale ? (

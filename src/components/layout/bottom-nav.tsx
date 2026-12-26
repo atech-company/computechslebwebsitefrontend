@@ -1,11 +1,9 @@
 "use client";
 
-import { GitCompareArrows, Heart, Home, LayoutGrid, ShoppingCart, UserRound } from "lucide-react";
+import { GitCompareArrows, Heart, Home, LayoutGrid, Store, UserRound } from "lucide-react";
 import { usePathname } from "@/i18n/navigation";
 import { Link } from "@/i18n/navigation";
-import { useCartQuery } from "@/hooks/use-cart";
 import { useHydrated } from "@/hooks/use-hydrated";
-import { useUiStore } from "@/stores/ui-store";
 import { useWishlistStore } from "@/stores/wishlist-store";
 import { useCompareStore } from "@/stores/compare-store";
 import { cn } from "@/lib/utils";
@@ -14,6 +12,7 @@ import { useLocale } from "next-intl";
 const links = [
   { href: "/", label: "Home", icon: Home },
   { href: "/categories", label: "Categories", icon: LayoutGrid },
+  { href: "/shop", label: "Shop", icon: Store },
   { href: "/wishlist", label: "Wishlist", icon: Heart },
   { href: "/account", label: "Account", icon: UserRound },
 ] as const;
@@ -23,43 +22,28 @@ function Badge({ count }: { count: number }) {
   return <span className="absolute -right-1 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-cyan-400 px-1 text-[10px] font-bold text-slate-950">{count > 99 ? "99+" : count}</span>;
 }
 
-export function BottomNav({ cartEnabled = true }: { cartEnabled?: boolean }) {
+export function BottomNav() {
   const path = usePathname();
   const locale = useLocale();
   const hydrated = useHydrated();
   const wishlist = useWishlistStore((state) => state.ids.length);
-  const toggleCart = useUiStore((state) => state.toggleCartDrawer);
-  const { data: cart } = useCartQuery(cartEnabled);
   if (path.includes("/checkout")) return null;
-  const cartCount = cart?.items_count ?? 0;
 
   return (
     <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-header/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden" aria-label="Store">
-      <ul className={cn("grid", cartEnabled ? "grid-cols-5" : "grid-cols-4")}>
-        {links.slice(0, 3).map((item) => {
+      <ul className="grid grid-cols-5">
+        {links.map((item) => {
           const active = item.href === "/" ? path === "/" : item.href === "/categories" ? path === "/categories" || path.startsWith("/category/") : path.startsWith(item.href);
           const Icon = item.icon;
           return (
             <li key={item.href}>
-                <Link href={item.href} className={cn("relative flex min-h-14 flex-col items-center justify-center gap-0.5 text-[10px] font-semibold", active ? "text-accent" : "text-muted")} aria-current={active ? "page" : undefined}>
-                  <span className="relative"><Icon className="h-5 w-5" />{item.href === "/wishlist" && hydrated ? <Badge count={wishlist} /> : null}</span>
-                  {item.href === "/categories" && locale === "ar" ? "الفئات" : item.label}
-                </Link>
+              <Link href={item.href} className={cn("relative flex min-h-14 flex-col items-center justify-center gap-0.5 text-[10px] font-semibold", active ? "text-accent" : "text-muted")} aria-current={active ? "page" : undefined}>
+                <span className="relative"><Icon className="h-5 w-5" />{item.href === "/wishlist" && hydrated ? <Badge count={wishlist} /> : null}</span>
+                {item.href === "/categories" && locale === "ar" ? "الفئات" : item.label}
+              </Link>
             </li>
           );
         })}
-        {cartEnabled ? <li>
-          <button type="button" className="relative flex min-h-14 w-full flex-col items-center justify-center gap-0.5 text-[10px] font-semibold text-muted" onClick={() => toggleCart()} aria-label="Cart">
-            <span className="relative"><ShoppingCart className="h-5 w-5" /><Badge count={cartCount} /></span>
-            Cart
-          </button>
-        </li> : null}
-        <li>
-          <Link href="/account" className={cn("flex min-h-14 flex-col items-center justify-center gap-0.5 text-[10px] font-semibold", path.startsWith("/account") ? "text-accent" : "text-muted")} aria-current={path.startsWith("/account") ? "page" : undefined}>
-            <UserRound className="h-5 w-5" />
-            Account
-          </Link>
-        </li>
       </ul>
     </nav>
   );
