@@ -2,6 +2,7 @@ import { AnnouncementBar } from "@/components/layout/announcement-bar";
 import { BottomNav, CompareBar, WhatsAppButton } from "@/components/layout/bottom-nav";
 import { ChristmasExperience } from "@/components/layout/christmas-experience";
 import { SiteHeader } from "@/components/layout/site-header";
+import { PageTransition } from "@/components/layout/page-transition";
 import { SiteFooter } from "@/components/layout/site-footer";
 import {
   DeferredCartDrawer,
@@ -42,7 +43,7 @@ export function SiteShell({
       <AnnouncementBar message={announcement} />
       {seasonalEnabled ? <ChristmasExperience /> : null}
       <SiteHeader categories={categories} logoUrl={logoUrl} whatsappUrl={whatsappUrl} />
-      <main className="flex-1 pb-[calc(4.5rem+env(safe-area-inset-bottom))] lg:pb-0">{children}</main>
+      <main className="flex-1 pb-[calc(4.5rem+env(safe-area-inset-bottom))] lg:pb-0"><PageTransition>{children}</PageTransition></main>
       <SiteFooter note={footerNote} supportEmail={supportEmail} returnsUrl={returnsUrl} privacyUrl={privacyUrl} />
       <DeferredCartDrawer />
       <BottomNav />
