@@ -6,8 +6,7 @@ import type { DashboardSnapshot } from "@/lib/admin/dashboard-model";
 import { dashboardPercent, summarizeActivity } from "@/lib/admin/dashboard-visuals";
 import { DashboardGlobe } from "@/components/admin/dashboard-globe";
 
-const statusColors: Record<string,string> = {Completed:"#2dd4bf",Processing:"#60a5fa",Pending:"#fbbf24","On hold":"#a78bfa",Cancelled:"#fb7185",Refunded:"#f97316",Failed:"#f43f5e",Other:"#94a3b8","In stock":"#2dd4bf",Backorder:"#fbbf24","Out of stock":"#fb7185"};
-const colorFor = (label:string) => statusColors[label] || "#94a3b8";
+const colors = ["#2dd4bf", "#60a5fa", "#fbbf24", "#a78bfa", "#fb7185", "#f97316", "#94a3b8"];
 const number = (value:number) => new Intl.NumberFormat("en-US").format(value);
 
 function PanelHeader({kicker,title,icon}:{kicker:string;title:string;icon:ReactNode}) {

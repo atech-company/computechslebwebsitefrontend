@@ -2,6 +2,8 @@ import { test, expect, type Page } from "@playwright/test";
 
 const PRODUCT = "/en/product/elegoo-centauri-carbon-2-combo-fdm-3d-printer";
 const PRODUCT_AR = "/ar/product/elegoo-centauri-carbon-2-combo-fdm-3d-printer";
+const ELITE = PRODUCT;
+const ELITE_AR = PRODUCT_AR;
 const VIEWPORTS = [390, 768, 1440];
 
 async function dismissSponsor(page: Page) {
