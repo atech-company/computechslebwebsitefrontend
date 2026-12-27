@@ -12,6 +12,7 @@ import { ProductGallery } from "@/components/products/product-gallery";
 import { ProductSpecificationIcon } from "@/components/products/product-specification-icon";
 import { ProductSpecifications } from "@/components/products/product-specifications";
 import { ProductPurchasePanel } from "@/components/products/product-purchase-panel";
+import { ProductWhatsAppInquiry } from "@/components/products/product-whatsapp-inquiry";
 import { ProductPrice } from "@/components/products/product-price";
 import { ProviderPurchaseAction } from "@/components/products/provider-purchase-action";
 import { ProductPageScrollReset } from "@/components/products/product-page-scroll-reset";
@@ -39,10 +40,10 @@ type Props = {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale, slug } = await params;
   const product = await getProductBySlug(slug).catch(() => null);
-  if (!product) return { title: "Product" };
+  if (!product) return { title: "Product", robots: { index: false, follow: true } };
   const title = formatProductDisplayName(product.name);
   const description =
-    product.shortDescription.slice(0, 160) ||
+    stripHtml(product.shortDescription || product.description).slice(0, 160) ||
     (locale === "ar"
       ? `تسوق ${title} من كمبيوتركس لبنان.`
       : `Shop ${title} from Computechs Lebanon.`);
@@ -209,10 +210,7 @@ export default async function ProductPage({ params }: Props) {
       },
     ],
   };
-  const wa = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER;
-  const waUrl = wa
-    ? `https://wa.me/${wa}?text=${encodeURIComponent(`Hi Computechs, I'm interested in: ${product.name}`)}`
-    : null;
+  const whatsappNumber = getServerEnv().NEXT_PUBLIC_WHATSAPP_NUMBER.replace(/\D/g, "");
 
   return (
     <main className="min-w-0">
@@ -313,8 +311,14 @@ export default async function ProductPage({ params }: Props) {
                 <ProviderPurchaseAction product={product} className="w-full sm:w-fit" />
               </div>
             ) : (
-              <ProductPurchasePanel product={product} whatsappUrl={waUrl} />
+              <ProductPurchasePanel product={product} />
             )}
+            <ProductWhatsAppInquiry
+              phone={whatsappNumber}
+              productName={displayName}
+              productUrl={productUrl}
+              imageUrl={product.images[0]?.src || product.image?.src}
+            />
           </div>
         </section>
 

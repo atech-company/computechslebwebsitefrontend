@@ -6,7 +6,6 @@ import {
   Check,
   Headphones,
   LoaderCircle,
-  MessageCircle,
   Minus,
   Plus,
   ShieldCheck,
@@ -30,13 +29,7 @@ function resolveQuantityBounds(product: ProductCardModel) {
   return { min, max: Math.max(min, max) };
 }
 
-export function ProductPurchasePanel({
-  product,
-  whatsappUrl,
-}: {
-  product: ProductCardModel;
-  whatsappUrl?: string | null;
-}) {
+export function ProductPurchasePanel({ product }: { product: ProductCardModel }) {
   const t = useTranslations("product");
   const locale = useLocale();
   const router = useRouter();
@@ -195,18 +188,6 @@ export function ProductPurchasePanel({
             <ArrowRight className="h-4 w-4 rtl:rotate-180" />
           </button>
         </div>
-
-        {whatsappUrl ? (
-          <a
-            href={whatsappUrl}
-            target="_blank"
-            rel="noreferrer"
-            className="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-emerald-600 bg-white text-sm font-semibold text-emerald-700 transition duration-200 hover:bg-emerald-50 dark:bg-transparent dark:text-emerald-400 dark:hover:bg-emerald-950/40"
-          >
-            <MessageCircle className="h-5 w-5" />
-            {t("whatsapp")}
-          </a>
-        ) : null}
 
         <div className="mt-5 grid grid-cols-3 gap-2 border-t border-slate-200 pt-4 dark:border-slate-800">
           {[

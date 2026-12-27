@@ -8,7 +8,7 @@ export function ProviderPurchaseAction({ product, className }: { product: Produc
   if (!product.purchaseUrl) {
     return <span className="self-center text-sm text-muted">{t(product.isInStock ? "catalogOnly" : "outOfStock")}</span>;
   }
-  const label = t(product.source === "shopify" ? "buyOnShopify" : "whatsapp");
+  const label = t(product.source === "shopify" ? "buyOnShopify" : "orderOnWhatsApp");
   return (
     <Button asChild className={className}>
       <a href={product.purchaseUrl} aria-label={`${label}: ${product.name}`}>

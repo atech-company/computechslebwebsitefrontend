@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { Suspense } from "react";
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { getTranslations, setRequestLocale } from "next-intl/server";
@@ -211,7 +212,9 @@ export default async function HomePage({ params }: Props) {
         </div>
       </section> : null}
 
-      <PublishedBlocks locale={locale as "en" | "ar"} />
+      <Suspense fallback={null}>
+        <PublishedBlocks locale={locale as "en" | "ar"} />
+      </Suspense>
 
       <section className="site-container content-auto-section py-10 lg:py-16">
         <FadeIn>
