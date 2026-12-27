@@ -1,4 +1,5 @@
 import { getProductReviews } from "@/lib/admin/product-reviews";
+import { createHash } from "node:crypto";
 import { getSessionUser } from "@/lib/auth/session";
 import { FeedbackForm } from "@/components/account/feedback-form";
 import type { Metadata } from "next";
@@ -48,7 +49,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       ? `تسوق ${title} من كمبيوتركس لبنان.`
       : `Shop ${title} from Computechs Lebanon.`);
   const url = `/${locale}/product/${slug}`;
-  const shareImageUrl = `${url}/opengraph-image`;
+  const coverVersion = createHash("sha256")
+    .update(`transparent-v1:${product.images[0]?.src || product.image?.src || ""}`)
+    .digest("hex")
+    .slice(0, 10);
+  const shareImageUrl = `${url}/opengraph-image?v=${coverVersion}`;
   return {
     title,
     description,

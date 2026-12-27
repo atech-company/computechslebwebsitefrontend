@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og";
-import sharp from "sharp";
 import { getProductBySlug } from "@/lib/woocommerce/products";
+import { renderProductShareImage } from "@/lib/product-share-image";
 
 export const alt = "Computechs product image";
 export const size = {
@@ -25,15 +25,7 @@ export default async function OpenGraphImage({ params }: Props) {
 
     if (source?.ok) {
       const input = Buffer.from(await source.arrayBuffer());
-      const image = await sharp(input)
-        .rotate()
-        .resize(size.width, size.height, {
-          fit: "contain",
-          background: "#ffffff",
-        })
-        .flatten({ background: "#ffffff" })
-        .png({ compressionLevel: 9 })
-        .toBuffer();
+      const image = await renderProductShareImage(input, size.width, size.height);
 
       return new Response(new Uint8Array(image), {
         headers: {
