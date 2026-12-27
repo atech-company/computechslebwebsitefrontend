@@ -37,6 +37,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { path: "/brands", changeFrequency: "weekly" as const, priority: 0.7 },
     { path: "/about", changeFrequency: "monthly" as const, priority: 0.5 },
     { path: "/contact", changeFrequency: "monthly" as const, priority: 0.5 },
+    { path: "/returns", changeFrequency: "monthly" as const, priority: 0.4 },
   ].flatMap(({ path, changeFrequency, priority }) =>
     routing.locales.map((locale) => ({
         url: `${site}/${locale}${path}`,

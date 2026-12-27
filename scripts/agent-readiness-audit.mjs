@@ -80,7 +80,7 @@ console.log(
         homepageText.includes('"@type":"Organization"') &&
         homepageText.includes('"sameAs"'),
       legalAndContact:
-        homepageText.includes("terms-of-use") && homepageText.includes('href="tel:'),
+        homepageText.includes("/en/terms") && homepageText.includes('href="tel:'),
       serverCard:
         card.status === 200 &&
         card.headers.get("access-control-allow-origin") === "*" &&

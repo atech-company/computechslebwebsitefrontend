@@ -14,9 +14,9 @@
 
 ## Policies
 
-- [Terms of use](https://wp.computechsleb.com/terms-of-use/)
-- [Privacy policy](https://wp.computechsleb.com/privacy-policy-2/)
-- [Returns and refunds](https://wp.computechsleb.com/refund_returns-2/)
+- [Terms of use](https://computechsleb.com/en/terms)
+- [Privacy policy](https://computechsleb.com/en/privacy)
+- [Returns and exchanges](https://computechsleb.com/en/returns)
 
 ## Agent interfaces
 

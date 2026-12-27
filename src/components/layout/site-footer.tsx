@@ -13,25 +13,15 @@ export async function SiteFooter({ note, supportEmail, returnsUrl, privacyUrl }:
   );
   const telephone = whatsappNumber ? `+${whatsappNumber}` : null;
   const email = supportEmail || process.env.NEXT_PUBLIC_CONTACT_EMAIL || "computechs@computechs.shop";
+  const returnsHref = returnsUrl && !returnsUrl.includes("wp.computechsleb.com/refund_returns-2") ? returnsUrl : "/returns";
+  const privacyHref = privacyUrl && !privacyUrl.includes("wp.computechsleb.com/privacy-policy-2") ? privacyUrl : "/privacy";
 
   const serviceLinks = [
-    { href: "/contact", label: t("shipping"), external: false },
-    { href: "/contact", label: t("warranty"), external: false },
-    {
-      href: returnsUrl || "https://wp.computechsleb.com/refund_returns-2/",
-      label: t("returns"),
-      external: true,
-    },
-    {
-      href: privacyUrl || "https://wp.computechsleb.com/privacy-policy-2/",
-      label: t("privacy"),
-      external: true,
-    },
-    {
-      href: "https://wp.computechsleb.com/terms-of-use/",
-      label: t("terms"),
-      external: true,
-    },
+    { href: "/contact", label: t("shipping") },
+    { href: "/contact", label: t("warranty") },
+    { href: returnsHref, label: t("returns") },
+    { href: privacyHref, label: t("privacy") },
+    { href: "/terms", label: t("terms") },
   ];
 
   const exploreLinks = [
@@ -96,7 +86,7 @@ export async function SiteFooter({ note, supportEmail, returnsUrl, privacyUrl }:
           <ul className="mt-4 space-y-2.5">
             {serviceLinks.map((link) => (
               <li key={`${link.href}-${link.label}`}>
-                {link.external ? (
+                {/^https?:\/\//i.test(link.href) ? (
                   <a
                     href={link.href}
                     target="_blank"
@@ -107,7 +97,7 @@ export async function SiteFooter({ note, supportEmail, returnsUrl, privacyUrl }:
                   </a>
                 ) : (
                   <Link
-                    href="/contact"
+                    href={link.href as "/contact" | "/returns" | "/privacy" | "/terms"}
                     className="text-sm text-muted transition-colors hover:text-accent"
                   >
                     {link.label}
