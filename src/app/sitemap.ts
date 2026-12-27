@@ -72,7 +72,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         alternates: languageAlternates(`/category/${category.slug}`),
       })),
     );
-    const brandUrls = brands.flatMap((brand) =>
+    const brandUrls = brands.filter((brand) => brand.count > 0).flatMap((brand) =>
       routing.locales.map((locale) => ({
         url: `${site}/${locale}/brands/${brand.slug}`,
         changeFrequency: "weekly" as const,

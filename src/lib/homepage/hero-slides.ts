@@ -15,6 +15,7 @@ export interface HeroSlide {
   href: string;
   desktopImage: string;
   mobileImage: string;
+  mobileAvif?: string;
   imageAlt: string;
   desktopPosition: string;
   mobilePosition: string;
@@ -46,6 +47,7 @@ type RawSlide = {
   href?: string;
   desktopImage?: string;
   mobileImage?: string;
+  mobileAvif?: string;
   image?: string;
   imageAlt?: string;
   desktopPosition?: string;
@@ -124,6 +126,7 @@ export function mapCampaignSlides(
         href: slide.href || "/shop",
         desktopImage: desktop,
         mobileImage: slide.mobileImage || desktop,
+        mobileAvif: slide.mobileAvif,
         imageAlt: slide.imageAlt || slide.title || "Computechs campaign",
         desktopPosition: slide.desktopPosition || "center",
         mobilePosition: slide.mobilePosition || "center",

@@ -88,7 +88,9 @@ export function CampaignEditor({ initial }: { initial: HeroCampaignFile }) {
     setFile((current) => ({
       ...current,
       slides: (current.slides || []).map((slide, slideIndex) =>
-        slideIndex === index ? { ...slide, ...patch } : slide,
+        slideIndex === index
+          ? { ...slide, ...patch, ...(patch.mobileImage && patch.mobileImage !== slide.mobileImage ? { mobileAvif: undefined } : {}) }
+          : slide,
       ),
     }));
   }

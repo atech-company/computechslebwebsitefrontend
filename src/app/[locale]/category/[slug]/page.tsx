@@ -8,12 +8,12 @@ import { CatalogUnavailable } from "@/components/products/catalog-unavailable";
 import { ProductGrid } from "@/components/products/product-grid";
 import { type CatalogSearchParams, parseGridView } from "@/lib/catalog";
 import { resolveCatalogListParams } from "@/lib/catalog-server";
-import { formatCategoryDisplayName, stripHtml } from "@/lib/utils";
+import { formatCategoryDisplayName } from "@/lib/utils";
+import { categorySeoDescription } from "@/lib/seo";
 import { isWooCommerceError } from "@/lib/woocommerce/errors";
 import {
   getCategoryBySlug,
   getCategoryFilterIds,
-  getCatalogFacets,
   getProducts,
 } from "@/lib/woocommerce/products";
 import type { StoreCategory } from "@/types/woocommerce";
@@ -29,11 +29,7 @@ export async function generateMetadata({ params }: Props) {
     const category = await getCategoryBySlug(slug);
     if (!category) return { title: "Category" };
     const title = formatCategoryDisplayName(category, locale);
-    const description =
-      stripHtml(category.description || "").slice(0, 160) ||
-      (locale === "ar"
-        ? `تسوق منتجات ${title} من كمبيوتركس لبنان.`
-        : `Shop ${title} at Computechs Lebanon.`);
+    const description = categorySeoDescription(category, title, locale);
     const canonical = `/${locale}/category/${slug}`;
 
     return {
@@ -86,6 +82,7 @@ export default async function CategoryPage({ params, searchParams }: Props) {
 
   if (!category) notFound();
   const categoryLabel = formatCategoryDisplayName(category, locale);
+  const categoryIntro = categorySeoDescription(category, categoryLabel, locale);
 
   let categoryFilter: string;
   let result: Awaited<ReturnType<typeof getProducts>>;
@@ -123,6 +120,9 @@ export default async function CategoryPage({ params, searchParams }: Props) {
           <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
             {categoryLabel}
           </h1>
+          {!category.description || category.slug.toLowerCase() === "laptops" ? (
+            <p className="mt-3 max-w-3xl text-sm leading-6 text-muted sm:text-base">{categoryIntro}</p>
+          ) : null}
           <p className="mt-2 text-muted">
             {result.total} product{result.total === 1 ? "" : "s"}
           </p>

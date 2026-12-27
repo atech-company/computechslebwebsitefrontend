@@ -34,7 +34,7 @@ export default async function BrandsPage({ params }: Props) {
   let brands: StoreBrand[] = [];
   let unavailable = false;
   try {
-    brands = await getBrands(100, false);
+    brands = await getBrands(100, true);
   } catch {
     unavailable = true;
   }

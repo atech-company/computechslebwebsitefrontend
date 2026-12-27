@@ -35,9 +35,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
   const isArabic = locale === "ar";
   return {
-    title: isArabic
-      ? "كمبيوتركس | إلكترونيات متميزة في لبنان"
-      : "Computechs | Premium Electronics in Lebanon",
+    title: {
+      absolute: isArabic
+        ? "كمبيوتركس | إلكترونيات متميزة في لبنان"
+        : "Computechs | Premium Electronics in Lebanon",
+    },
     description: isArabic
       ? "تسوق أجهزة اللابتوب وقطع الكمبيوتر والشاشات والتقنيات الإبداعية من كمبيوتركس لبنان."
       : "Shop laptops, PC components, monitors, and creative technology from Computechs Lebanon.",
@@ -132,6 +134,7 @@ export default async function HomePage({ params }: Props) {
         "@id": `${site}/#website`,
         url: site,
         name: "Computechs",
+        alternateName: "Computechs Lebanon",
         publisher: { "@id": `${site}/#organization` },
         inLanguage: ["en", "ar"],
         potentialAction: {

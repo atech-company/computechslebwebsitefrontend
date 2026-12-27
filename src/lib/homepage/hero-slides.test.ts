@@ -35,6 +35,7 @@ describe("hero campaigns", () => {
             href: "/shop",
             desktopImage: "/c.webp",
             mobileImage: "/c-mobile.webp",
+            mobileAvif: "/c-mobile.avif",
           },
           {
             id: "off",
@@ -51,6 +52,7 @@ describe("hero campaigns", () => {
     );
     expect(slides.map((slide) => slide.id)).toEqual(["first", "second"]);
     expect(slides[0]?.mobileImage).toBe("/c-mobile.webp");
+    expect(slides[0]?.mobileAvif).toBe("/c-mobile.avif");
   });
 
   it("uses Arabic copy when the locale is ar", () => {
@@ -88,6 +90,7 @@ describe("hero campaigns", () => {
       expect(slide.mobileImage).toMatch(
         /^\/hero\/(?:cutouts\/)?[^/]+\.(?:png|webp)$/,
       );
+      if (slide.mobileAvif) expect(slide.mobileAvif).toMatch(/^\/hero\/[^/]+-mobile\.avif$/);
       expect(slide.highlights.length).toBeGreaterThanOrEqual(3);
     }
   });

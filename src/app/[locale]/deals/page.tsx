@@ -59,6 +59,11 @@ export default async function DealsPage({ params, searchParams }: Props) {
           <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
             {tHome("todaysDeals")}
           </h1>
+          <p className="mt-3 max-w-3xl text-sm leading-6 text-muted sm:text-base">
+            {locale === "ar"
+              ? "اكتشف عروض أجهزة اللابتوب والإلكترونيات المتوفرة لدى كمبيوتركس لبنان وقارن الأسعار قبل الشراء."
+              : "Explore current laptop and electronics deals at Computechs Lebanon and compare prices before you buy."}
+          </p>
           <p className="mt-2 text-muted">
             {result.total} deal{result.total === 1 ? "" : "s"}
           </p>

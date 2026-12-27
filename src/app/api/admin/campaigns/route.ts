@@ -28,6 +28,7 @@ const slideSchema = z.object({
   href: z.string().min(1).max(240),
   desktopImage: z.string().min(1).max(500),
   mobileImage: z.string().min(1).max(500),
+  mobileAvif: z.string().min(1).max(500).optional(),
   imageAlt: z.string().min(1).max(180),
   desktopPosition: z.string().max(40).optional(),
   mobilePosition: z.string().max(40).optional(),

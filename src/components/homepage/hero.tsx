@@ -150,6 +150,9 @@ function CampaignPhoto({
         </>
       ) : null}
       <picture>
+        {slide.mobileAvif ? (
+          <source media="(max-width: 767px)" type="image/avif" srcSet={slide.mobileAvif} />
+        ) : null}
         <source
           media="(min-width: 768px)"
           srcSet={desktopSrcSet || desktopSrc}

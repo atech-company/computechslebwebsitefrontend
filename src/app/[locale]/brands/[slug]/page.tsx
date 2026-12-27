@@ -20,11 +20,15 @@ type Props = {
 export async function generateMetadata({ params }: Props) {
   const { slug, locale } = await params;
   const brand = await getBrandBySlug(slug);
-  if (!brand) return { title: "Brand" };
+  if (!brand) return { title: "Brand", robots: { index: false, follow: true } };
   return {
     title: brand.name,
     alternates: localizedAlternates(locale, `/brands/${brand.slug}`),
-    description: stripHtml(brand.description || "").slice(0, 160) || undefined,
+    description: stripHtml(brand.description || "").slice(0, 160) ||
+      (locale === "ar"
+        ? `تصفح منتجات ${brand.name} المتوفرة لدى كمبيوتركس لبنان.`
+        : `Explore available ${brand.name} products at Computechs Lebanon.`),
+    robots: brand.count > 0 ? undefined : { index: false, follow: true },
   };
 }
 
@@ -67,6 +71,12 @@ export default async function BrandPage({ params, searchParams }: Props) {
               className="prose prose-sm mt-3 max-w-3xl text-muted dark:prose-invert"
               dangerouslySetInnerHTML={{ __html: brand.description }}
             />
+          ) : brand.count > 0 ? (
+            <p className="mt-3 max-w-3xl text-sm leading-6 text-muted sm:text-base">
+              {locale === "ar"
+                ? `تصفح منتجات ${brand.name} المتوفرة لدى كمبيوتركس لبنان.`
+                : `Explore available ${brand.name} products at Computechs Lebanon.`}
+            </p>
           ) : (
             <p className="mt-2 text-muted">
               {result.total} product{result.total === 1 ? "" : "s"}

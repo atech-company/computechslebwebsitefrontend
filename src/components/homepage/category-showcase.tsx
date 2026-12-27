@@ -45,6 +45,9 @@ export function CategoryShowcase({ slides, locale }: { slides: HeroSlide[]; loca
     <>
       <section className="bg-surface-subtle py-3 sm:py-4" aria-label={language === "ar" ? "فئات المتجر" : "Shop categories"}>
         <div className="site-container">
+          {items.slice(2, 4).map((slide) => slide.mobileAvif ? (
+            <link key={slide.id} rel="preload" as="image" type="image/avif" href={slide.mobileAvif} media="(max-width: 639px)" fetchPriority="low" />
+          ) : null)}
           <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-12 lg:auto-rows-[13.5rem]">
             {items.map((slide, index) => (
               <Link
@@ -66,14 +69,19 @@ export function CategoryShowcase({ slides, locale }: { slides: HeroSlide[]; loca
                 </div>
 
                 <div className={`absolute inset-x-0 bottom-0 ${index < 2 ? "top-[7.25rem] sm:top-[8rem]" : "top-[4rem] sm:top-[4.5rem]"}`}>
-                  <Image
-                    src={slide.desktopImage}
-                    alt={slide.imageAlt}
-                    fill
-                    sizes={index === 0 ? "(max-width: 1023px) 100vw, 66vw" : "(max-width: 639px) 50vw, (max-width: 1023px) 50vw, 25vw"}
-                    className="object-contain object-bottom p-2.5 transition-transform duration-[var(--store-motion-reveal)] ease-[var(--store-motion-ease)] motion-safe:group-hover:scale-[1.025] sm:p-4"
-                    priority={index < 2}
-                  />
+                  <picture>
+                    {slide.mobileAvif ? <source media="(max-width: 639px)" type="image/avif" srcSet={slide.mobileAvif} /> : null}
+                    <source media="(max-width: 639px)" srcSet={slide.mobileImage} />
+                    <Image
+                      src={slide.desktopImage}
+                      alt={slide.imageAlt}
+                      fill
+                      sizes={index < 2 ? "(max-width: 639px) 100vw, (max-width: 1023px) 50vw, 66vw" : "(max-width: 639px) 50vw, (max-width: 1023px) 50vw, 25vw"}
+                      className="object-contain object-bottom p-2.5 transition-transform duration-[var(--store-motion-reveal)] ease-[var(--store-motion-ease)] motion-safe:group-hover:scale-[1.025] sm:p-4"
+                      loading={index < 2 ? "eager" : "lazy"}
+                      fetchPriority={index < 2 ? "high" : "low"}
+                    />
+                  </picture>
                 </div>
               </Link>
             ))}
