@@ -19,8 +19,9 @@ export default async function OpenGraphImage({ params }: Props) {
   const { slug } = await params;
   const product = await getProductBySlug(slug).catch(() => null);
 
-  if (product?.image) {
-    const source = await fetch(product.image.src).catch(() => null);
+  const cover = product?.images[0] ?? product?.image;
+  if (cover) {
+    const source = await fetch(cover.src).catch(() => null);
 
     if (source?.ok) {
       const input = Buffer.from(await source.arrayBuffer());

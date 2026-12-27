@@ -48,6 +48,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       ? `تسوق ${title} من كمبيوتركس لبنان.`
       : `Shop ${title} from Computechs Lebanon.`);
   const url = `/${locale}/product/${slug}`;
+  const shareImageUrl = `${url}/opengraph-image`;
   return {
     title,
     description,
@@ -71,16 +72,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       type: "website",
       locale: locale === "ar" ? "ar_LB" : "en_LB",
       alternateLocale: locale === "ar" ? "en_LB" : "ar_LB",
-      images: product.images.slice(0, 4).map((image) => ({
-        url: image.src,
-        alt: image.alt || title,
-      })),
+      images: [{ url: shareImageUrl, width: 1200, height: 630, alt: title, type: "image/png" }],
     },
     twitter: {
       card: "summary_large_image",
       title,
       description,
-      images: product.images.slice(0, 4).map((image) => image.src),
+      images: [shareImageUrl],
     },
   };
 }
