@@ -30,16 +30,19 @@ function initialForm(initial: StoreControlAdminView): StoreControlSettings {
     shopifyApiVersion: initial.shopifyApiVersion,
     databaseCurrency: initial.databaseCurrency,
     databaseCheckout: initial.databaseCheckout,
+    aiApiKey: "",
+    aiModel: initial.aiModel,
   };
 }
 
 export function StoreControlWorkspace({ initial }: { initial: StoreControlAdminView }) {
   const [form, setForm] = useState(() => initialForm(initial));
   const [secrets, setSecrets] = useState(initial.secrets);
+  const [clearAiKey, setClearAiKey] = useState(false);
   const [message, setMessage] = useState("");
   const [saving, setSaving] = useState(false);
-  const [testing, setTesting] = useState<CommerceSource | null>(null);
-  const [results, setResults] = useState<Partial<Record<CommerceSource, ConnectionResult>>>({});
+  const [testing, setTesting] = useState<CommerceSource | "openrouter" | null>(null);
+  const [results, setResults] = useState<Partial<Record<CommerceSource | "openrouter", ConnectionResult>>>({});
 
   function selectPrimary(source: CommerceSource) {
     setForm((current) => ({ ...current, primarySource: source, writeTargets: current.writeTargets.includes(source) ? current.writeTargets : [...current.writeTargets, source] }));
@@ -56,23 +59,34 @@ export function StoreControlWorkspace({ initial }: { initial: StoreControlAdminV
   async function save() {
     setSaving(true);
     setMessage("");
-    const response = await fetch("/api/admin/settings/store-control", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(form) });
-    const data = await response.json() as { settings?: StoreControlAdminView; message?: string };
-    setSaving(false);
-    if (!response.ok || !data.settings) return setMessage(data.message || "Could not save store settings.");
-    setSecrets(data.settings.secrets);
-    setForm(initialForm(data.settings));
-    setMessage(data.message || "Store control settings saved.");
+    try {
+      const response = await fetch("/api/admin/settings/store-control", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...form, clearAiApiKey: clearAiKey }) });
+      const data = await response.json() as { settings?: StoreControlAdminView; message?: string };
+      if (!response.ok || !data.settings) return setMessage(data.message || "Could not save store settings.");
+      setSecrets(data.settings.secrets);
+      setClearAiKey(false);
+      setForm(initialForm(data.settings));
+      setMessage(data.message || "Store control settings saved.");
+    } catch {
+      setMessage("Could not reach the settings server. Please try again.");
+    } finally {
+      setSaving(false);
+    }
   }
 
-  async function test(provider: CommerceSource) {
+  async function test(provider: CommerceSource | "openrouter") {
     setTesting(provider);
     setMessage("");
-    const response = await fetch("/api/admin/settings/store-control", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ provider }) });
-    const data = await response.json() as { result?: ConnectionResult; message?: string };
-    setTesting(null);
-    if (data.result) setResults((current) => ({ ...current, [provider]: data.result }));
-    if (!response.ok && !data.result) setMessage(data.message || "Connection test failed.");
+    try {
+      const response = await fetch("/api/admin/settings/store-control", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ provider }) });
+      const data = await response.json() as { result?: ConnectionResult; message?: string };
+      if (data.result) setResults((current) => ({ ...current, [provider]: data.result }));
+      if (!response.ok && !data.result) setMessage(data.message || "Connection test failed.");
+    } catch {
+      setMessage("Could not reach the settings server. Please try again.");
+    } finally {
+      setTesting(null);
+    }
   }
 
   function configured(name: SecretName) {
@@ -118,6 +132,18 @@ export function StoreControlWorkspace({ initial }: { initial: StoreControlAdminV
           <div className="admin-connection-fields"><label>Store domain<input className="admin-input" value={form.shopifyDomain} onChange={(event) => setForm({ ...form, shopifyDomain: event.target.value })} placeholder="your-store.myshopify.com"/></label><label>API version<input className="admin-input" value={form.shopifyApiVersion} onChange={(event) => setForm({ ...form, shopifyApiVersion: event.target.value })} placeholder="2026-07"/></label><label>Admin API access token {configured("shopifyAdminAccessToken")}<input className="admin-input" type="password" value={form.shopifyAdminAccessToken} onChange={(event) => setForm({ ...form, shopifyAdminAccessToken: event.target.value })} placeholder={secrets.shopifyAdminAccessToken ? "Leave blank to keep saved token" : "shpat_…"}/></label><label>Storefront access token {configured("shopifyStorefrontAccessToken")}<input className="admin-input" type="password" value={form.shopifyStorefrontAccessToken} onChange={(event) => setForm({ ...form, shopifyStorefrontAccessToken: event.target.value })} placeholder={secrets.shopifyStorefrontAccessToken ? "Leave blank to keep saved token" : "Public Storefront token"}/></label></div>
           <ConnectionStatus result={results.shopify}/>
           <p className="admin-control-note">Use the public Storefront API token for the catalog. Publish the products to both the token’s sales channel and Online Store so shoppers can buy them. The Admin API token enables product management in this dashboard.</p>
+        </section>
+
+        <section className="admin-panel admin-control-panel is-wide" id="ai-settings">
+          <div className="admin-control-title"><span><KeyRound size={18}/></span><div><h3>Computechs AI assistant</h3><p>Control the technology assistant on the storefront. The OpenRouter key is encrypted and never returned to the browser.</p></div><button type="button" className="admin-quiet" disabled={testing === "openrouter"} onClick={() => void test("openrouter")}><PlugZap size={14}/>{testing === "openrouter" ? "Testing…" : "Test key"}</button></div>
+          <div className="admin-connection-fields">
+            <label>OpenRouter API key {clearAiKey ? <span className="admin-secret-state">Will be removed on save</span> : configured("aiApiKey")}<input className="admin-input" type="password" autoComplete="new-password" value={form.aiApiKey} onChange={(event) => { setClearAiKey(false); setForm({ ...form, aiApiKey: event.target.value }); }} placeholder={secrets.aiApiKey ? "Leave blank to keep saved key" : "sk-or-v1-…"} /></label>
+            <label>Model ID<input className="admin-input" value={form.aiModel} onChange={(event) => setForm({ ...form, aiModel: event.target.value })} placeholder="google/gemini-2.5-flash" /></label>
+          </div>
+          {secrets.aiApiKey ? <button type="button" className="admin-quiet" onClick={() => { setClearAiKey(true); setForm({ ...form, aiApiKey: "" }); }}>Remove key on save</button> : null}
+          <p className="admin-control-note">Paste a standard OpenRouter inference key, then save configuration before testing. The assistant answers technology questions and uses the selected catalog source for product suggestions.</p>
+          <button type="button" className="admin-primary" disabled={saving} onClick={() => void save()}>{saving ? <LoaderCircle size={15} className="animate-spin"/> : <RefreshCw size={15}/>} {saving ? "Saving…" : "Save configuration"}</button>
+          <ConnectionStatus result={results.openrouter}/>
         </section>
 
         <section className="admin-panel admin-control-panel">

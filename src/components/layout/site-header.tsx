@@ -84,6 +84,7 @@ export function SiteHeader({
     { href: "/shop" as const, label: t("shop") },
     { href: "/deals" as const, label: t("deals") },
     { href: "/brands" as const, label: t("brands") },
+    { href: "/ai" as const, label: locale === "ar" ? "مساعد AI" : "AI Help" },
     ...companyLinks,
   ];
 

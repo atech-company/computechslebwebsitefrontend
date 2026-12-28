@@ -2,7 +2,7 @@ import { revalidatePath, revalidateTag } from "next/cache";
 import { z } from "zod";
 import { getAdminSession, writeAudit } from "@/lib/admin/auth";
 import { canAccess } from "@/lib/admin/permissions";
-import { commerceSources, getStoreControlAdminView, saveStoreControlSettings, storeControlSchema, testStoreConnection } from "@/lib/admin/store-control";
+import { commerceSources, getStoreControlAdminView, saveStoreControlSettings, storeControlSchema, testAiConnection, testStoreConnection } from "@/lib/admin/store-control";
 import { jsonError, jsonOk } from "@/lib/api-response";
 
 function refreshCommerceCaches() {
@@ -22,8 +22,8 @@ export async function PUT(request: Request) {
   try {
     const user = await getAdminSession();
     if (!user || !canAccess(user.role, "settings")) return jsonOk({ message: "Permission denied" }, { status: 403 });
-    const input = storeControlSchema.parse(await request.json());
-    const saved = await saveStoreControlSettings(input, user.id);
+    const input = storeControlSchema.extend({ clearAiApiKey: z.boolean().optional() }).parse(await request.json());
+    const saved = await saveStoreControlSettings(input, user.id, { clearAiApiKey: input.clearAiApiKey });
     refreshCommerceCaches();
     await writeAudit(user.id, "store-control.updated", "settings", "commerce", { primarySource: saved.primarySource, writeTargets: saved.writeTargets, cacheSeconds: saved.cacheSeconds });
     return jsonOk({ settings: await getStoreControlAdminView(), message: "Store control settings saved." });
@@ -34,8 +34,8 @@ export async function POST(request: Request) {
   try {
     const user = await getAdminSession();
     if (!user || !canAccess(user.role, "settings")) return jsonOk({ message: "Permission denied" }, { status: 403 });
-    const input = z.object({ provider: z.enum(commerceSources) }).parse(await request.json());
-    const result = await testStoreConnection(input.provider);
+    const input = z.object({ provider: z.enum([...commerceSources, "openrouter"] as const) }).parse(await request.json());
+    const result = input.provider === "openrouter" ? await testAiConnection() : await testStoreConnection(input.provider);
     await writeAudit(user.id, "store-control.connection-tested", "settings", input.provider, { ok: result.ok, latencyMs: result.latencyMs });
     return jsonOk({ result }, { status: result.ok ? 200 : 422 });
   } catch (error) { return jsonError(error); }

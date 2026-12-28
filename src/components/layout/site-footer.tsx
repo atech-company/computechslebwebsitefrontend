@@ -28,6 +28,7 @@ export async function SiteFooter({ note, supportEmail, returnsUrl, privacyUrl }:
     { href: "/shop" as const, label: tNav("shop") },
     { href: "/deals" as const, label: tNav("deals") },
     { href: "/brands" as const, label: tNav("brands") },
+    { href: "/ai" as const, label: "Computechs AI" },
     { href: "/about" as const, label: tNav("about") },
     { href: "/contact" as const, label: tNav("contact") },
   ];

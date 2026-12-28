@@ -27,11 +27,13 @@ export const storeControlSchema = z.object({
   shopifyApiVersion: z.string().regex(/^\d{4}-\d{2}$/),
   databaseCurrency: z.string().regex(/^[A-Z]{3}$/),
   databaseCheckout: z.enum(["disabled", "whatsapp"]),
+  aiApiKey: z.string().max(300),
+  aiModel: z.string().trim().min(3).max(100),
 });
 
 export type StoreControlSettings = z.infer<typeof storeControlSchema>;
-type SecretKey = "wooConsumerKey" | "wooConsumerSecret" | "wooMediaApplicationPassword" | "shopifyAdminAccessToken" | "shopifyStorefrontAccessToken";
-const secretKeys: SecretKey[] = ["wooConsumerKey", "wooConsumerSecret", "wooMediaApplicationPassword", "shopifyAdminAccessToken", "shopifyStorefrontAccessToken"];
+type SecretKey = "wooConsumerKey" | "wooConsumerSecret" | "wooMediaApplicationPassword" | "shopifyAdminAccessToken" | "shopifyStorefrontAccessToken" | "aiApiKey";
+const secretKeys: SecretKey[] = ["wooConsumerKey", "wooConsumerSecret", "wooMediaApplicationPassword", "shopifyAdminAccessToken", "shopifyStorefrontAccessToken", "aiApiKey"];
 
 function cleanShopifyDomain(value: string) {
   return value.trim().replace(/^https?:\/\//, "").replace(/\/$/, "").split("/")[0] || "";
@@ -56,6 +58,8 @@ function envDefaults(): StoreControlSettings {
     shopifyApiVersion: env.SHOPIFY_API_VERSION,
     databaseCurrency: "USD",
     databaseCheckout: "whatsapp",
+    aiApiKey: env.OPENROUTER_API_KEY,
+    aiModel: env.OPENROUTER_MODEL,
   };
 }
 
@@ -113,7 +117,7 @@ export type StoreControlAdminView = Omit<StoreControlSettings, SecretKey> & {
 export async function getStoreControlAdminView(): Promise<StoreControlAdminView> {
   const settings = await getStoreControlSettings();
   const env = getServerEnv();
-  const { wooConsumerKey, wooConsumerSecret, wooMediaApplicationPassword, shopifyAdminAccessToken, shopifyStorefrontAccessToken, ...safe } = settings;
+  const { wooConsumerKey, wooConsumerSecret, wooMediaApplicationPassword, shopifyAdminAccessToken, shopifyStorefrontAccessToken, aiApiKey, ...safe } = settings;
   return {
     ...safe,
     secrets: {
@@ -122,6 +126,7 @@ export async function getStoreControlAdminView(): Promise<StoreControlAdminView>
       wooMediaApplicationPassword: Boolean(wooMediaApplicationPassword),
       shopifyAdminAccessToken: Boolean(shopifyAdminAccessToken),
       shopifyStorefrontAccessToken: Boolean(shopifyStorefrontAccessToken),
+      aiApiKey: Boolean(aiApiKey),
     },
     envFallbacks: {
       CATALOG_SOURCE: Boolean(process.env.CATALOG_SOURCE),
@@ -136,11 +141,13 @@ export async function getStoreControlAdminView(): Promise<StoreControlAdminView>
       SHOPIFY_API_VERSION: Boolean(process.env.SHOPIFY_API_VERSION),
       CATALOG_CACHE_SECONDS: Boolean(process.env.CATALOG_CACHE_SECONDS),
       ADMIN_DATABASE_URL: Boolean(env.ADMIN_DATABASE_URL),
+      OPENROUTER_API_KEY: Boolean(env.OPENROUTER_API_KEY),
+      OPENROUTER_MODEL: Boolean(process.env.OPENROUTER_MODEL),
     },
   };
 }
 
-export async function saveStoreControlSettings(input: StoreControlSettings, actorId: number) {
+export async function saveStoreControlSettings(input: StoreControlSettings, actorId: number, options: { clearAiApiKey?: boolean } = {}) {
   await ensureAdminSchema();
   const current = await getStoreControlSettings();
   const shopifyDomain = cleanShopifyDomain(input.shopifyDomain).toLowerCase();
@@ -154,6 +161,8 @@ export async function saveStoreControlSettings(input: StoreControlSettings, acto
     wooMediaApplicationPassword: input.wooMediaApplicationPassword || current.wooMediaApplicationPassword,
     shopifyAdminAccessToken: input.shopifyAdminAccessToken || (sameShopifyStore ? current.shopifyAdminAccessToken : ""),
     shopifyStorefrontAccessToken: input.shopifyStorefrontAccessToken || (sameShopifyStore ? current.shopifyStorefrontAccessToken : ""),
+    aiApiKey: options.clearAiApiKey ? "" : input.aiApiKey || current.aiApiKey,
+    aiModel: input.aiModel.trim(),
   });
   if (shopifyDomain && !/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.myshopify\.com$/.test(shopifyDomain)) {
     throw new Error("Enter the store’s myshopify.com domain.");
@@ -171,7 +180,24 @@ export async function saveStoreControlSettings(input: StoreControlSettings, acto
   return merged;
 }
 
-export type ConnectionResult = { ok: boolean; provider: CommerceSource; label: string; detail: string; latencyMs: number };
+export type ConnectionResult = { ok: boolean; provider: CommerceSource | "openrouter"; label: string; detail: string; latencyMs: number };
+
+export async function testAiConnection(): Promise<ConnectionResult> {
+  const settings = await getStoreControlSettings();
+  const started = Date.now();
+  if (!settings.aiApiKey) return { ok: false, provider: "openrouter", label: "OpenRouter is not configured", detail: "Add a standard API key and save the configuration.", latencyMs: 0 };
+  try {
+    const response = await fetch("https://openrouter.ai/api/v1/key", {
+      headers: { Authorization: `Bearer ${settings.aiApiKey}`, Accept: "application/json" },
+      cache: "no-store",
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!response.ok) return { ok: false, provider: "openrouter", label: "OpenRouter rejected the key", detail: response.status === 401 ? "Create a new standard API key in OpenRouter, then save it here." : `OpenRouter returned HTTP ${response.status}.`, latencyMs: Date.now() - started };
+    return { ok: true, provider: "openrouter", label: "OpenRouter key connected", detail: `Assistant model: ${settings.aiModel}`, latencyMs: Date.now() - started };
+  } catch {
+    return { ok: false, provider: "openrouter", label: "OpenRouter connection failed", detail: "Please try again shortly.", latencyMs: Date.now() - started };
+  }
+}
 
 export async function testStoreConnection(provider: CommerceSource): Promise<ConnectionResult> {
   const settings = await getStoreControlSettings();

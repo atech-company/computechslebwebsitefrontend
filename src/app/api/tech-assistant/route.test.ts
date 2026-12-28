@@ -1,0 +1,53 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const mocks = vi.hoisted(() => ({
+  getServerEnv: vi.fn(),
+  getProducts: vi.fn(),
+  getRuntimeStoreControlSettings: vi.fn(),
+}));
+
+vi.mock("@/lib/env", () => ({ getServerEnv: mocks.getServerEnv }));
+vi.mock("@/lib/woocommerce/products", () => ({ getProducts: mocks.getProducts }));
+vi.mock("@/lib/admin/store-control", () => ({ getRuntimeStoreControlSettings: mocks.getRuntimeStoreControlSettings }));
+
+import { POST } from "@/app/api/tech-assistant/route";
+
+const request = (question: string) => new Request("http://localhost/api/tech-assistant", {
+  method: "POST",
+  headers: { "Content-Type": "application/json", "x-real-ip": crypto.randomUUID() },
+  body: JSON.stringify({ question, locale: "en", history: [] }),
+});
+
+beforeEach(() => {
+  vi.restoreAllMocks();
+  mocks.getServerEnv.mockReturnValue({ NEXT_PUBLIC_SITE_URL: "https://computechsleb.com" });
+  mocks.getRuntimeStoreControlSettings.mockResolvedValue({ aiApiKey: "test-key", aiModel: "test/model" });
+  mocks.getProducts.mockResolvedValue({ products: [] });
+});
+
+describe("Computechs technology assistant", () => {
+  it("declines off-topic requests without calling the model", async () => {
+    const model = vi.fn();
+    vi.stubGlobal("fetch", model);
+    const response = await POST(request("What is the weather tomorrow?"));
+    expect(response.status).toBe(200);
+    expect((await response.json()).answer).toContain("technology questions only");
+    expect(model).not.toHaveBeenCalled();
+  });
+
+  it("sends verified catalog facts to OpenRouter and returns product links separately", async () => {
+    mocks.getProducts.mockResolvedValue({ products: [{ id: 7, name: "Dell Laptop", slug: "dell-laptop", formattedPrice: "$450.00", image: { src: "https://example.com/laptop.webp" }, isInStock: true }] });
+    const model = vi.fn().mockResolvedValue(Response.json({ choices: [{ message: { content: "A Dell laptop is one option for your budget." } }] }));
+    vi.stubGlobal("fetch", model);
+    const response = await POST(request("Which Dell laptop is suitable for university?"));
+    const body = await response.json();
+    const sent = JSON.parse(model.mock.calls[0][1].body as string);
+
+    expect(response.status).toBe(200);
+    expect(body.answer).toContain("Dell laptop");
+    expect(body.products).toEqual([{ id: 7, name: "Dell Laptop", slug: "dell-laptop", price: "$450.00", image: "https://example.com/laptop.webp", inStock: true }]);
+    expect(mocks.getProducts).toHaveBeenCalledWith({ search: "dell", perPage: 5 });
+    expect(sent.messages[0].content).toContain("Never invent a product, price");
+    expect(model.mock.calls[0][1].headers.Authorization).toBe("Bearer test-key");
+  });
+});

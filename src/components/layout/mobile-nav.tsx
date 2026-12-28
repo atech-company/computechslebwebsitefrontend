@@ -61,6 +61,7 @@ export function MobileNav({ categories, whatsappUrl }: MobileNavProps) {
     { href: "/shop" as const, label: t("shop") },
     { href: "/deals" as const, label: t("deals") },
     { href: "/brands" as const, label: t("brands") },
+    { href: "/ai" as const, label: locale === "ar" ? "مساعد كمبيوتركس التقني" : "Computechs AI assistant" },
     { href: "/about" as const, label: t("about") },
     { href: "/contact" as const, label: t("contact") },
   ];
