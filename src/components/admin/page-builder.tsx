@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Copy, EyeOff, GripVertical, Plus, Save, Send, Trash2 } from "lucide-react";
+import { Copy, EyeOff, Plus, Save, Send, Trash2 } from "lucide-react";
 import type { AdminBlock, AdminPage } from "@/lib/admin/pages";
 
 const choices: Array<{ type: AdminBlock["type"]; label: string }> = [
@@ -131,5 +131,148 @@ export function PageBuilder({ initial }: { initial: AdminPage[] }) {
     setMessage("Older revisions removed.");
   }
 
-  return <div className="admin-builder"><aside className="admin-builder-list"><div className="flex items-center justify-between"><b>Pages</b><button className="admin-icon" onClick={() => setPage(empty())}><Plus size={16}/></button></div><p className="admin-empty">Approved policy text can be published as text blocks.</p><div className="flex flex-wrap gap-1.5 py-2">{(["privacy-policy", "terms-of-use"] as const).flatMap((slug) => (["en", "ar"] as const).map((locale) => <button key={`${slug}-${locale}`} type="button" className="admin-quiet text-xs" onClick={() => openPolicy(slug, locale)}>{slug === "privacy-policy" ? "Privacy" : "Terms"} {locale.toUpperCase()}</button>))}</div>{pages.map((item) => <div key={item.id} className={`admin-page-row ${item.id === page.id ? "selected" : ""}`}><button type="button" onClick={() => setPage(item)}><span>{item.title}</span><small>{item.locale.toUpperCase()} · v{item.version} · {item.status}</small></button><button type="button" className="admin-danger" disabled={saving} onClick={() => void removePage(item)}>Delete</button></div>)}{revisions.length ? <div className="admin-revision-list"><div className="admin-page-row"><b>Revisions</b><button type="button" className="admin-danger" disabled={saving} onClick={() => void clearRevisions()}>Clear</button></div>{revisions.map((revision) => <div key={revision.version} className="admin-page-row"><button type="button" onClick={() => void restore(revision.version)} disabled={saving}><span>Version {revision.version}</span><small>{new Date(revision.createdAt).toLocaleString()}</small></button><button type="button" className="admin-danger" disabled={saving || revision.version === page.version} aria-label={`Delete version ${revision.version}`} onClick={() => void removeRevision(revision.version)}>Delete</button></div>)}</div> : null}</aside><section className="admin-builder-workspace"><header><div><p className="admin-kicker">VISUAL BUILDER</p><input value={page.title} onChange={(event) => setPage({ ...page, title: event.target.value })} className="admin-title-input" placeholder="Page title"/></div><div className="flex gap-2"><button onClick={() => void save("draft")} className="admin-quiet" disabled={saving}><Save size={16}/>Save draft</button><button onClick={() => void save("published")} className="admin-primary" disabled={saving}><Send size={16}/>{saving ? "Saving" : "Publish"}</button></div></header><div className="admin-page-meta"><input value={page.slug} onChange={(event) => setPage({ ...page, slug: event.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-") })} placeholder="URL slug"/><select value={page.locale} onChange={(event) => setPage({ ...page, locale: event.target.value as "en" | "ar" })}><option value="en">English</option><option value="ar">Arabic</option></select><input value={page.seoDescription} onChange={(event) => setPage({ ...page, seoDescription: event.target.value })} placeholder="SEO description"/></div>{message ? <p className="admin-feedback">{message}</p> : null}<div className="admin-block-canvas">{page.blocks.map((block, index) => <article key={block.id} className={`admin-builder-block ${block.hidden ? "is-hidden" : ""}`}><div className="admin-block-head"><GripVertical size={18}/><b>{choices.find((choice) => choice.type === block.type)?.label}</b><button type="button" onClick={() => move(index, -1)} aria-label="Move up">↑</button><button type="button" onClick={() => move(index, 1)} aria-label="Move down">↓</button><button type="button" onClick={() => setPage((current) => ({ ...current, blocks: [...current.blocks.slice(0, index + 1), { ...block, id: crypto.randomUUID() }, ...current.blocks.slice(index + 1)] }))} aria-label="Duplicate"><Copy size={15}/></button><button type="button" onClick={() => updateBlock(index, { hidden: !block.hidden })} aria-label="Hide section"><EyeOff size={15}/></button><button type="button" onClick={() => setPage((current) => ({ ...current, blocks: current.blocks.filter((_, item) => item !== index) }))} aria-label="Remove"><Trash2 size={16}/></button></div>{block.hidden ? <p className="admin-feedback">Hidden on the storefront.</p> : null}<div className="grid gap-3 md:grid-cols-2"><input value={block.title} onChange={(event) => updateBlock(index, { title: event.target.value })} placeholder="Heading"/><div className="grid gap-2"><input value={block.image} onChange={(event) => updateBlock(index, { image: event.target.value })} placeholder="Image URL"/><input type="file" accept="image/jpeg,image/png,image/webp,image/avif" onChange={(event) => { const file = event.target.files?.[0]; if (file) void upload(index, file); }}/></div><textarea value={block.body} onChange={(event) => updateBlock(index, { body: event.target.value })} placeholder={block.type === "countdown" ? "End date, shown as text" : "Body copy"}/><div className="grid gap-3"><input value={block.ctaLabel} onChange={(event) => updateBlock(index, { ctaLabel: event.target.value })} placeholder="Button label"/><input value={block.ctaHref} onChange={(event) => updateBlock(index, { ctaHref: event.target.value })} placeholder="Button link"/></div></div></article>)}</div><div className="admin-block-add">{choices.map((choice) => <button key={choice.type} onClick={() => add(choice.type)}><Plus size={15}/>{choice.label}</button>)}</div></section></div>;
+  return (
+    <div className="admin-pages-builder">
+      <section className="admin-pages-intro">
+        <div>
+          <p className="admin-kicker">STOREFRONT CONTENT</p>
+          <h2>Pages, made for your store.</h2>
+          <p>Manage page sections, search descriptions, and published versions in one workspace.</p>
+        </div>
+        <div className="admin-pages-intro-actions">
+          <span>{pages.length} {pages.length === 1 ? "page" : "pages"}</span>
+          <button type="button" className="admin-primary" onClick={() => setPage(empty())}>
+            <Plus size={16} /> New page
+          </button>
+        </div>
+      </section>
+
+      <div className="admin-builder">
+        <aside className="admin-builder-list" aria-label="Pages and revisions">
+          <div className="admin-builder-list-heading">
+            <div>
+              <p className="admin-kicker">LIBRARY</p>
+              <h3>Your pages</h3>
+            </div>
+            <span>{pages.length}</span>
+          </div>
+
+          <div className="admin-pages-list">
+            {pages.length ? pages.map((item) => (
+              <div key={item.id} className={"admin-page-row" + (item.id === page.id ? " selected" : "")}>
+                <button type="button" onClick={() => setPage(item)} aria-current={item.id === page.id ? "page" : undefined}>
+                  <span>{item.title || "Untitled page"}</span>
+                  <small>{item.locale.toUpperCase()} · v{item.version}</small>
+                  <em className={"admin-page-status " + item.status}>{item.status}</em>
+                </button>
+                <button type="button" className="admin-danger" disabled={saving} aria-label={"Delete " + item.title} onClick={() => void removePage(item)}>
+                  <Trash2 size={14} />
+                </button>
+              </div>
+            )) : <p className="admin-pages-list-empty">No saved pages yet. Create one to begin.</p>}
+          </div>
+
+          <div className="admin-policy-shortcuts">
+            <p className="admin-kicker">POLICY PAGES</p>
+            <p>Choose a page and language to edit approved policy text.</p>
+            <div>
+              {(["privacy-policy", "terms-of-use"] as const).flatMap((slug) => (["en", "ar"] as const).map((locale) => (
+                <button key={slug + "-" + locale} type="button" className="admin-quiet" onClick={() => openPolicy(slug, locale)}>
+                  {slug === "privacy-policy" ? "Privacy" : "Terms"} <small>{locale.toUpperCase()}</small>
+                </button>
+              )))}
+            </div>
+          </div>
+
+          {revisions.length ? (
+            <div className="admin-revision-list">
+              <div className="admin-builder-list-heading">
+                <div><p className="admin-kicker">HISTORY</p><h3>Revisions</h3></div>
+                <button type="button" className="admin-quiet" disabled={saving} onClick={() => void clearRevisions()}>Clear</button>
+              </div>
+              {revisions.map((revision) => (
+                <div key={revision.version} className="admin-page-row">
+                  <button type="button" onClick={() => void restore(revision.version)} disabled={saving}>
+                    <span>Version {revision.version}</span>
+                    <small>{new Date(revision.createdAt).toLocaleString()}</small>
+                  </button>
+                  <button type="button" className="admin-danger" disabled={saving || revision.version === page.version} aria-label={"Delete version " + revision.version} onClick={() => void removeRevision(revision.version)}>
+                    <Trash2 size={14} />
+                  </button>
+                </div>
+              ))}
+            </div>
+          ) : null}
+        </aside>
+
+        <section className="admin-builder-workspace" aria-label="Page editor">
+          <header className="admin-builder-header">
+            <div className="admin-builder-heading">
+              <p className="admin-kicker">PAGE EDITOR</p>
+              <label htmlFor="admin-page-title">Page title</label>
+              <input id="admin-page-title" value={page.title} onChange={(event) => setPage({ ...page, title: event.target.value })} className="admin-title-input" placeholder="Untitled page" />
+              <span className={"admin-page-status " + page.status}>{page.status}</span>
+            </div>
+            <div className="admin-builder-actions">
+              <button type="button" onClick={() => void save("draft")} className="admin-quiet" disabled={saving}><Save size={16} />Save draft</button>
+              <button type="button" onClick={() => void save("published")} className="admin-primary" disabled={saving}><Send size={16} />{saving ? "Saving…" : "Publish"}</button>
+            </div>
+          </header>
+
+          <div className="admin-page-meta">
+            <label>URL slug<input value={page.slug} onChange={(event) => setPage({ ...page, slug: event.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-") })} placeholder="my-page" /></label>
+            <label>Language<select value={page.locale} onChange={(event) => setPage({ ...page, locale: event.target.value as "en" | "ar" })}><option value="en">English</option><option value="ar">Arabic</option></select></label>
+            <label>Search description<input value={page.seoDescription} onChange={(event) => setPage({ ...page, seoDescription: event.target.value })} placeholder="A short description for search results" /></label>
+          </div>
+          {message ? <p className="admin-feedback" role="status">{message}</p> : null}
+
+          <div className="admin-builder-section-heading">
+            <div><p className="admin-kicker">LAYOUT</p><h3>Page sections</h3></div>
+            <span>{page.blocks.length} {page.blocks.length === 1 ? "section" : "sections"}</span>
+          </div>
+
+          <div className="admin-block-canvas">
+            {page.blocks.length ? page.blocks.map((block, index) => (
+              <article key={block.id} className={"admin-builder-block" + (block.hidden ? " is-hidden" : "")}>
+                <div className="admin-block-head">
+                  <span className="admin-block-order">{String(index + 1).padStart(2, "0")}</span>
+                  <div><b>{choices.find((choice) => choice.type === block.type)?.label}</b><small>{block.hidden ? "Hidden on storefront" : "Visible section"}</small></div>
+                  <div className="admin-block-actions">
+                    <button type="button" onClick={() => move(index, -1)} disabled={index === 0} aria-label="Move section up">↑</button>
+                    <button type="button" onClick={() => move(index, 1)} disabled={index === page.blocks.length - 1} aria-label="Move section down">↓</button>
+                    <button type="button" onClick={() => setPage((current) => ({ ...current, blocks: [...current.blocks.slice(0, index + 1), { ...block, id: crypto.randomUUID() }, ...current.blocks.slice(index + 1)] }))} aria-label="Duplicate section"><Copy size={15} /></button>
+                    <button type="button" onClick={() => updateBlock(index, { hidden: !block.hidden })} aria-label={block.hidden ? "Show section" : "Hide section"} aria-pressed={block.hidden}><EyeOff size={15} /></button>
+                    <button type="button" onClick={() => setPage((current) => ({ ...current, blocks: current.blocks.filter((_, item) => item !== index) }))} aria-label="Remove section"><Trash2 size={16} /></button>
+                  </div>
+                </div>
+                <div className="admin-block-fields">
+                  <label>Heading<input value={block.title} onChange={(event) => updateBlock(index, { title: event.target.value })} placeholder="Section heading" /></label>
+                  <label>Image URL<input value={block.image} onChange={(event) => updateBlock(index, { image: event.target.value })} placeholder="https://…" /></label>
+                  <label className="admin-block-body">Body copy<textarea value={block.body} onChange={(event) => updateBlock(index, { body: event.target.value })} placeholder={block.type === "countdown" ? "End date, shown as text" : "Write the section copy"} /></label>
+                  <div className="admin-block-subfields">
+                    <label>Button label<input value={block.ctaLabel} onChange={(event) => updateBlock(index, { ctaLabel: event.target.value })} placeholder="Explore" /></label>
+                    <label>Button link<input value={block.ctaHref} onChange={(event) => updateBlock(index, { ctaHref: event.target.value })} placeholder="/shop" /></label>
+                  </div>
+                  <label className="admin-block-upload">Upload image<input type="file" accept="image/jpeg,image/png,image/webp,image/avif" onChange={(event) => { const file = event.target.files?.[0]; if (file) void upload(index, file); }} /></label>
+                </div>
+              </article>
+            )) : (
+              <div className="admin-block-empty">
+                <Plus size={24} />
+                <h4>Start with a section</h4>
+                <p>Choose a section below, then add your content and publish when ready.</p>
+              </div>
+            )}
+          </div>
+
+          <div className="admin-block-add">
+            <div><p className="admin-kicker">BUILD YOUR PAGE</p><h3>Add a section</h3></div>
+            <div className="admin-block-choice-grid">
+              {choices.map((choice) => <button type="button" key={choice.type} onClick={() => add(choice.type)}><Plus size={15} />{choice.label}</button>)}
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  );
 }
