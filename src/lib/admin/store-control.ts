@@ -196,6 +196,11 @@ export async function testAiConnection(): Promise<ConnectionResult> {
       signal: AbortSignal.timeout(8000),
     });
     if (!response.ok) return { ok: false, provider: "openrouter", label: "OpenRouter rejected the key", detail: response.status === 401 ? "Create a new standard API key in OpenRouter, then save it here." : `OpenRouter returned HTTP ${response.status}.`, latencyMs: Date.now() - started };
+    const keyData = await response.json().catch(() => null) as { data?: { free_model_daily_requests?: { used?: number; limit?: number; remaining?: number } } } | null;
+    const freeRequests = keyData?.data?.free_model_daily_requests;
+    if (settings.aiModel.endsWith(":free") && freeRequests?.remaining === 0) {
+      return { ok: false, provider: "openrouter", label: "Free request limit reached", detail: `OpenRouter reports ${freeRequests.used ?? 0} of ${freeRequests.limit ?? 0} free requests used today. Wait for the UTC daily reset or use a paid model.`, latencyMs: Date.now() - started };
+    }
     const glm53 = settings.aiModel.startsWith("z-ai/glm-5.3");
     const completion = await fetch("https://openrouter.ai/api/v1/chat/completions", {
       method: "POST",
@@ -209,7 +214,7 @@ export async function testAiConnection(): Promise<ConnectionResult> {
       const detail = status === 401 || status === 403 ? "The key cannot make chat requests. Replace it with a standard OpenRouter API key."
         : status === 402 ? "OpenRouter rejected the request for insufficient credits or a key spending limit."
         : status === 404 ? `Model ${settings.aiModel} was not found or has no available endpoint.`
-        : status === 429 ? "OpenRouter is rate limiting this key or free model. Try again later."
+        : status === 429 ? `OpenRouter is rate limiting this key or free model. ${freeRequests?.remaining != null ? `${freeRequests.remaining} daily free requests remain; the limit may be per-minute or provider-side.` : "Try again later."}`
         : `OpenRouter rejected the chat request with HTTP ${status}.`;
       return { ok: false, provider: "openrouter", label: "Assistant model test failed", detail, latencyMs: Date.now() - started };
     }

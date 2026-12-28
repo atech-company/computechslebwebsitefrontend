@@ -53,6 +53,16 @@ describe("admin AI connection settings", () => {
     expect(JSON.stringify(result)).not.toContain("private-test-key");
   });
 
+  it("reports exhausted free quota before making a model request", async () => {
+    mocks.getServerEnv.mockReturnValue({ ...mocks.getServerEnv(), OPENROUTER_MODEL: "z-ai/glm-5.3:free" });
+    const fetcher = vi.fn().mockResolvedValue(Response.json({ data: { free_model_daily_requests: { used: 50, limit: 50, remaining: 0 } } }));
+    vi.stubGlobal("fetch", fetcher);
+    const result = await testAiConnection();
+    expect(result.ok).toBe(false);
+    expect(result.detail).toContain("50 of 50");
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+
   it("encrypts an admin key and allows clearing it even with an environment fallback", async () => {
     let saved = "";
     mocks.adminDatabaseConfigured.mockReturnValue(true);
