@@ -6,6 +6,7 @@ const mocks = vi.hoisted(() => ({
   getRuntimeStoreControlSettings: vi.fn(),
 }));
 
+vi.mock("server-only", () => ({}));
 vi.mock("@/lib/env", () => ({ getServerEnv: mocks.getServerEnv }));
 vi.mock("@/lib/woocommerce/products", () => ({ getProducts: mocks.getProducts }));
 vi.mock("@/lib/admin/store-control", () => ({ getRuntimeStoreControlSettings: mocks.getRuntimeStoreControlSettings }));
@@ -72,5 +73,19 @@ describe("Computechs technology assistant", () => {
     expect(body.providerStatus).toBe(404);
     expect(body.message).toContain("model needs attention");
     expect(JSON.stringify(body)).not.toContain("test-key");
+  });
+
+  it("uses another free model when GLM 5.3 is rate limited", async () => {
+    mocks.getRuntimeStoreControlSettings.mockResolvedValue({ aiApiKey: "test-key", aiModel: "z-ai/glm-5.3:free" });
+    const model = vi.fn()
+      .mockResolvedValueOnce(new Response(null, { status: 429 }))
+      .mockResolvedValueOnce(Response.json({ choices: [{ message: { content: "16 GB RAM is a useful starting point." } }] }));
+    vi.stubGlobal("fetch", model);
+    const response = await POST(request("How much RAM do I need for gaming?"));
+    expect(response.status).toBe(200);
+    expect((await response.json()).answer).toContain("16 GB");
+    expect(JSON.parse(model.mock.calls[0][1].body as string).model).toBe("z-ai/glm-5.3:free");
+    expect(JSON.parse(model.mock.calls[1][1].body as string).model).toBe("openrouter/free");
+    expect(JSON.parse(model.mock.calls[1][1].body as string).reasoning).toBeUndefined();
   });
 });

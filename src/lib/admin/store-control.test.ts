@@ -63,6 +63,19 @@ describe("admin AI connection settings", () => {
     expect(fetcher).toHaveBeenCalledTimes(1);
   });
 
+  it("reports when a free fallback answers the model test", async () => {
+    mocks.getServerEnv.mockReturnValue({ ...mocks.getServerEnv(), OPENROUTER_MODEL: "z-ai/glm-5.3:free" });
+    const fetcher = vi.fn()
+      .mockResolvedValueOnce(Response.json({ data: { free_model_daily_requests: { used: 0, limit: 50, remaining: 50 } } }))
+      .mockResolvedValueOnce(new Response(null, { status: 429 }))
+      .mockResolvedValueOnce(Response.json({ choices: [{ message: { content: "OK" } }] }));
+    vi.stubGlobal("fetch", fetcher);
+    const result = await testAiConnection();
+    expect(result.ok).toBe(true);
+    expect(result.detail).toContain("another free OpenRouter model");
+    expect(JSON.parse(fetcher.mock.calls[2][1].body as string).model).toBe("openrouter/free");
+  });
+
   it("encrypts an admin key and allows clearing it even with an environment fallback", async () => {
     let saved = "";
     mocks.adminDatabaseConfigured.mockReturnValue(true);

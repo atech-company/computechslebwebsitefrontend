@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { catalogSearchTerm, isTechnologyQuestion, wantsStoreProducts } from "@/lib/ai/tech-scope";
+import { requestOpenRouterChat } from "@/lib/ai/openrouter-chat";
 import { getServerEnv } from "@/lib/env";
 import { getRuntimeStoreControlSettings } from "@/lib/admin/store-control";
 import { getProducts } from "@/lib/woocommerce/products";
@@ -82,27 +83,14 @@ export async function POST(request: Request) {
   ].join("\n");
 
   try {
-    const glm53 = settings.aiModel.startsWith("z-ai/glm-5.3");
-    const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${settings.aiApiKey}`,
-        "Content-Type": "application/json",
-        "HTTP-Referer": env.NEXT_PUBLIC_SITE_URL,
-        "X-OpenRouter-Title": "Computechs AI",
-      },
-      body: JSON.stringify({
-        model: settings.aiModel,
-        temperature: 0.25,
-        max_tokens: glm53 ? 1000 : 400,
-        ...(glm53 ? { reasoning: { effort: "low" } } : {}),
-        messages: [{ role: "system", content: system }, ...history, { role: "user", content: question }],
-      }),
-      signal: AbortSignal.timeout(glm53 ? 60_000 : 22_000),
-      cache: "no-store",
+    const { response, usedFallback } = await requestOpenRouterChat({
+      apiKey: settings.aiApiKey,
+      model: settings.aiModel,
+      referer: env.NEXT_PUBLIC_SITE_URL,
+      messages: [{ role: "system", content: system }, ...history, { role: "user", content: question }],
     });
     if (!response.ok) {
-      console.warn("OpenRouter assistant request failed", { status: response.status, model: settings.aiModel });
+      console.warn("OpenRouter assistant request failed", { status: response.status, model: settings.aiModel, usedFallback });
       const message = response.status === 429
         ? (locale === "ar" ? "المساعد مشغول حالياً. حاول بعد قليل." : "The assistant is busy or rate limited. Please try again shortly.")
         : response.status === 400 || response.status === 404

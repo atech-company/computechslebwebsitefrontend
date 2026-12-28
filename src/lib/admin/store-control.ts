@@ -6,6 +6,7 @@ import type { RowDataPacket } from "mysql2/promise";
 import { z } from "zod";
 import { adminDatabaseConfigured, ensureAdminSchema, getAdminDb } from "@/lib/admin/db";
 import { getServerEnv } from "@/lib/env";
+import { requestOpenRouterChat } from "@/lib/ai/openrouter-chat";
 
 export const commerceSources = ["woocommerce", "shopify", "database"] as const;
 export type CommerceSource = (typeof commerceSources)[number];
@@ -201,13 +202,11 @@ export async function testAiConnection(): Promise<ConnectionResult> {
     if (settings.aiModel.endsWith(":free") && freeRequests?.remaining === 0) {
       return { ok: false, provider: "openrouter", label: "Free request limit reached", detail: `OpenRouter reports ${freeRequests.used ?? 0} of ${freeRequests.limit ?? 0} free requests used today. Wait for the UTC daily reset or use a paid model.`, latencyMs: Date.now() - started };
     }
-    const glm53 = settings.aiModel.startsWith("z-ai/glm-5.3");
-    const completion = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${settings.aiApiKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ model: settings.aiModel, messages: [{ role: "user", content: "Reply with OK." }], max_tokens: glm53 ? 1000 : 100, ...(glm53 ? { reasoning: { effort: "low" } } : {}) }),
-      cache: "no-store",
-      signal: AbortSignal.timeout(glm53 ? 60_000 : 15_000),
+    const { response: completion, usedFallback } = await requestOpenRouterChat({
+      apiKey: settings.aiApiKey,
+      model: settings.aiModel,
+      messages: [{ role: "user", content: "Reply with OK." }],
+      test: true,
     });
     if (!completion.ok) {
       const status = completion.status;
@@ -222,7 +221,7 @@ export async function testAiConnection(): Promise<ConnectionResult> {
     if (!body?.choices?.[0]?.message?.content?.trim()) {
       return { ok: false, provider: "openrouter", label: "Assistant model test failed", detail: "The model returned no visible answer. Try another model or test again.", latencyMs: Date.now() - started };
     }
-    return { ok: true, provider: "openrouter", label: "Assistant ready", detail: `Model ${settings.aiModel} answered a test request.`, latencyMs: Date.now() - started };
+    return { ok: true, provider: "openrouter", label: "Assistant ready", detail: usedFallback ? "GLM 5.3 was limited; another free OpenRouter model answered the test." : `Model ${settings.aiModel} answered a test request.`, latencyMs: Date.now() - started };
   } catch {
     return { ok: false, provider: "openrouter", label: "OpenRouter connection failed", detail: "The model did not respond before the timeout, or the connection failed.", latencyMs: Date.now() - started };
   }
