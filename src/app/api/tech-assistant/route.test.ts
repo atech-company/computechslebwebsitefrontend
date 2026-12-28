@@ -13,10 +13,10 @@ vi.mock("@/lib/admin/store-control", () => ({ getRuntimeStoreControlSettings: mo
 
 import { POST } from "@/app/api/tech-assistant/route";
 
-const request = (question: string) => new Request("http://localhost/api/tech-assistant", {
+const request = (question: string, image?: string) => new Request("http://localhost/api/tech-assistant", {
   method: "POST",
   headers: { "Content-Type": "application/json", "x-real-ip": crypto.randomUUID() },
-  body: JSON.stringify({ question, locale: "en", history: [] }),
+  body: JSON.stringify({ question, locale: "en", history: [], image }),
 });
 
 beforeEach(() => {
@@ -27,6 +27,23 @@ beforeEach(() => {
 });
 
 describe("Computechs technology assistant", () => {
+  it("sends a technology image to the free vision router", async () => {
+    const model = vi.fn().mockResolvedValue(Response.json({ choices: [{ message: { content: "This appears to be a laptop." } }] }));
+    vi.stubGlobal("fetch", model);
+    const response = await POST(request("", "data:image/png;base64,aGVsbG8="));
+    const sent = JSON.parse(model.mock.calls[0][1].body as string);
+    expect(response.status).toBe(200);
+    expect(sent.model).toBe("openrouter/free");
+    expect(sent.messages.at(-1).content).toEqual([
+      { type: "text", text: "What technology item is shown in this image?" },
+      { type: "image_url", image_url: { url: "data:image/png;base64,aGVsbG8=" } },
+    ]);
+  });
+
+  it("rejects unsupported image data", async () => {
+    const response = await POST(request("Describe this", "data:image/svg+xml;base64,aGVsbG8="));
+    expect(response.status).toBe(400);
+  });
   it("answers a greeting without calling the model", async () => {
     const model = vi.fn();
     vi.stubGlobal("fetch", model);
