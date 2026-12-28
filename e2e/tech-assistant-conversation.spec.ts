@@ -43,6 +43,7 @@ test("voice mode listens, answers, and resumes listening", async ({ page }) => {
       onend: (() => void) | null = null;
       start() {
         starts += 1;
+        (window as typeof window & { voiceInputLanguage: string }).voiceInputLanguage = this.lang;
         if (starts === 1) setTimeout(() => this.onresult?.({ results: [[{ transcript: "Is a laptop good for studying?" }]] }), 50);
         (window as typeof window & { voiceStarts: () => number }).voiceStarts = () => starts;
       }
@@ -58,19 +59,30 @@ test("voice mode listens, answers, and resumes listening", async ({ page }) => {
     } });
     Object.defineProperty(window, "speechSynthesis", { configurable: true, value: {
       cancel() {},
-      speak(utterance: SpeechSynthesisUtterance) { setTimeout(() => utterance.onend?.(new Event("end") as SpeechSynthesisEvent), 50); },
+      getVoices() { return [{ name: "Microsoft Layla Neural", lang: "ar-LB" }]; },
+      speak(utterance: SpeechSynthesisUtterance) {
+        (window as typeof window & { voiceOutputLanguage: string; voiceOutputName: string }).voiceOutputLanguage = utterance.lang;
+        (window as typeof window & { voiceOutputName: string }).voiceOutputName = utterance.voice?.name || "";
+        setTimeout(() => utterance.onend?.(new Event("end") as SpeechSynthesisEvent), 50);
+      },
     } });
   });
+  let voiceRequest = false;
   await page.route("**/api/tech-assistant", async (route) => {
-    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ answer: "Yes, a laptop can work well for studying.", products: [] }) });
+    voiceRequest = JSON.parse(route.request().postData() || "{}").voiceMode === true;
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ answer: "إيه، هيدا اللابتوب مناسب للدراسة.", products: [] }) });
   });
   await page.goto("/en/ai");
   await page.getByRole("button", { name: "Ask by voice" }).click();
-  await expect(page.getByRole("dialog", { name: "Voice conversation" })).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Lebanese voice conversation" })).toBeVisible();
   await expect.poll(() => page.evaluate(() => (window as typeof window & { voiceStarts: () => number }).voiceStarts?.())).toBeGreaterThan(1);
+  expect(voiceRequest).toBe(true);
+  expect(await page.evaluate(() => (window as typeof window & { voiceInputLanguage: string }).voiceInputLanguage)).toBe("ar-LB");
+  expect(await page.evaluate(() => (window as typeof window & { voiceOutputLanguage: string }).voiceOutputLanguage)).toBe("ar-LB");
+  expect(await page.evaluate(() => (window as typeof window & { voiceOutputName: string }).voiceOutputName)).toContain("Layla");
   await page.getByRole("button", { name: "End voice conversation" }).click();
-  await expect(page.getByRole("dialog", { name: "Voice conversation" })).toHaveCount(0);
-  await expect(page.getByLabel("Conversation history").getByText("Yes, a laptop can work well for studying.")).toBeVisible();
+  await expect(page.getByRole("dialog", { name: "Lebanese voice conversation" })).toHaveCount(0);
+  await expect(page.getByLabel("Conversation history").getByText("إيه، هيدا اللابتوب مناسب للدراسة.")).toBeVisible();
 });
 
 test("a failed answer keeps the question ready to retry", async ({ page }) => {

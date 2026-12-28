@@ -135,6 +135,33 @@ describe("Computechs technology assistant", () => {
     expect(model).toHaveBeenCalledOnce();
   });
 
+  it("asks the model for Lebanese Arabic in voice mode", async () => {
+    const model = vi.fn().mockResolvedValue(Response.json({ choices: [{ message: { content: "إيه، هيدا اللابتوب مناسب للدراسة." } }] }));
+    vi.stubGlobal("fetch", model);
+    const response = await POST(new Request("http://localhost/api/tech-assistant", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-real-ip": crypto.randomUUID() },
+      body: JSON.stringify({ question: "Is this laptop good for university?", locale: "en", voiceMode: true, history: [] }),
+    }));
+    const sent = JSON.parse(model.mock.calls[0][1].body as string);
+    expect(response.status).toBe(200);
+    expect(sent.messages[0].content).toContain("Lebanese Arabic");
+    expect(sent.messages[0].content).toContain("female Lebanese voice");
+  });
+
+  it("keeps a voice greeting in Lebanese Arabic without calling the model", async () => {
+    const model = vi.fn();
+    vi.stubGlobal("fetch", model);
+    const response = await POST(new Request("http://localhost/api/tech-assistant", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-real-ip": crypto.randomUUID() },
+      body: JSON.stringify({ question: "hi", locale: "en", voiceMode: true, history: [] }),
+    }));
+    expect(response.status).toBe(200);
+    expect((await response.json()).answer).toContain("أهلا");
+    expect(model).not.toHaveBeenCalled();
+  });
+
   it("uses low reasoning effort for the selected free GLM model", async () => {
     mocks.getRuntimeStoreControlSettings.mockResolvedValue({ aiApiKey: "test-key", aiModel: "z-ai/glm-5.3:free" });
     const model = vi.fn().mockResolvedValue(Response.json({ choices: [{ message: { content: "16 GB RAM is a good starting point for gaming." } }] }));

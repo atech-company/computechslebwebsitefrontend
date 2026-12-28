@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { ArrowUp, Bot, ImagePlus, LoaderCircle, Mic, MicOff, RotateCcw, Sparkles, Volume2, VolumeX, X } from "lucide-react";
 import { Link } from "@/i18n/navigation";
+import { preferredLebaneseVoice } from "@/lib/ai/lebanese-voice";
 
 type ProductSuggestion = { id: number; name: string; slug: string; price: string; image: string | null; inStock: boolean };
 type Message = { id: string; role: "user" | "assistant"; text: string; image?: string; products?: ProductSuggestion[] };
@@ -66,7 +67,8 @@ const copy = {
     voiceRepliesOff: "Turn on spoken answers",
     listening: "Listening… speak your question",
     voiceUnavailable: "Voice input is not supported in this browser. You can still type your question.",
-    voiceTitle: "Voice conversation",
+    voiceTitle: "Lebanese voice conversation",
+    voiceNote: "Female Lebanese voice when available on your device",
     voiceThinking: "Finding your answer…",
     voiceSpeaking: "Speaking…",
     voiceEnd: "End voice conversation",
@@ -93,7 +95,8 @@ const copy = {
     voiceRepliesOff: "تشغيل الردود الصوتية",
     listening: "أستمع إليك… اطرح سؤالك",
     voiceUnavailable: "الإدخال الصوتي غير مدعوم في هذا المتصفح. يمكنك كتابة سؤالك.",
-    voiceTitle: "محادثة صوتية",
+    voiceTitle: "محادثة صوتية باللهجة اللبنانية",
+    voiceNote: "صوت لبناني نسائي إذا متوفر على جهازك",
     voiceThinking: "أبحث عن إجابتك…",
     voiceSpeaking: "أتحدث…",
     voiceEnd: "إنهاء المحادثة الصوتية",
@@ -128,19 +131,25 @@ export function TechAssistant({ locale }: { locale: "en" | "ar" }) {
     if (list) list.scrollTo({ top: list.scrollHeight, behavior: "smooth" });
   }, [messages.length, busy]);
 
-  useEffect(() => () => {
-    voiceSessionRef.current = false;
-    if (restartTimerRef.current) clearTimeout(restartTimerRef.current);
-    recognitionRef.current?.stop();
-    window.speechSynthesis?.cancel();
+  useEffect(() => {
+    window.speechSynthesis?.getVoices?.();
+    return () => {
+      voiceSessionRef.current = false;
+      if (restartTimerRef.current) clearTimeout(restartTimerRef.current);
+      recognitionRef.current?.stop();
+      window.speechSynthesis?.cancel();
+    };
   }, []);
 
   function speak(text: string) {
     if (!("speechSynthesis" in window) || typeof SpeechSynthesisUtterance === "undefined") return;
     window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = locale === "ar" ? "ar-LB" : "en-US";
-    utterance.rate = 1;
+    const selectedVoice = preferredLebaneseVoice(window.speechSynthesis.getVoices?.() || []);
+    if (selectedVoice) utterance.voice = selectedVoice;
+    utterance.lang = selectedVoice?.lang || "ar-LB";
+    utterance.rate = 0.96;
+    utterance.pitch = 1.04;
     if (voiceSessionRef.current) {
       setVoiceStatus("speaking");
       utterance.onend = () => { if (voiceSessionRef.current) startListeningRef.current(); };
@@ -165,7 +174,7 @@ export function TechAssistant({ locale }: { locale: "en" | "ar" }) {
       const response = await fetch("/api/tech-assistant", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ question: clean, image: attachedImage || undefined, locale, history: previous }),
+        body: JSON.stringify({ question: clean, image: attachedImage || undefined, locale, voiceMode: speakReply || voiceReplies, history: previous }),
       });
       const data = await response.json() as { answer?: string; products?: ProductSuggestion[]; message?: string };
       if (!response.ok || !data.answer) throw new Error(data.message || t.error);
@@ -210,7 +219,7 @@ export function TechAssistant({ locale }: { locale: "en" | "ar" }) {
     if (!Recognition) { stopVoiceMode(); setError(t.voiceUnavailable); return; }
     const recognition = new Recognition();
     let received = false;
-    recognition.lang = locale === "ar" ? "ar-LB" : "en-US";
+    recognition.lang = "ar-LB";
     recognition.continuous = false;
     recognition.interimResults = false;
     recognition.onresult = (event) => {
@@ -294,7 +303,7 @@ export function TechAssistant({ locale }: { locale: "en" | "ar" }) {
       </div>
       {voiceActive ? <div role="dialog" aria-modal="true" aria-label={t.voiceTitle} className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-6 bg-[#07162d]/95 px-6 text-center backdrop-blur-xl">
         <div className={`grid h-32 w-32 place-items-center rounded-full border border-cyan-300/30 bg-cyan-300/10 shadow-[0_0_75px_rgba(34,211,238,.2)] ${voiceStatus === "listening" ? "animate-pulse" : ""}`}><Mic className="h-12 w-12 text-cyan-200" aria-hidden="true" /></div>
-        <div aria-live="polite"><h3 className="text-xl font-semibold text-white">{t.voiceTitle}</h3><p className="mt-2 text-sm text-blue-100">{voiceStatus === "listening" ? t.listening : voiceStatus === "thinking" ? t.voiceThinking : t.voiceSpeaking}</p>{voiceTranscript ? <p className="mt-4 max-w-sm text-sm text-cyan-100">“{voiceTranscript}”</p> : null}</div>
+        <div aria-live="polite"><h3 className="text-xl font-semibold text-white">{t.voiceTitle}</h3><p className="mt-2 text-sm text-blue-100">{voiceStatus === "listening" ? t.listening : voiceStatus === "thinking" ? t.voiceThinking : t.voiceSpeaking}</p>{voiceTranscript ? <p className="mt-4 max-w-sm text-sm text-cyan-100">“{voiceTranscript}”</p> : null}<p className="mt-3 text-xs text-blue-200/75">{t.voiceNote}</p></div>
         <button type="button" autoFocus onClick={stopVoiceMode} className="inline-flex min-h-12 items-center gap-2 rounded-full border border-white/25 bg-white/10 px-5 text-sm font-semibold text-white hover:bg-white/20"><MicOff className="h-4 w-4" />{t.voiceEnd}</button>
       </div> : null}
     </section>
