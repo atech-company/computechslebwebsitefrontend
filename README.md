@@ -35,7 +35,7 @@ Open [http://localhost:3000/en](http://localhost:3000/en).
 | `SPONSOR_POPUP_ENABLED` | Instant Drivo popup kill switch (`on` / `off`). Empty uses `content/sponsor-popup.json` |
 | `ADMIN_CAMPAIGN_TOKEN` | Password for `/en/admin/campaigns`. Empty in development leaves the editor open |
 | `OPENROUTER_API_KEY` | Optional server-only fallback for the Computechs technology assistant at `/en/ai` |
-| `OPENROUTER_MODEL` | Optional model fallback; defaults to `google/gemini-2.5-flash` |
+| `OPENROUTER_MODEL` | Optional model fallback; defaults to `z-ai/glm-5.3:free` |
 
 The assistant answers technology questions and uses the currently selected catalog source for product suggestions. The store owner can set, replace, test, or remove the OpenRouter key and change the model in **Admin → Settings → Computechs AI assistant**. The saved key is encrypted server side and overrides `OPENROUTER_API_KEY`. Never use a `NEXT_PUBLIC_` variable for this key.
 

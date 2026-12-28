@@ -82,6 +82,7 @@ export async function POST(request: Request) {
   ].join("\n");
 
   try {
+    const glm53 = settings.aiModel.startsWith("z-ai/glm-5.3");
     const response = await fetch("https://openrouter.ai/api/v1/chat/completions", {
       method: "POST",
       headers: {
@@ -93,10 +94,11 @@ export async function POST(request: Request) {
       body: JSON.stringify({
         model: settings.aiModel,
         temperature: 0.25,
-        max_tokens: 400,
+        max_tokens: glm53 ? 1000 : 400,
+        ...(glm53 ? { reasoning: { effort: "low" } } : {}),
         messages: [{ role: "system", content: system }, ...history, { role: "user", content: question }],
       }),
-      signal: AbortSignal.timeout(22_000),
+      signal: AbortSignal.timeout(glm53 ? 60_000 : 22_000),
       cache: "no-store",
     });
     if (!response.ok) return json({ message: locale === "ar" ? "تعذر الاتصال بالمساعد حالياً." : "The assistant could not respond right now." }, 503);

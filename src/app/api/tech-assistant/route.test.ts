@@ -50,4 +50,16 @@ describe("Computechs technology assistant", () => {
     expect(sent.messages[0].content).toContain("Never invent a product, price");
     expect(model.mock.calls[0][1].headers.Authorization).toBe("Bearer test-key");
   });
+
+  it("uses low reasoning effort for the selected free GLM model", async () => {
+    mocks.getRuntimeStoreControlSettings.mockResolvedValue({ aiApiKey: "test-key", aiModel: "z-ai/glm-5.3:free" });
+    const model = vi.fn().mockResolvedValue(Response.json({ choices: [{ message: { content: "16 GB RAM is a good starting point for gaming." } }] }));
+    vi.stubGlobal("fetch", model);
+    const response = await POST(request("How much RAM do I need for gaming?"));
+    const sent = JSON.parse(model.mock.calls[0][1].body as string);
+    expect(response.status).toBe(200);
+    expect(sent.model).toBe("z-ai/glm-5.3:free");
+    expect(sent.reasoning).toEqual({ effort: "low" });
+    expect(sent.max_tokens).toBe(1000);
+  });
 });

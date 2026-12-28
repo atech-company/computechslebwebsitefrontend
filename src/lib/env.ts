@@ -42,7 +42,7 @@ const serverSchema = z.object({
   WORDPRESS_MEDIA_USERNAME: z.string().optional().default(""),
   WORDPRESS_MEDIA_APPLICATION_PASSWORD: z.string().optional().default(""),
   OPENROUTER_API_KEY: z.string().optional().default(""),
-  OPENROUTER_MODEL: z.string().optional().default("google/gemini-2.5-flash"),
+  OPENROUTER_MODEL: z.string().optional().default("z-ai/glm-5.3:free"),
 });
 
 export type ServerEnv = z.infer<typeof serverSchema>;
