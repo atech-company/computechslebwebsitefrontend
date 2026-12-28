@@ -40,6 +40,17 @@ describe("Computechs technology assistant", () => {
     ]);
   });
 
+  it("tries a specific free vision model if the free router is unavailable", async () => {
+    const model = vi.fn()
+      .mockResolvedValueOnce(new Response(null, { status: 503 }))
+      .mockResolvedValueOnce(Response.json({ choices: [{ message: { content: "This appears to be a laptop." } }] }));
+    vi.stubGlobal("fetch", model);
+    const response = await POST(request("Identify this laptop", "data:image/png;base64,aGVsbG8="));
+    expect(response.status).toBe(200);
+    expect(JSON.parse(model.mock.calls[0][1].body as string).model).toBe("openrouter/free");
+    expect(JSON.parse(model.mock.calls[1][1].body as string).model).toBe("nvidia/nemotron-3.5-super-vl:free");
+  });
+
   it("rejects unsupported image data", async () => {
     const response = await POST(request("Describe this", "data:image/svg+xml;base64,aGVsbG8="));
     expect(response.status).toBe(400);

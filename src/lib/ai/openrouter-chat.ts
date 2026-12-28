@@ -11,9 +11,10 @@ type ChatOptions = {
   messages: ChatMessage[];
   referer?: string;
   test?: boolean;
+  vision?: boolean;
 };
 
-export async function requestOpenRouterChat({ apiKey, model, messages, referer, test = false }: ChatOptions) {
+export async function requestOpenRouterChat({ apiKey, model, messages, referer, test = false, vision = false }: ChatOptions) {
   async function send(selectedModel: string) {
     const glm53 = selectedModel.startsWith("z-ai/glm-5.3");
     return fetch("https://openrouter.ai/api/v1/chat/completions", {
@@ -29,7 +30,7 @@ export async function requestOpenRouterChat({ apiKey, model, messages, referer, 
         temperature: test ? 0 : 0.25,
         // The free router may pick a reasoning model. Allow room for its
         // internal reasoning before it produces a visible answer.
-        max_tokens: glm53 ? 1000 : selectedModel === "openrouter/free" ? 1600 : test ? 100 : 400,
+        max_tokens: glm53 ? 1000 : selectedModel === "openrouter/free" || (vision && selectedModel.endsWith(":free")) ? 1600 : test ? 100 : 400,
         ...(glm53 ? { reasoning: { effort: "low" } } : {}),
         messages,
       }),
@@ -40,8 +41,12 @@ export async function requestOpenRouterChat({ apiKey, model, messages, referer, 
 
   let response = await send(model);
   let usedFallback = false;
-  if ((response.status === 429 || response.status === 503) && model.endsWith(":free")) {
-    response = await send("openrouter/free");
+  const fallbackModels = vision
+    ? ["nvidia/nemotron-3.5-super-vl:free", "google/gemma-4-26b-a4b-it:free"]
+    : model.endsWith(":free") ? ["openrouter/free"] : [];
+  for (const fallbackModel of fallbackModels) {
+    if (![404, 429, 503].includes(response.status) || fallbackModel === model) break;
+    response = await send(fallbackModel);
     usedFallback = true;
   }
   return { response, usedFallback };

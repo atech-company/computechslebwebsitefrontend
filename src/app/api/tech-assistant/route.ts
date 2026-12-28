@@ -107,6 +107,7 @@ export async function POST(request: Request) {
     const { response, usedFallback } = await requestOpenRouterChat({
       apiKey: settings.aiApiKey,
       model: image ? "openrouter/free" : settings.aiModel,
+      vision: Boolean(image),
       referer: env.NEXT_PUBLIC_SITE_URL,
       messages: [{ role: "system", content: system }, ...history, { role: "user", content: image
         ? [{ type: "text", text: prompt }, { type: "image_url", image_url: { url: image } }]
@@ -120,7 +121,9 @@ export async function POST(request: Request) {
           ? (locale === "ar" ? "إعداد نموذج المساعد غير صحيح. يرجى التواصل مع المتجر." : "The assistant model needs attention. Please contact the store.")
           : response.status === 401 || response.status === 403
             ? (locale === "ar" ? "مفتاح المساعد مرفوض. يرجى التواصل مع المتجر." : "The assistant key was rejected. Please contact the store.")
-            : (locale === "ar" ? "تعذر الاتصال بالمساعد حالياً." : "The assistant could not respond right now.");
+            : image
+              ? (locale === "ar" ? "تحليل الصور غير متاح حالياً. حاول مرة أخرى لاحقاً." : "Image analysis is unavailable right now. Please try again later.")
+              : (locale === "ar" ? "تعذر الاتصال بالمساعد حالياً." : "The assistant could not respond right now.");
       return json({ message, providerStatus: response.status }, 503);
     }
     const completion = await response.json() as ModelResponse;
