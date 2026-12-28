@@ -24,7 +24,9 @@ export async function requestOpenRouterChat({ apiKey, model, messages, referer, 
       body: JSON.stringify({
         model: selectedModel,
         temperature: test ? 0 : 0.25,
-        max_tokens: glm53 ? 1000 : test ? 100 : 400,
+        // The free router may pick a reasoning model. Allow room for its
+        // internal reasoning before it produces a visible answer.
+        max_tokens: glm53 ? 1000 : selectedModel === "openrouter/free" ? 1600 : test ? 100 : 400,
         ...(glm53 ? { reasoning: { effort: "low" } } : {}),
         messages,
       }),

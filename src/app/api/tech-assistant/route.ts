@@ -17,7 +17,9 @@ const requestSchema = z.object({
 });
 
 type ModelResponse = {
-  choices?: Array<{ message?: { content?: string | Array<{ type?: string; text?: string }> | null } }>;
+  model?: string;
+  choices?: Array<{ finish_reason?: string | null; message?: { content?: string | Array<{ type?: string; text?: string }> | null } }>;
+  usage?: { completion_tokens?: number; completion_tokens_details?: { reasoning_tokens?: number } };
 };
 
 const limits = new Map<string, { count: number; expires: number }>();
@@ -103,7 +105,16 @@ export async function POST(request: Request) {
     const completion = await response.json() as ModelResponse;
     const content = completion.choices?.[0]?.message?.content;
     const answer = typeof content === "string" ? content : Array.isArray(content) ? content.map((item) => item.text || "").join("\n") : "";
-    if (!answer.trim()) return json({ message: locale === "ar" ? "لم تصل إجابة. حاول مرة أخرى." : "No answer was returned. Please try again." }, 503);
+    if (!answer.trim()) {
+      console.warn("OpenRouter assistant returned no visible answer", {
+        model: completion.model,
+        finishReason: completion.choices?.[0]?.finish_reason,
+        completionTokens: completion.usage?.completion_tokens,
+        reasoningTokens: completion.usage?.completion_tokens_details?.reasoning_tokens,
+        usedFallback,
+      });
+      return json({ message: locale === "ar" ? "لم تصل إجابة. حاول مرة أخرى." : "No answer was returned. Please try again." }, 503);
+    }
     return json({ answer: answer.trim().slice(0, 1800), products });
   } catch {
     return json({ message: locale === "ar" ? "تعذر الاتصال بالمساعد حالياً." : "The assistant could not respond right now." }, 503);

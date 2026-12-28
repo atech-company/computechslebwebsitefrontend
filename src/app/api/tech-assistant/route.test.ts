@@ -87,5 +87,6 @@ describe("Computechs technology assistant", () => {
     expect(JSON.parse(model.mock.calls[0][1].body as string).model).toBe("z-ai/glm-5.3:free");
     expect(JSON.parse(model.mock.calls[1][1].body as string).model).toBe("openrouter/free");
     expect(JSON.parse(model.mock.calls[1][1].body as string).reasoning).toBeUndefined();
+    expect(JSON.parse(model.mock.calls[1][1].body as string).max_tokens).toBe(1600);
   });
 });
