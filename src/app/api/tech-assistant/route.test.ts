@@ -27,6 +27,32 @@ beforeEach(() => {
 });
 
 describe("Computechs technology assistant", () => {
+  it("answers a greeting without calling the model", async () => {
+    const model = vi.fn();
+    vi.stubGlobal("fetch", model);
+    const response = await POST(request("hi"));
+    expect(response.status).toBe(200);
+    expect((await response.json()).answer).toContain("Hi!");
+    expect(model).not.toHaveBeenCalled();
+  });
+
+  it("shows verified gaming laptop cards for a casual inventory question", async () => {
+    mocks.getProducts.mockResolvedValue({ products: [
+      { id: 7, name: "Acer Nitro Gaming Laptop", slug: "acer-nitro", formattedPrice: "$450.00", image: { src: "https://example.com/nitro.webp" }, isInStock: true, categories: [{ name: "Laptops" }] },
+      { id: 8, name: "Gaming Mouse", slug: "gaming-mouse", formattedPrice: "$20.00", image: null, isInStock: true, categories: [{ name: "Accessories" }] },
+    ] });
+    const model = vi.fn();
+    vi.stubGlobal("fetch", model);
+    const response = await POST(request("what do you have gaming laptops"));
+    const body = await response.json();
+    expect(response.status).toBe(200);
+    expect(body.answer).toContain("matching products");
+    expect(body.products).toHaveLength(1);
+    expect(body.products[0].name).toBe("Acer Nitro Gaming Laptop");
+    expect(mocks.getProducts).toHaveBeenCalledWith({ search: "gaming", perPage: 20 });
+    expect(model).not.toHaveBeenCalled();
+  });
+
   it("declines off-topic requests without calling the model", async () => {
     const model = vi.fn();
     vi.stubGlobal("fetch", model);

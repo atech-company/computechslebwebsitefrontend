@@ -1,11 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { catalogSearchTerm, isTechnologyQuestion, wantsStoreProducts } from "@/lib/ai/tech-scope";
+import { catalogSearchTerm, isGreeting, isInventoryQuestion, isTechnologyQuestion, wantsStoreProducts } from "@/lib/ai/tech-scope";
 
 describe("technology-only assistant scope", () => {
   it("accepts relevant hardware questions in English and Arabic", () => {
     expect(isTechnologyQuestion("Which laptop is best for university? ")).toBe(true);
     expect(isTechnologyQuestion("كم رام يحتاج اللابتوب للألعاب؟")).toBe(true);
     expect(isTechnologyQuestion("How much is it?", ["Tell me about Dell laptops"])).toBe(true);
+    expect(isTechnologyQuestion("What do you have gaming laptops? ")).toBe(true);
+    expect(isTechnologyQuestion("Do you sell desktops? ")).toBe(true);
+  });
+
+  it("recognizes greetings and direct inventory questions", () => {
+    expect(isGreeting("hi")).toBe(true);
+    expect(isGreeting("hello! ")).toBe(true);
+    expect(isGreeting("hi, is HP good?")).toBe(false);
+    expect(isInventoryQuestion("what do you have gaming laptops")).toBe(true);
+    expect(isInventoryQuestion("is HP good")).toBe(false);
   });
 
   it("rejects unrelated or creative requests", () => {
@@ -19,5 +29,7 @@ describe("technology-only assistant scope", () => {
     expect(catalogSearchTerm("Should I upgrade my RAM? ")).toBeNull();
     expect(wantsStoreProducts("Which Dell laptop is good for studying?")).toBe(true);
     expect(wantsStoreProducts("How much RAM do I need for gaming?")).toBe(false);
+    expect(catalogSearchTerm("what do you have gaming laptops")).toBe("gaming");
+    expect(wantsStoreProducts("what do you have gaming laptops")).toBe(true);
   });
 });
