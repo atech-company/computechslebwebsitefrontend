@@ -135,13 +135,13 @@ export function StoreControlWorkspace({ initial }: { initial: StoreControlAdminV
         </section>
 
         <section className="admin-panel admin-control-panel is-wide" id="ai-settings">
-          <div className="admin-control-title"><span><KeyRound size={18}/></span><div><h3>Computechs AI assistant</h3><p>Control the technology assistant on the storefront. The OpenRouter key is encrypted and never returned to the browser.</p></div><button type="button" className="admin-quiet" disabled={testing === "openrouter"} onClick={() => void test("openrouter")}><PlugZap size={14}/>{testing === "openrouter" ? "Testing…" : "Test key"}</button></div>
+          <div className="admin-control-title"><span><KeyRound size={18}/></span><div><h3>Computechs AI assistant</h3><p>Control the technology assistant on the storefront. The OpenRouter key is encrypted and never returned to the browser.</p></div><button type="button" className="admin-quiet" disabled={testing === "openrouter"} onClick={() => void test("openrouter")}><PlugZap size={14}/>{testing === "openrouter" ? "Testing…" : "Test assistant"}</button></div>
           <div className="admin-connection-fields">
             <label>OpenRouter API key {clearAiKey ? <span className="admin-secret-state">Will be removed on save</span> : configured("aiApiKey")}<input className="admin-input" type="password" autoComplete="new-password" value={form.aiApiKey} onChange={(event) => { setClearAiKey(false); setForm({ ...form, aiApiKey: event.target.value }); }} placeholder={secrets.aiApiKey ? "Leave blank to keep saved key" : "sk-or-v1-…"} /></label>
             <label>Model ID<input className="admin-input" value={form.aiModel} onChange={(event) => setForm({ ...form, aiModel: event.target.value })} placeholder="z-ai/glm-5.3:free" /></label>
           </div>
           {secrets.aiApiKey ? <button type="button" className="admin-quiet" onClick={() => { setClearAiKey(true); setForm({ ...form, aiApiKey: "" }); }}>Remove key on save</button> : null}
-          <p className="admin-control-note">Paste a standard OpenRouter inference key, then save configuration before testing. The assistant answers technology questions and uses the selected catalog source for product suggestions.</p>
+          <p className="admin-control-note">Enter a full model ID such as z-ai/glm-5.3:free, then save before testing. Test assistant sends one small request to verify that the key and model work together.</p>
           <button type="button" className="admin-primary" disabled={saving} onClick={() => void save()}>{saving ? <LoaderCircle size={15} className="animate-spin"/> : <RefreshCw size={15}/>} {saving ? "Saving…" : "Save configuration"}</button>
           <ConnectionStatus result={results.openrouter}/>
         </section>

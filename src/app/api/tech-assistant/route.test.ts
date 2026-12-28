@@ -62,4 +62,15 @@ describe("Computechs technology assistant", () => {
     expect(sent.reasoning).toEqual({ effort: "low" });
     expect(sent.max_tokens).toBe(1000);
   });
+
+  it("reports a model configuration failure without exposing credentials", async () => {
+    const model = vi.fn().mockResolvedValue(new Response(null, { status: 404 }));
+    vi.stubGlobal("fetch", model);
+    const response = await POST(request("How much RAM do I need for gaming?"));
+    const body = await response.json();
+    expect(response.status).toBe(503);
+    expect(body.providerStatus).toBe(404);
+    expect(body.message).toContain("model needs attention");
+    expect(JSON.stringify(body)).not.toContain("test-key");
+  });
 });

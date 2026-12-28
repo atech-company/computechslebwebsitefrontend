@@ -40,6 +40,19 @@ describe("admin AI connection settings", () => {
     expect(JSON.stringify(result)).not.toContain("private-test-key");
   });
 
+  it("checks a real model request after validating the key", async () => {
+    const fetcher = vi.fn()
+      .mockResolvedValueOnce(new Response(null, { status: 200 }))
+      .mockResolvedValueOnce(new Response(null, { status: 404 }));
+    vi.stubGlobal("fetch", fetcher);
+    const result = await testAiConnection();
+    expect(result.ok).toBe(false);
+    expect(result.detail).toContain("test/model");
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    expect(JSON.parse(fetcher.mock.calls[1][1].body as string).model).toBe("test/model");
+    expect(JSON.stringify(result)).not.toContain("private-test-key");
+  });
+
   it("encrypts an admin key and allows clearing it even with an environment fallback", async () => {
     let saved = "";
     mocks.adminDatabaseConfigured.mockReturnValue(true);

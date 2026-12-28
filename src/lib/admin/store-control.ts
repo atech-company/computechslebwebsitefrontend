@@ -164,6 +164,9 @@ export async function saveStoreControlSettings(input: StoreControlSettings, acto
     aiApiKey: options.clearAiApiKey ? "" : input.aiApiKey || current.aiApiKey,
     aiModel: input.aiModel.trim(),
   });
+  if (!/^[^/\s]+\/[^/\s]+$/.test(merged.aiModel)) {
+    throw new Error("Enter a full OpenRouter model ID, such as z-ai/glm-5.3:free.");
+  }
   if (shopifyDomain && !/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.myshopify\.com$/.test(shopifyDomain)) {
     throw new Error("Enter the store’s myshopify.com domain.");
   }
@@ -193,9 +196,30 @@ export async function testAiConnection(): Promise<ConnectionResult> {
       signal: AbortSignal.timeout(8000),
     });
     if (!response.ok) return { ok: false, provider: "openrouter", label: "OpenRouter rejected the key", detail: response.status === 401 ? "Create a new standard API key in OpenRouter, then save it here." : `OpenRouter returned HTTP ${response.status}.`, latencyMs: Date.now() - started };
-    return { ok: true, provider: "openrouter", label: "OpenRouter key connected", detail: `Assistant model: ${settings.aiModel}`, latencyMs: Date.now() - started };
+    const glm53 = settings.aiModel.startsWith("z-ai/glm-5.3");
+    const completion = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${settings.aiApiKey}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ model: settings.aiModel, messages: [{ role: "user", content: "Reply with OK." }], max_tokens: glm53 ? 1000 : 100, ...(glm53 ? { reasoning: { effort: "low" } } : {}) }),
+      cache: "no-store",
+      signal: AbortSignal.timeout(glm53 ? 60_000 : 15_000),
+    });
+    if (!completion.ok) {
+      const status = completion.status;
+      const detail = status === 401 || status === 403 ? "The key cannot make chat requests. Replace it with a standard OpenRouter API key."
+        : status === 402 ? "OpenRouter rejected the request for insufficient credits or a key spending limit."
+        : status === 404 ? `Model ${settings.aiModel} was not found or has no available endpoint.`
+        : status === 429 ? "OpenRouter is rate limiting this key or free model. Try again later."
+        : `OpenRouter rejected the chat request with HTTP ${status}.`;
+      return { ok: false, provider: "openrouter", label: "Assistant model test failed", detail, latencyMs: Date.now() - started };
+    }
+    const body = await completion.json().catch(() => null) as { choices?: Array<{ message?: { content?: string | null } }> } | null;
+    if (!body?.choices?.[0]?.message?.content?.trim()) {
+      return { ok: false, provider: "openrouter", label: "Assistant model test failed", detail: "The model returned no visible answer. Try another model or test again.", latencyMs: Date.now() - started };
+    }
+    return { ok: true, provider: "openrouter", label: "Assistant ready", detail: `Model ${settings.aiModel} answered a test request.`, latencyMs: Date.now() - started };
   } catch {
-    return { ok: false, provider: "openrouter", label: "OpenRouter connection failed", detail: "Please try again shortly.", latencyMs: Date.now() - started };
+    return { ok: false, provider: "openrouter", label: "OpenRouter connection failed", detail: "The model did not respond before the timeout, or the connection failed.", latencyMs: Date.now() - started };
   }
 }
 

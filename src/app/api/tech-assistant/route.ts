@@ -101,7 +101,17 @@ export async function POST(request: Request) {
       signal: AbortSignal.timeout(glm53 ? 60_000 : 22_000),
       cache: "no-store",
     });
-    if (!response.ok) return json({ message: locale === "ar" ? "تعذر الاتصال بالمساعد حالياً." : "The assistant could not respond right now." }, 503);
+    if (!response.ok) {
+      console.warn("OpenRouter assistant request failed", { status: response.status, model: settings.aiModel });
+      const message = response.status === 429
+        ? (locale === "ar" ? "المساعد مشغول حالياً. حاول بعد قليل." : "The assistant is busy or rate limited. Please try again shortly.")
+        : response.status === 400 || response.status === 404
+          ? (locale === "ar" ? "إعداد نموذج المساعد غير صحيح. يرجى التواصل مع المتجر." : "The assistant model needs attention. Please contact the store.")
+          : response.status === 401 || response.status === 403
+            ? (locale === "ar" ? "مفتاح المساعد مرفوض. يرجى التواصل مع المتجر." : "The assistant key was rejected. Please contact the store.")
+            : (locale === "ar" ? "تعذر الاتصال بالمساعد حالياً." : "The assistant could not respond right now.");
+      return json({ message, providerStatus: response.status }, 503);
+    }
     const completion = await response.json() as ModelResponse;
     const content = completion.choices?.[0]?.message?.content;
     const answer = typeof content === "string" ? content : Array.isArray(content) ? content.map((item) => item.text || "").join("\n") : "";
