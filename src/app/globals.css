@@ -868,6 +868,26 @@ html:not(.dark) .store-theme { --background: var(--store-bg, var(--background));
   border: 1px solid color-mix(in oklab, var(--border) 80%, transparent);
 }
 
+.ai-glass-stage {
+  border: 1px solid rgb(151 197 255 / 22%);
+  background:
+    radial-gradient(ellipse 45% 45% at 90% 5%, rgb(42 108 220 / 32%), transparent),
+    radial-gradient(ellipse 55% 55% at 6% 88%, rgb(8 157 191 / 16%), transparent),
+    linear-gradient(145deg, #071329, #10234a 52%, #07152e);
+  box-shadow: 0 24px 70px rgb(7 19 41 / 18%), inset 0 1px rgb(255 255 255 / 9%);
+}
+
+.ai-glass-panel {
+  border: 1px solid rgb(215 233 255 / 19%);
+  background: linear-gradient(145deg, rgb(255 255 255 / 13%), rgb(172 206 255 / 5%));
+  box-shadow: 0 18px 40px rgb(1 10 29 / 18%), inset 0 1px rgb(255 255 255 / 13%);
+  backdrop-filter: blur(14px);
+}
+
+@media (max-width: 640px) {
+  .ai-glass-panel { backdrop-filter: blur(8px); }
+}
+
 .hero-glow {
   background:
     radial-gradient(ellipse 80% 60% at 70% 40%, rgba(37, 99, 235, 0.35), transparent 60%),
