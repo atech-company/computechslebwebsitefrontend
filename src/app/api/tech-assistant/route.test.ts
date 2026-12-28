@@ -146,7 +146,8 @@ describe("Computechs technology assistant", () => {
     const sent = JSON.parse(model.mock.calls[0][1].body as string);
     expect(response.status).toBe(200);
     expect(sent.messages[0].content).toContain("Lebanese Arabic");
-    expect(sent.messages[0].content).toContain("female Lebanese voice");
+    expect(sent.messages[0].content).toContain("helpful woman in Lebanon");
+    expect(sent.messages[0].content).toContain("Never use Egyptian or Gulf expressions");
   });
 
   it("keeps a voice greeting in Lebanese Arabic without calling the model", async () => {
