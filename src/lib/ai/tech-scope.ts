@@ -1,12 +1,13 @@
 const technologyTerms = /\b(?:ai|api|app|apps|apple|asus|battery|bluetooth|camera|charging|chip|components?|computers?|computechs|cpu|dell|desktops?|devices?|displays?|driver|gaming|graphics|gpu|headsets?|hp|internet|keyboards?|latops?|laptops?|lenovo|macbooks?|memory|monitors?|mouse|network|nvidia|pc|processor|ram|router|screens?|software|ssd|storage|tablets?|tech|technology|thinkpad|usb|wifi|wi-fi|windows|workstation)\b|\b[a-z]{1,2}\d{2,4}[a-z]?\b|كمبيوتر|كومبيوتر|لابتوب|لاب توب|حاسوب|مكتبي|تقني|تكنولوجيا|معالج|ذاكر|رام|تخزين|كرت|شاش|ألعاب|العاب|كمبيوتركس|كمبيوتكس|بطاري|طابع|واي فاي|انترنت/i;
 const creativeRequests = /\b(?:joke|poem|song|lyrics|fiction|story|recipe|horoscope|weather|politics|election)\b|نكتة|قصيدة|أغنية|اغنية|طقس|سياسة|وصفة/i;
-const followUp = /^(?:and |what about |how about |is it |does it |which one |how much |why |compare them|tell me more|وماذا|طيب|هل|كم |لماذا|قارن|اشرح أكثر)/i;
 
 export function isTechnologyQuestion(question: string, previousUserQuestions: string[] = []): boolean {
   const text = question.normalize("NFKC").trim();
   if (!text || creativeRequests.test(text)) return false;
   if (technologyTerms.test(text)) return true;
-  return previousUserQuestions.some((previous) => technologyTerms.test(previous)) && followUp.test(text);
+  // Once the customer is discussing technology, short natural follow-ups stay
+  // in scope even when they omit the product name.
+  return previousUserQuestions.some((previous) => technologyTerms.test(previous));
 }
 
 export function isGreeting(question: string): boolean {

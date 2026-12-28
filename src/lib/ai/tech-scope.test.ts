@@ -6,6 +6,8 @@ describe("technology-only assistant scope", () => {
     expect(isTechnologyQuestion("Which laptop is best for university? ")).toBe(true);
     expect(isTechnologyQuestion("كم رام يحتاج اللابتوب للألعاب؟")).toBe(true);
     expect(isTechnologyQuestion("How much is it?", ["Tell me about Dell laptops"])).toBe(true);
+    expect(isTechnologyQuestion("Does the cheaper one have enough memory?", ["Which Lenovo laptop is best?"])).toBe(true);
+    expect(isTechnologyQuestion("Is it good for my classes?", ["Tell me about Dell laptops"])).toBe(true);
     expect(isTechnologyQuestion("What do you have gaming laptops? ")).toBe(true);
     expect(isTechnologyQuestion("Do you sell desktops? ")).toBe(true);
     expect(isTechnologyQuestion("i need t14")).toBe(true);

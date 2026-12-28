@@ -120,6 +120,21 @@ describe("Computechs technology assistant", () => {
     expect(model.mock.calls[0][1].headers.Authorization).toBe("Bearer test-key");
   });
 
+  it("accepts a follow-up after a long assistant reply", async () => {
+    const model = vi.fn().mockResolvedValue(Response.json({ choices: [{ message: { content: "Yes, that model is suitable for classwork." } }] }));
+    vi.stubGlobal("fetch", model);
+    const response = await POST(new Request("http://localhost/api/tech-assistant", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-real-ip": crypto.randomUUID() },
+      body: JSON.stringify({ question: "Is it good for classes?", locale: "en", history: [
+        { role: "user", content: "Tell me about Dell laptops" },
+        { role: "assistant", content: "A".repeat(1200) },
+      ] }),
+    }));
+    expect(response.status).toBe(200);
+    expect(model).toHaveBeenCalledOnce();
+  });
+
   it("uses low reasoning effort for the selected free GLM model", async () => {
     mocks.getRuntimeStoreControlSettings.mockResolvedValue({ aiApiKey: "test-key", aiModel: "z-ai/glm-5.3:free" });
     const model = vi.fn().mockResolvedValue(Response.json({ choices: [{ message: { content: "16 GB RAM is a good starting point for gaming." } }] }));

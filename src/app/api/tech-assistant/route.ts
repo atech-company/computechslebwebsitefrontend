@@ -13,7 +13,7 @@ const requestSchema = z.object({
   image: z.string().max(2_000_000).regex(/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/).optional(),
   history: z.array(z.object({
     role: z.enum(["user", "assistant"]),
-    content: z.string().trim().min(1).max(500),
+    content: z.string().trim().min(1).max(1800),
   })).max(6).default([]),
 }).refine(({ question, image }) => question.length >= 2 || Boolean(image));
 
