@@ -8,6 +8,8 @@ describe("technology-only assistant scope", () => {
     expect(isTechnologyQuestion("How much is it?", ["Tell me about Dell laptops"])).toBe(true);
     expect(isTechnologyQuestion("What do you have gaming laptops? ")).toBe(true);
     expect(isTechnologyQuestion("Do you sell desktops? ")).toBe(true);
+    expect(isTechnologyQuestion("i need t14")).toBe(true);
+    expect(isTechnologyQuestion("i need latop t14")).toBe(true);
   });
 
   it("recognizes greetings and direct inventory questions", () => {
@@ -16,6 +18,8 @@ describe("technology-only assistant scope", () => {
     expect(isGreeting("hi, is HP good?")).toBe(false);
     expect(isInventoryQuestion("what do you have gaming laptops")).toBe(true);
     expect(isInventoryQuestion("is HP good")).toBe(false);
+    expect(isInventoryQuestion("i need t14")).toBe(true);
+    expect(isInventoryQuestion("i need latop t14")).toBe(true);
   });
 
   it("rejects unrelated or creative requests", () => {
@@ -31,5 +35,7 @@ describe("technology-only assistant scope", () => {
     expect(wantsStoreProducts("How much RAM do I need for gaming?")).toBe(false);
     expect(catalogSearchTerm("what do you have gaming laptops")).toBe("gaming");
     expect(wantsStoreProducts("what do you have gaming laptops")).toBe(true);
+    expect(catalogSearchTerm("i need latop t14")).toBe("t14");
+    expect(wantsStoreProducts("i need t14")).toBe(true);
   });
 });

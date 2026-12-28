@@ -53,6 +53,20 @@ describe("Computechs technology assistant", () => {
     expect(model).not.toHaveBeenCalled();
   });
 
+  it("finds a T14 even when laptop is misspelled", async () => {
+    mocks.getProducts.mockResolvedValue({ products: [
+      { id: 14, name: "Used Laptop Lenovo Thinkpad T14 Gen", slug: "thinkpad-t14", formattedPrice: "$350.00", image: null, isInStock: true, categories: [{ name: "Laptops" }] },
+    ] });
+    const model = vi.fn();
+    vi.stubGlobal("fetch", model);
+    const response = await POST(request("i need latop t14"));
+    const body = await response.json();
+    expect(response.status).toBe(200);
+    expect(body.products[0].name).toContain("T14");
+    expect(mocks.getProducts).toHaveBeenCalledWith({ search: "t14", perPage: 5 });
+    expect(model).not.toHaveBeenCalled();
+  });
+
   it("declines off-topic requests without calling the model", async () => {
     const model = vi.fn();
     vi.stubGlobal("fetch", model);
