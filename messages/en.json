@@ -17,13 +17,16 @@
     "menu": "Menu"
   },
   "home": {
+    "heading": "Computer Store in Lebanon",
+    "intro": "Compare prices on new and used laptops, monitors and accessories.",
+    "description": "Shop new and used laptops, monitors, PC accessories and 3D printers at Computechs. Compare prices and get delivery across Lebanon.",
     "shopByCategory": "Shop by category",
     "todaysDeals": "Today's deals",
     "featured": "Featured products",
     "shopByBrand": "Shop by Brands",
     "recentlyViewed": "Recently viewed",
     "whyTitle": "Why Computechs?",
-    "whySubtitle": "Trusted tech retail with real inventory and local support.",
+    "whySubtitle": "Tell us your budget and what you use your computer for. We’ll help you compare models.",
     "viewAll": "View all",
     "shopNow": "Shop now",
     "explore": "Explore"

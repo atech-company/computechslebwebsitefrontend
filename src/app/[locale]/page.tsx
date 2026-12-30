@@ -1,6 +1,6 @@
 import Image from "next/image";
 import { Suspense } from "react";
-import type { Metadata } from "next";
+import type { Metadata, ResolvingMetadata } from "next";
 import { connection } from "next/server";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
@@ -21,6 +21,7 @@ import { readCampaignFile } from "@/lib/homepage/campaign-admin";
 import { resolveHeroSlides } from "@/lib/homepage/hero-slides";
 import homepage from "../../../content/homepage.json";
 import { getServerEnv } from "@/lib/env";
+import { localizedAlternates } from "@/lib/seo";
 import { getRuntimeStoreControlSettings } from "@/lib/admin/store-control";
 
 type Props = { params: Promise<{ locale: string }> };
@@ -31,25 +32,34 @@ const SOCIAL_PROFILES = [
   "https://www.tiktok.com/@computechs_technology",
 ];
 
-export async function generateMetadata({ params }: Props): Promise<Metadata> {
+export async function generateMetadata(
+  { params }: Props,
+  parent: ResolvingMetadata,
+): Promise<Metadata> {
   const { locale } = await params;
-  const isArabic = locale === "ar";
+  const [t, inherited] = await Promise.all([getTranslations({ locale }), parent]);
+  const siteName = t("meta.siteName");
+  const title = `${t("home.heading")} | ${siteName}`;
+  const description = t("home.description");
   return {
-    title: {
-      absolute: isArabic
-        ? "كمبيوتركس | إلكترونيات متميزة في لبنان"
-        : "Computechs | Premium Electronics in Lebanon",
+    title: { absolute: title },
+    description,
+    alternates: localizedAlternates(locale, ""),
+    openGraph: {
+      type: "website",
+      title,
+      description,
+      siteName,
+      url: `/${locale}`,
+      locale: locale === "ar" ? "ar_LB" : "en_LB",
+      alternateLocale: locale === "ar" ? "en_LB" : "ar_LB",
+      images: inherited.openGraph?.images,
     },
-    description: isArabic
-      ? "تسوق أجهزة اللابتوب وقطع الكمبيوتر والشاشات والتقنيات الإبداعية من كمبيوتركس لبنان."
-      : "Shop laptops, PC components, monitors, and creative technology from Computechs Lebanon.",
-    alternates: {
-      canonical: `/${locale}`,
-      languages: {
-        en: "/en",
-        ar: "/ar",
-        "x-default": "/en",
-      },
+    twitter: {
+      card: "summary_large_image",
+      title,
+      description,
+      images: inherited.twitter?.images,
     },
   };
 }
@@ -59,6 +69,8 @@ export default async function HomePage({ params }: Props) {
   const { locale } = await params;
   setRequestLocale(locale);
   const t = await getTranslations("home");
+  const nav = await getTranslations("nav");
+  const isArabic = locale === "ar";
 
   const commerceRequest = getRuntimeStoreControlSettings();
   const [dealsResult, featuredResult, categoriesResult, brandsResult] = await Promise.allSettled([
@@ -94,14 +106,13 @@ export default async function HomePage({ params }: Props) {
   const whatsappNumber = env.NEXT_PUBLIC_WHATSAPP_NUMBER.replace(/[^\d]/g, "");
   const telephone = whatsappNumber ? `+${whatsappNumber}` : undefined;
   const organization = {
-    "@type": "Organization",
+    "@type": "OnlineStore",
     "@id": `${site}/#organization`,
     name: "Computechs Technology",
-    alternateName: "Computechs",
+    alternateName: ["Computechs", "ComputechsLeb"],
     url: site,
     logo: `${site}/computechs-logo.png`,
-    description:
-      "Lebanon electronics retailer for laptops, PC components, monitors, 3D printers, and accessories.",
+    description: t("description"),
     email: env.NEXT_PUBLIC_CONTACT_EMAIL,
     areaServed: { "@type": "Country", name: "Lebanon" },
     sameAs: SOCIAL_PROFILES,
@@ -134,7 +145,7 @@ export default async function HomePage({ params }: Props) {
         "@id": `${site}/#website`,
         url: site,
         name: "Computechs",
-        alternateName: "Computechs Lebanon",
+        alternateName: ["Computechs Lebanon", "ComputechsLeb"],
         publisher: { "@id": `${site}/#organization` },
         inLanguage: ["en", "ar"],
         potentialAction: {
@@ -147,7 +158,8 @@ export default async function HomePage({ params }: Props) {
         "@type": "WebPage",
         "@id": `${site}/${locale}#webpage`,
         url: `${site}/${locale}`,
-        name: locale === "ar" ? "كمبيوتركس" : "Computechs",
+        name: t("heading"),
+        description: t("description"),
         isPartOf: { "@id": `${site}/#website` },
         about: { "@id": `${site}/#organization` },
         inLanguage: locale,
@@ -173,12 +185,23 @@ export default async function HomePage({ params }: Props) {
           __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c"),
         }}
       />
-      {hero ? <CategoryShowcase slides={hero.slides} locale={locale} /> : (
+      {hero?.slides.length ? (
+        <div className="bg-surface-subtle">
+          <div className="site-container pt-4 sm:pt-6">
+            <h1 className="text-balance text-2xl font-semibold tracking-tight sm:text-3xl">
+              {t("heading")}
+            </h1>
+            <p className="mt-1 text-sm text-muted sm:text-base">{t("intro")}</p>
+          </div>
+          <CategoryShowcase slides={hero.slides} locale={locale} />
+        </div>
+      ) : (
         <section className="site-container py-5 sm:py-8">
           <div className="storefront-edge bg-midnight px-6 py-10 text-white sm:px-10 sm:py-14">
             <h1 className="text-3xl font-semibold tracking-tight sm:text-5xl">
-              {locale === "ar" ? "تسوّق مع كمبيوتركس" : "Shop Computechs"}
+              {t("heading")}
             </h1>
+            <p className="mt-2">{t("intro")}</p>
             <Link href="/shop" className="mt-5 inline-flex min-h-11 items-center rounded-xl bg-electric px-4 font-medium">{t("shopNow")}</Link>
           </div>
           {topCategories.length ? (
@@ -205,7 +228,7 @@ export default async function HomePage({ params }: Props) {
         </div>
       </section> : null}
 
-      {hero ? <section className="site-container content-auto-section py-8 sm:py-12">
+      {hero?.slides.length ? <section className="site-container content-auto-section py-8 sm:py-12">
         <div className="storefront-edge overflow-hidden border border-border">
           <HomeHero
             slides={hero.slides}
@@ -237,8 +260,8 @@ export default async function HomePage({ params }: Props) {
             href={banner.href}
             className={`premium-surface premium-interactive p-7 ${index === 0 ? "bg-slate-950 text-white dark:bg-slate-900" : index === 1 ? "border-accent bg-accent text-white" : ""}`}
           >
-            <h3 className="text-2xl font-semibold">{banner.title}</h3>
-            <p className="mt-2 text-sm opacity-80">{banner.subtitle}</p>
+            <h3 className="text-2xl font-semibold">{isArabic ? banner.titleAr : banner.title}</h3>
+            <p className="mt-2 text-sm opacity-80">{isArabic ? banner.subtitleAr : banner.subtitle}</p>
           </Link>
         ))}
       </section> : null}
@@ -280,7 +303,7 @@ export default async function HomePage({ params }: Props) {
 
       <section className="site-container content-auto-section py-10 lg:py-16">
         <FadeIn>
-          <SectionHeading title={t("whyTitle")} />
+          <SectionHeading title={t("whyTitle")} href="/contact" actionLabel={nav("contact")} />
           <p className="mb-8 max-w-2xl text-muted">{t("whySubtitle")}</p>
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
             {homepage.why.map((item) => (
@@ -288,8 +311,8 @@ export default async function HomePage({ params }: Props) {
                 key={item.title}
                 className="premium-surface p-6"
               >
-                <h3 className="font-semibold">{item.title}</h3>
-                <p className="mt-2 text-sm text-muted">{item.description}</p>
+                <h3 className="font-semibold">{isArabic ? item.titleAr : item.title}</h3>
+                <p className="mt-2 text-sm text-muted">{isArabic ? item.descriptionAr : item.description}</p>
               </div>
             ))}
           </div>
