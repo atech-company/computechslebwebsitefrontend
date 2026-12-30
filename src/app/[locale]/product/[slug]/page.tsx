@@ -188,7 +188,9 @@ export default async function ProductPage({ params }: Props) {
           url: product.purchaseUrl || productUrl,
           price: product.price.toFixed(product.currencyMinorUnit),
           priceCurrency: product.currencyCode,
-          availability: product.isInStock
+          availability: product.onBackorder
+            ? "https://schema.org/PreOrder"
+            : product.isInStock
             ? "https://schema.org/InStock"
             : "https://schema.org/OutOfStock",
           ...(itemCondition ? { itemCondition } : {}),
@@ -252,9 +254,9 @@ export default async function ProductPage({ params }: Props) {
               {product.brands[0] ? (
                 <Badge variant="secondary">{product.brands[0].name}</Badge>
               ) : null}
-              <Badge variant={product.isInStock ? "stock" : "secondary"}>
+              <Badge variant={product.onBackorder ? "preorder" : product.isInStock ? "stock" : "secondary"}>
                 <span className="me-1 inline-block h-1.5 w-1.5 rounded-full bg-current" />
-                {product.stockText ||
+                {product.onBackorder ? t("preOrder") : product.stockText ||
                   (product.isInStock ? t("inStock") : t("outOfStock"))}
               </Badge>
               {Number(feedback.average.toFixed(1)) > 0 ? (
@@ -311,6 +313,7 @@ export default async function ProductPage({ params }: Props) {
             {product.source ? (
               <div className="mt-6 grid gap-4 rounded-xl border border-border bg-card p-5">
                 <ProductPrice product={product} />
+                {product.onBackorder ? <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-100">{t("preOrderNotice")}</p> : null}
                 <ProviderPurchaseAction product={product} className="w-full sm:w-fit" />
               </div>
             ) : (

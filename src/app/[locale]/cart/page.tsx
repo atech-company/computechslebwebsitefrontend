@@ -71,6 +71,7 @@ export default function CartPage() {
               </div>
               <div className="flex-1">
                 <p className="font-medium">{item.name}</p>
+                {item.show_backorder_badge ? <p className="mt-1 text-xs font-semibold text-amber-700 dark:text-amber-300">{t("preOrder")}</p> : null}
                 <p className="mt-1 text-sm">
                   {formatMoney(
                     item.totals.line_total,

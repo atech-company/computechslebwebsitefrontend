@@ -38,6 +38,7 @@ export function CartDrawer() {
               <div className="relative h-20 w-20 overflow-hidden rounded-xl bg-surface-subtle">{item.images[0] ? <Image src={item.images[0].src} alt="" fill className="object-contain p-2" sizes="80px" /> : null}</div>
               <div className="min-w-0 flex-1">
                 <p className="line-clamp-2 text-sm font-medium">{item.name}</p>
+                {item.show_backorder_badge ? <p className="mt-1 text-xs font-semibold text-amber-700 dark:text-amber-300">{t("preOrder")}</p> : null}
                 {item.variation?.length ? <p className="mt-1 text-xs text-muted">{item.variation.map((entry) => entry.value).join(" · ")}</p> : null}
                 <p className="mt-1 text-sm">{formatMoney(item.totals.line_total, item.totals.currency_minor_unit, item.totals.currency_code)}</p>
                 <div className="mt-2 flex items-center gap-2">

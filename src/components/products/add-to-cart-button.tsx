@@ -13,6 +13,7 @@ interface AddToCartButtonProps {
   productId: number;
   isPurchasable?: boolean;
   isInStock?: boolean;
+  onBackorder?: boolean;
   minQuantity?: number;
   maxQuantity?: number;
   className?: string;
@@ -24,6 +25,7 @@ export function AddToCartButton({
   productId,
   isPurchasable = true,
   isInStock = true,
+  onBackorder = false,
   minQuantity = 1,
   maxQuantity = 99,
   className,
@@ -38,7 +40,7 @@ export function AddToCartButton({
   const [justAdded, setJustAdded] = useState(false);
 
   const disabled =
-    !isPurchasable || !isInStock || addToCart.isPending || quantity < minQuantity;
+    !isPurchasable || (!isInStock && !onBackorder) || addToCart.isPending || quantity < minQuantity;
 
   const clamp = (value: number) =>
     Math.min(maxQuantity, Math.max(minQuantity, value));
@@ -55,7 +57,7 @@ export function AddToCartButton({
     router.push("/checkout");
   };
 
-  if (!isInStock) {
+  if (!isInStock && !onBackorder) {
     return (
       <Button type="button" disabled className={cn("w-full", className)}>
         {t("outOfStock")}
@@ -102,7 +104,7 @@ export function AddToCartButton({
         ) : (
           <ShoppingCart className="h-5 w-5" />
         )}
-        {justAdded ? t("added") : t("addToCart")}
+        {justAdded ? t("added") : onBackorder ? t("preOrder") : t("addToCart")}
       </Button>
       {showBuyNow ? (
         <Button
@@ -113,7 +115,7 @@ export function AddToCartButton({
           onClick={handleBuyNow}
           className="min-w-0 flex-[1_1_100%] px-3 text-center text-sm sm:flex-[1_1_auto] sm:px-5 sm:text-base"
         >
-          {t("buyNow")}
+          {onBackorder ? t("preOrder") : t("buyNow")}
         </Button>
       ) : null}
     </div>

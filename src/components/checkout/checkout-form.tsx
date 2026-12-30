@@ -502,6 +502,7 @@ export function CheckoutForm() {
                   <span className="text-foreground">
                     {item.name}
                     <span className="text-muted"> × {item.quantity}</span>
+                    {item.show_backorder_badge ? <span className="block text-xs font-semibold text-amber-700 dark:text-amber-300">{tCart("preOrder")}</span> : null}
                   </span>
                   <span className="shrink-0 font-medium">
                     {formatMoney(

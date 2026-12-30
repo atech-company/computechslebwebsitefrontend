@@ -83,6 +83,18 @@ describe("normalizeProduct", () => {
 
     expect(product.images).toHaveLength(1);
   });
+
+  it("recognizes a purchasable product on backorder for preorder display", () => {
+    const product = normalizeProduct({
+      ...sample,
+      is_in_stock: true,
+      is_on_backorder: true,
+      stock_availability: { text: "Available on backorder", class: "available-on-backorder" },
+    });
+
+    expect(product.onBackorder).toBe(true);
+    expect(product.isPurchasable).toBe(true);
+  });
 });
 
 describe("normalizeProducts", () => {

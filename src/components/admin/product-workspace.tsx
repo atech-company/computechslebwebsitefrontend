@@ -83,7 +83,9 @@ function editProduct(product: AdminProduct): EditorProduct {
     salePrice: product.sale_price || "",
     manageStock: Boolean(product.manage_stock),
     stockQuantity: product.stock_quantity ?? 0,
-    stockStatus: product.stock_status || "outofstock",
+    stockStatus: product.backorders && product.backorders !== "no"
+      ? "onbackorder"
+      : product.stock_status || "outofstock",
     weight: product.weight || "",
     length: product.dimensions?.length || "",
     width: product.dimensions?.width || "",
@@ -241,6 +243,7 @@ export function ProductWorkspace({ initial, categories: initialCategories, brand
       manage_stock: editing.manageStock,
       stock_quantity: editing.manageStock ? editing.stockQuantity : null,
       stock_status: editing.manageStock ? (editing.stockQuantity > 0 ? "instock" : editing.stockStatus) : editing.stockStatus,
+      backorders: editing.stockStatus === "onbackorder" ? "notify" : "no",
       weight: editing.weight || undefined,
       dimensions: { length: editing.length || "", width: editing.width || "", height: editing.height || "" },
       purchase_note: editing.purchaseNote || undefined,
@@ -490,8 +493,8 @@ export function ProductWorkspace({ initial, categories: initialCategories, brand
             <section className="admin-panel admin-product-section">
               <h2>Inventory</h2>
               <label>SKU<input className="admin-input" value={editing.sku} onChange={(event) => update({ sku: event.target.value })} placeholder="Example: LAPTOP-001"/></label>
-              <label className="admin-check-row"><input type="checkbox" checked={editing.manageStock} onChange={(event) => update({ manageStock: event.target.checked })}/><span><b>Track quantity</b><small>WooCommerce reduces the available quantity after each order.</small></span></label>
-              {editing.manageStock ? <div className="admin-product-fields two"><label>Quantity<input className="admin-input" type="number" min="0" value={editing.stockQuantity} onChange={(event) => update({ stockQuantity: Math.max(0, Number(event.target.value)) })}/></label><label>When quantity reaches zero<select className="admin-input" value={editing.stockStatus} onChange={(event) => update({ stockStatus: event.target.value as StockStatus })}><option value="outofstock">Out of stock</option><option value="onbackorder">Allow backorders</option><option value="instock">Keep in stock</option></select></label></div> : <label>Stock status<select className="admin-input" value={editing.stockStatus} onChange={(event) => update({ stockStatus: event.target.value as StockStatus })}><option value="instock">In stock</option><option value="outofstock">Out of stock</option><option value="onbackorder">On backorder</option></select></label>}
+              <label className="admin-check-row"><input type="checkbox" checked={editing.manageStock} onChange={(event) => update({ manageStock: event.target.checked })}/><span><b>Track quantity</b><small>Use quantity to control stock and pre-order availability.</small></span></label>
+              {editing.manageStock ? <div className="admin-product-fields two"><label>Quantity<input className="admin-input" type="number" min="0" value={editing.stockQuantity} onChange={(event) => update({ stockQuantity: Math.max(0, Number(event.target.value)) })}/></label><label>When quantity reaches zero<select className="admin-input" value={editing.stockStatus} onChange={(event) => update({ stockStatus: event.target.value as StockStatus })}><option value="outofstock">Out of stock</option><option value="onbackorder">Allow backorders · show Pre-order</option><option value="instock">Keep in stock</option></select></label></div> : <label>Stock status<select className="admin-input" value={editing.stockStatus} onChange={(event) => update({ stockStatus: event.target.value as StockStatus })}><option value="instock">In stock</option><option value="outofstock">Out of stock</option><option value="onbackorder">On backorder · show Pre-order</option></select></label>}
             </section>
 
             <section className="admin-panel admin-product-section">

@@ -74,6 +74,8 @@ export function ProductCard({
   const added = addToCart.isSuccess && !addToCart.isPending;
   const actionLabel = added
     ? t("added")
+    : product.onBackorder
+      ? t("preOrder")
     : !product.isInStock
       ? t("outOfStock")
       : t("addToCart");
@@ -165,10 +167,10 @@ export function ProductCard({
             </Badge>
           ) : null}
           <Badge
-            variant={product.isInStock ? "stock" : "secondary"}
+            variant={product.onBackorder ? "preorder" : product.isInStock ? "stock" : "secondary"}
             className="hidden sm:inline-flex"
           >
-            {product.stockText ||
+            {product.onBackorder ? t("preOrder") : product.stockText ||
               (product.isInStock ? t("inStock") : t("outOfStock"))}
           </Badge>
         </div>
@@ -214,8 +216,8 @@ export function ProductCard({
               {product.brands[0].name}
             </p>
           ) : <span />}
-          <span className={cn("shrink-0 text-[11px] font-medium", product.isInStock ? "text-success" : "text-danger")}>
-            {product.isInStock ? t("inStock") : t("outOfStock")}
+          <span className={cn("shrink-0 text-[11px] font-medium", product.onBackorder ? "text-amber-700 dark:text-amber-300" : product.isInStock ? "text-success" : "text-danger")}>
+            {product.onBackorder ? t("preOrder") : product.isInStock ? t("inStock") : t("outOfStock")}
           </span>
         </div>
         <Link
@@ -268,7 +270,7 @@ export function ProductCard({
               type="button"
               size="sm"
               onClick={handleAddToCart}
-              disabled={!product.isPurchasable || !product.isInStock || addToCart.isPending}
+              disabled={!product.isPurchasable || (!product.isInStock && !product.onBackorder) || addToCart.isPending}
               className="product-card-primary w-full min-w-0 overflow-hidden bg-accent px-2 text-white shadow-sm hover:bg-accent-hover sm:px-3 disabled:border-border disabled:bg-surface-subtle disabled:text-muted disabled:opacity-100"
               aria-label={`${actionLabel}: ${displayName}`}
               aria-live="polite"

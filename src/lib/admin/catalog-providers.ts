@@ -17,14 +17,14 @@ type ShopifyProductNode = {
   onlineStoreUrl?: string | null;
   collections: { nodes: Array<{ id: string; title: string; handle: string }> };
   media: { nodes: Array<{ id: string; alt?: string | null; image?: { url: string } | null }> };
-  variants: { nodes: Array<{ id: string; sku?: string | null; price: string; compareAtPrice?: string | null; inventoryQuantity?: number | null; inventoryItem?: { id: string } | null }> };
+  variants: { nodes: Array<{ id: string; sku?: string | null; price: string; compareAtPrice?: string | null; inventoryQuantity?: number | null; inventoryPolicy: "CONTINUE" | "DENY"; inventoryItem?: { id: string } | null }> };
 };
 
 const shopifyProductFields = `
   id title handle status descriptionHtml tags onlineStoreUrl
   collections(first: 20) { nodes { id title handle } }
   media(first: 30) { nodes { id alt ... on MediaImage { image { url } } } }
-  variants(first: 1) { nodes { id sku price compareAtPrice inventoryQuantity inventoryItem { id } } }
+  variants(first: 1) { nodes { id sku price compareAtPrice inventoryQuantity inventoryPolicy inventoryItem { id } } }
 `;
 
 function normalizeShopifyProduct(product: ShopifyProductNode): AdminProduct {
@@ -47,7 +47,8 @@ function normalizeShopifyProduct(product: ShopifyProductNode): AdminProduct {
     price,
     regular_price: onSale ? compareAt : price,
     sale_price: onSale ? price : "",
-    stock_status: quantity === null || quantity > 0 ? "instock" : "outofstock",
+    stock_status: quantity === null || quantity > 0 ? "instock" : variant?.inventoryPolicy === "CONTINUE" ? "onbackorder" : "outofstock",
+    backorders: variant?.inventoryPolicy === "CONTINUE" ? "notify" : "no",
     stock_quantity: quantity,
     manage_stock: quantity !== null,
     weight: "",
@@ -111,7 +112,7 @@ export async function saveShopifyProduct(input: ProductInput, id?: string): Prom
       status: input.status === "publish" ? "ACTIVE" : input.status === "private" ? "ARCHIVED" : "DRAFT",
       tags: input.tags.map((tag) => tag.name),
       productOptions: [{ name: "Title", values: [{ name: "Default Title" }] }],
-      variants: [{ ...(variantId ? { id: variantId } : {}), optionValues: [{ optionName: "Title", name: "Default Title" }], price: input.sale_price || input.regular_price, compareAtPrice: input.sale_price ? input.regular_price : null, sku: input.sku || null, inventoryPolicy: input.stock_status === "onbackorder" ? "CONTINUE" : "DENY" }],
+      variants: [{ ...(variantId ? { id: variantId } : {}), optionValues: [{ optionName: "Title", name: "Default Title" }], price: input.sale_price || input.regular_price, compareAtPrice: input.sale_price ? input.regular_price : null, sku: input.sku || null, inventoryPolicy: (input.backorders && input.backorders !== "no") || input.stock_status === "onbackorder" ? "CONTINUE" : "DENY" }],
       files: input.images.map((image) => ({ originalSource: image.src, alt: image.alt || input.name, contentType: "IMAGE" })),
     },
   };
@@ -132,11 +133,20 @@ export async function deleteShopifyProduct(id: string): Promise<AdminProduct> {
 }
 
 export async function updateShopifyStock(id: string, stockQuantity: number | null, stockStatus: AdminProduct["stock_status"]): Promise<AdminProduct> {
-  const productQuery = `query ProductInventory($id: ID!) { product(id: $id) { variants(first: 1) { nodes { inventoryItem { id } } } } locations(first: 1, query: "active:true") { nodes { id } } }`;
-  const inventory = await shopifyGraphql<{ product: { variants: { nodes: Array<{ inventoryItem?: { id: string } }> } } | null; locations: { nodes: Array<{ id: string }> } }>(productQuery, { id });
-  const inventoryItemId = inventory.product?.variants.nodes[0]?.inventoryItem?.id;
+  const productQuery = `query ProductInventory($id: ID!) { product(id: $id) { variants(first: 1) { nodes { id inventoryPolicy inventoryItem { id } } } } locations(first: 1, query: "active:true") { nodes { id } } }`;
+  const inventory = await shopifyGraphql<{ product: { variants: { nodes: Array<{ id: string; inventoryPolicy: "CONTINUE" | "DENY"; inventoryItem?: { id: string } }> } } | null; locations: { nodes: Array<{ id: string }> } }>(productQuery, { id });
+  const variant = inventory.product?.variants.nodes[0];
+  const inventoryItemId = variant?.inventoryItem?.id;
   const locationId = inventory.locations.nodes[0]?.id;
-  if (!inventoryItemId || !locationId) throw new Error("Shopify inventory requires an active location and inventory item.");
+  if (!variant?.id || !inventoryItemId || !locationId) throw new Error("Shopify inventory requires an active location and inventory item.");
+  if (stockStatus !== "instock") {
+    const inventoryPolicy = stockStatus === "onbackorder" ? "CONTINUE" : "DENY";
+    if (variant.inventoryPolicy !== inventoryPolicy) {
+      const policyMutation = `mutation SetInventoryPolicy($productId: ID!, $variants: [ProductVariantsBulkInput!]!) { productVariantsBulkUpdate(productId: $productId, variants: $variants) { userErrors { field message } } }`;
+      const policy = await shopifyGraphql<{ productVariantsBulkUpdate: { userErrors: Array<{ message: string }> } }>(policyMutation, { productId: id, variants: [{ id: variant.id, inventoryPolicy }] });
+      if (policy.productVariantsBulkUpdate.userErrors.length) throw new Error(policy.productVariantsBulkUpdate.userErrors[0].message);
+    }
+  }
   const mutation = `mutation SetInventory($input: InventorySetQuantitiesInput!) { inventorySetQuantities(input: $input) { inventoryAdjustmentGroup { createdAt } userErrors { field message } } }`;
   const data = await shopifyGraphql<{ inventorySetQuantities: { userErrors: Array<{ message: string }> } }>(mutation, { input: { name: "available", reason: "correction", ignoreCompareQuantity: true, quantities: [{ inventoryItemId, locationId, quantity: stockQuantity ?? (stockStatus === "outofstock" ? 0 : 1) }] } });
   if (data.inventorySetQuantities.userErrors.length) throw new Error(data.inventorySetQuantities.userErrors[0].message);
@@ -197,6 +207,7 @@ export async function saveDatabaseProduct(input: ProductInput, id?: number): Pro
     regular_price: input.regular_price,
     sale_price: input.sale_price || "",
     stock_status: input.stock_status,
+    backorders: input.backorders || (input.stock_status === "onbackorder" ? "notify" : "no"),
     stock_quantity: input.stock_quantity ?? null,
     manage_stock: input.manage_stock,
     weight: input.weight || "",
@@ -231,7 +242,8 @@ export async function deleteDatabaseProduct(id: number): Promise<AdminProduct> {
 export async function updateDatabaseStock(id: number, stockQuantity: number | null, stockStatus: AdminProduct["stock_status"]) {
   const current = await getDatabaseProduct(id);
   if (!current) throw new Error("Database product not found.");
-  const updated = { ...current, stock_quantity: stockQuantity, stock_status: stockStatus, manage_stock: stockQuantity !== null };
+  const backorders = stockStatus === "onbackorder" ? "notify" : stockStatus === "outofstock" ? "no" : current.backorders || "no";
+  const updated = { ...current, stock_quantity: stockQuantity, stock_status: stockStatus, backorders, manage_stock: stockQuantity !== null };
   await getAdminDb().execute("UPDATE admin_catalog_products SET stock_quantity=?, stock_status=?, product_json=? WHERE id=?", [stockQuantity, stockStatus, JSON.stringify(updated), id]);
   return updated;
 }

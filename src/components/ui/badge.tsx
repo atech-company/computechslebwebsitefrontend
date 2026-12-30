@@ -11,6 +11,7 @@ const badgeVariants = cva(
         sale: "border-transparent bg-[#0071e3] text-white",
         outline: "border-[#d2d2d7] text-[#424245] dark:border-[#48484a] dark:text-[#d2d2d7]",
         stock: "border-transparent bg-[#e7f7ed] text-[#1b6b38] dark:bg-[#12351f] dark:text-[#7ee2a2]",
+        preorder: "border-transparent bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-200",
       },
     },
     defaultVariants: { variant: "default" },

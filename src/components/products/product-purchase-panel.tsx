@@ -23,7 +23,7 @@ function resolveQuantityBounds(product: ProductCardModel) {
   const min = Math.max(1, product.addToCart.minimum || 1);
   let max = product.addToCart.maximum;
   if (!Number.isFinite(max) || max <= 0) max = 99;
-  if (product.lowStockRemaining != null && product.lowStockRemaining >= 0) {
+  if (!product.onBackorder && product.lowStockRemaining != null && product.lowStockRemaining >= 0) {
     max = Math.min(max, Math.max(min, product.lowStockRemaining));
   }
   return { min, max: Math.max(min, max) };
@@ -42,7 +42,7 @@ export function ProductPurchasePanel({ product }: { product: ProductCardModel })
   const [stickyVisible, setStickyVisible] = useState(false);
 
   useEffect(() => {
-    if (!product.isInStock) return;
+    if (!product.isInStock && !product.onBackorder) return;
     const target = document.getElementById("product-buy-actions");
     if (!target) return;
     const observer = new IntersectionObserver(
@@ -51,7 +51,7 @@ export function ProductPurchasePanel({ product }: { product: ProductCardModel })
     );
     observer.observe(target);
     return () => observer.disconnect();
-  }, [product.isInStock, product.id]);
+  }, [product.isInStock, product.onBackorder, product.id]);
 
   const moneyLocale = locale === "ar" ? "ar" : "en-US";
   const totals = useMemo(() => {
@@ -76,7 +76,7 @@ export function ProductPurchasePanel({ product }: { product: ProductCardModel })
 
   const pending = addToCart.isPending;
   const disabled =
-    !product.isPurchasable || !product.isInStock || pending || quantity < min;
+    !product.isPurchasable || (!product.isInStock && !product.onBackorder) || pending || quantity < min;
 
   const clamp = (value: number) => Math.min(max, Math.max(min, value));
 
@@ -92,7 +92,7 @@ export function ProductPurchasePanel({ product }: { product: ProductCardModel })
     router.push("/checkout");
   };
 
-  if (!product.isInStock) {
+  if (!product.isInStock && !product.onBackorder) {
     return (
       <div id="product-buy-actions" className="mt-6">
         <div className="rounded-[14px] border border-slate-200 bg-slate-50 px-4 py-4 dark:border-slate-800 dark:bg-slate-900">
@@ -148,6 +148,12 @@ export function ProductPurchasePanel({ product }: { product: ProductCardModel })
 
           <div className="my-4 h-px bg-slate-200 dark:bg-slate-700" />
 
+          {product.onBackorder ? (
+            <p className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-950 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-100">
+              {t("preOrderNotice")}
+            </p>
+          ) : null}
+
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <p className="text-sm text-slate-500">{t("totalAmount")}</p>
@@ -175,7 +181,7 @@ export function ProductPurchasePanel({ product }: { product: ProductCardModel })
             ) : (
               <ShoppingCart className="h-5 w-5" />
             )}
-            {justAdded ? t("added") : t("addCountToCart", { count: quantity })}
+            {justAdded ? t("added") : product.onBackorder ? t("preOrderCount", { count: quantity }) : t("addCountToCart", { count: quantity })}
           </button>
 
           <button
@@ -184,7 +190,7 @@ export function ProductPurchasePanel({ product }: { product: ProductCardModel })
             onClick={() => void submit("buy")}
             className="mt-2 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-[#0B1120] text-sm font-semibold text-white transition duration-200 hover:bg-black disabled:pointer-events-none disabled:opacity-50"
           >
-            {t("buyNow")}
+            {product.onBackorder ? t("preOrder") : t("buyNow")}
             <ArrowRight className="h-4 w-4 rtl:rotate-180" />
           </button>
         </div>
@@ -224,7 +230,7 @@ export function ProductPurchasePanel({ product }: { product: ProductCardModel })
                 <ShoppingCart className="h-5 w-5 shrink-0" />
               )}
               <span className="truncate">
-                {justAdded ? t("added") : t("addCountToCart", { count: quantity })}
+                {justAdded ? t("added") : product.onBackorder ? t("preOrderCount", { count: quantity }) : t("addCountToCart", { count: quantity })}
               </span>
             </button>
           </div>

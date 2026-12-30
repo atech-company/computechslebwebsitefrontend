@@ -24,6 +24,7 @@ const productSchema = z.object({
   manage_stock: z.boolean(),
   stock_quantity: z.number().int().min(0).nullable().optional(),
   stock_status: stockStatusSchema,
+  backorders: z.enum(["no", "notify", "yes"]).optional(),
   weight: z.string().max(30).optional(),
   dimensions: z.object({
     length: z.string().max(30).optional(),

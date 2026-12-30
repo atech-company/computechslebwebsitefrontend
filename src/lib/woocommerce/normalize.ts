@@ -70,6 +70,7 @@ export function normalizeProduct(product: StoreProduct): ProductCardModel {
     brands: structuredBrands.length ? structuredBrands : attributeBrands,
     attributes: product.attributes || [],
     isInStock: product.is_in_stock,
+    onBackorder: product.is_on_backorder || product.stock_availability?.class === "available-on-backorder",
     stockText: stripHtml(product.stock_availability?.text || ""),
     lowStockRemaining: product.low_stock_remaining,
     isPurchasable: product.is_purchasable,

@@ -239,6 +239,7 @@ export interface ProductCardModel {
   brands: StoreTerm[];
   attributes: StoreAttribute[];
   isInStock: boolean;
+  onBackorder?: boolean;
   stockText: string;
   lowStockRemaining: number | null;
   isPurchasable: boolean;

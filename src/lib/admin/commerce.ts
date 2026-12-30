@@ -26,6 +26,7 @@ export type AdminProduct = {
   regular_price: string;
   sale_price?: string;
   stock_status: "instock" | "outofstock" | "onbackorder";
+  backorders?: "no" | "notify" | "yes";
   stock_quantity: number | null;
   manage_stock: boolean;
   weight?: string;
@@ -52,6 +53,7 @@ export type ProductInput = {
   manage_stock: boolean;
   stock_quantity?: number | null;
   stock_status: "instock" | "outofstock" | "onbackorder";
+  backorders?: "no" | "notify" | "yes";
   weight?: string;
   dimensions?: { length?: string; width?: string; height?: string };
   purchase_note?: string;
@@ -129,7 +131,9 @@ export async function updateAdminProductStock(id: CommerceId, stockQuantity: num
   const source = (await getStoreControlSettings()).primarySource;
   if (source === "shopify") return updateShopifyStock(String(id), stockQuantity, stockStatus);
   if (source === "database") return updateDatabaseStock(Number(id), stockQuantity, stockStatus);
-  return restFetch<AdminProduct>(`/products/${id}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ manage_stock: stockQuantity !== null, stock_quantity: stockQuantity, stock_status: stockStatus }) });
+  const current = await restFetch<Pick<AdminProduct, "backorders">>(`/products/${id}?_fields=backorders`);
+  const backorders = stockStatus === "onbackorder" ? "notify" : stockStatus === "outofstock" ? "no" : current.backorders || "no";
+  return restFetch<AdminProduct>(`/products/${id}`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ manage_stock: stockQuantity !== null, stock_quantity: stockQuantity, stock_status: stockStatus, backorders }) });
 }
 
 export async function updateAdminOrderStatus(id: number, status: string) {

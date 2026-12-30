@@ -54,8 +54,8 @@ export function ProductQuickView({
                     : t("sale")}
                 </Badge>
               ) : null}
-              <Badge variant={product.isInStock ? "stock" : "secondary"}>
-                {product.stockText ||
+              <Badge variant={product.onBackorder ? "preorder" : product.isInStock ? "stock" : "secondary"}>
+                {product.onBackorder ? t("preOrder") : product.stockText ||
                   (product.isInStock ? t("inStock") : t("outOfStock"))}
               </Badge>
             </div>
@@ -101,6 +101,7 @@ export function ProductQuickView({
                 {product.shortDescription}
               </p>
             ) : null}
+            {product.onBackorder ? <p className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950 dark:border-amber-900 dark:bg-amber-950/30 dark:text-amber-100">{t("preOrderNotice")}</p> : null}
 
             {highlights.length ? (
               <div className="mt-6 grid grid-cols-2 gap-2.5">
@@ -142,6 +143,7 @@ export function ProductQuickView({
                   productId={product.id}
                   isPurchasable={product.isPurchasable}
                   isInStock={product.isInStock}
+                  onBackorder={product.onBackorder}
                   minQuantity={product.addToCart.minimum}
                   maxQuantity={product.addToCart.maximum}
                   showBuyNow={false}

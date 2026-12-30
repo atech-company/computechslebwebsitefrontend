@@ -18,7 +18,7 @@ const storefrontProductsQuery = `query StorefrontCatalog($after: String) {
       images(first: 20) { nodes { id url altText } }
       collections(first: 20) { nodes { id title handle } }
       selectedOrFirstAvailableVariant {
-        sku price { amount currencyCode } compareAtPrice { amount currencyCode }
+        sku price { amount currencyCode } compareAtPrice { amount currencyCode } currentlyNotInStock
       }
     }
   }
@@ -36,7 +36,7 @@ type ShopifyNode = {
   availableForSale: boolean;
   images: { nodes: Array<{ id: string | null; url: string; altText: string | null }> };
   collections: { nodes: Array<{ id: string; title: string; handle: string }> };
-  selectedOrFirstAvailableVariant: { sku: string | null; price: Money; compareAtPrice: Money | null } | null;
+  selectedOrFirstAvailableVariant: { sku: string | null; price: Money; compareAtPrice: Money | null; currentlyNotInStock: boolean } | null;
 };
 
 const shopifyDomainPattern = /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.myshopify\.com$/i;
@@ -140,7 +140,9 @@ function mapShopifyProduct(product: ShopifyNode): CatalogEntry {
     images, image: images[0] ?? null,
     categories: product.collections.nodes.map((item) => ({ id: shopifyId(item.id), name: item.title, slug: item.handle })),
     brands: vendorSlug ? [term(product.vendor, vendorSlug)] : [], attributes: [],
-    isInStock: product.availableForSale, stockText: "", lowStockRemaining: null,
+    isInStock: product.availableForSale,
+    onBackorder: product.availableForSale && Boolean(variant?.currentlyNotInStock),
+    stockText: "", lowStockRemaining: null,
     isPurchasable: false, hasOptions: false, type: "external",
     reviewCount: 0, averageRating: 0, addToCart: unavailableCart,
   };
@@ -162,9 +164,11 @@ function mapLocalProduct(id: number, product: AdminProduct, settings: StoreContr
   const price = Number(product.sale_price || product.regular_price);
   const images = product.images.map((item, index) => ({ id: index + 1, src: item.src, alt: item.alt || product.name }));
   const whatsapp = process.env.NEXT_PUBLIC_WHATSAPP_NUMBER?.replace(/\D/g, "");
-  const available = product.stock_status !== "outofstock";
+  const noStock = product.manage_stock && (product.stock_quantity ?? 0) <= 0;
+  const onBackorder = noStock && (product.backorders === "notify" || product.backorders === "yes" || product.stock_status === "onbackorder");
+  const available = noStock ? onBackorder : product.stock_status !== "outofstock";
   const purchaseUrl = available && settings.databaseCheckout === "whatsapp" && whatsapp
-    ? `https://wa.me/${whatsapp}?text=${encodeURIComponent(`Hi Computechs, I'd like to order ${product.name}${product.sku ? ` (${product.sku})` : ""}.`)}`
+    ? `https://wa.me/${whatsapp}?text=${encodeURIComponent(`Hi Computechs, I'd like to ${onBackorder ? "pre-order" : "order"} ${product.name}${product.sku ? ` (${product.sku})` : ""}.`)}`
     : undefined;
   return {
     ...priceFields(price, Number(product.regular_price), settings.databaseCurrency),
@@ -175,7 +179,7 @@ function mapLocalProduct(id: number, product: AdminProduct, settings: StoreContr
     categories: product.categories.map((item) => term(item.name, item.slug)),
     brands: product.brands || [], attributes: [],
     featured: product.featured, visibility: product.catalog_visibility,
-    isInStock: available, onBackorder: product.stock_status === "onbackorder", stockText: "",
+    isInStock: available, onBackorder, stockText: "",
     lowStockRemaining: product.manage_stock ? product.stock_quantity : null,
     isPurchasable: false, hasOptions: false, type: "simple",
     reviewCount: 0, averageRating: 0, addToCart: unavailableCart,

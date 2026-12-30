@@ -38,6 +38,7 @@ function shopifyPage(id: number, title: string, endCursor: string | null) {
       selectedOrFirstAvailableVariant: {
         sku: title, price: { amount: title === "Budget" ? "99.00" : "129.00", currencyCode: "USD" },
         compareAtPrice: { amount: "159.00", currencyCode: "USD" },
+        currentlyNotInStock: title === "Budget",
       },
     }],
   } } });
@@ -72,7 +73,7 @@ describe("storefront source selection", () => {
     const result = listProviderProducts(catalog, { brand: "acme", category: "monitors", orderby: "price", order: "asc", perPage: 1, onSale: true });
     expect(result).toMatchObject({
       total: 2, totalPages: 2,
-      products: [{ id: 1_000_000_000_000_011, name: "Budget", formattedPrice: "$99.00", purchaseUrl: "https://example.myshopify.com/products/item-11", isPurchasable: false }],
+      products: [{ id: 1_000_000_000_000_011, name: "Budget", formattedPrice: "$99.00", purchaseUrl: "https://example.myshopify.com/products/item-11", isPurchasable: false, onBackorder: true }],
     });
     expect(mocks.query).not.toHaveBeenCalled();
   });
@@ -93,5 +94,14 @@ describe("storefront source selection", () => {
     expect(mocks.query).toHaveBeenCalledWith(expect.stringContaining("WHERE status = 'publish'"));
     expect(listProviderProducts(catalog, {})).toMatchObject({ total: 1, products: [{ id: 2_000_000_000_000_001, currencyCode: "JPY", currencyMinorUnit: 0, isPurchasable: false }] });
     expect(catalog[0].purchaseUrl).toBeUndefined();
+  });
+
+  it("offers a zero-stock database product only when backorders are enabled", async () => {
+    mocks.settings.mockResolvedValue({ ...settings, primarySource: "database", databaseCheckout: "whatsapp" });
+    const item = { name: "Laptop", slug: "laptop", regular_price: "500", stock_status: "onbackorder", stock_quantity: 0, manage_stock: true, backorders: "notify", images: [], categories: [], catalog_visibility: "visible" };
+    mocks.query.mockResolvedValue([[{ id: 1, product_json: item }, { id: 2, product_json: { ...item, slug: "sold-out", stock_status: "outofstock", backorders: "no" } }]]);
+    const catalog = (await getAlternativeCatalog())!;
+    expect(catalog[0]).toMatchObject({ onBackorder: true, isInStock: true });
+    expect(catalog[1]).toMatchObject({ onBackorder: false, isInStock: false });
   });
 });
