@@ -104,6 +104,7 @@
   },
   "catalog": {
     "filters": "Filters",
+    "closeFilters": "Close filters",
     "refine": "Find your perfect tech",
     "refineDescription": "Refine the catalog by category, price, availability, and offers.",
     "products": "Products",

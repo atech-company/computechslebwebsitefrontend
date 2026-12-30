@@ -76,20 +76,49 @@ test("mobile catalog filters and sorting stay usable", async ({ page }) => {
   const sortBox = await sort.boundingBox();
   expect(sortBox).toBeTruthy();
   expect(sortBox!.x + sortBox!.width).toBeLessThanOrEqual(391);
-  const dialog = page.getByRole("dialog");
-  await expect(async () => {
-    if (!(await dialog.isVisible())) await filters.click();
-    await expect(dialog).toBeVisible({ timeout: 2_000 });
-  }).toPass({ timeout: 15_000 });
+  await filters.click();
+  const dialog = page.locator("#catalog-mobile-filter-popover");
+  await expect(dialog).toBeVisible();
   await expect(page.getByLabel(/search/i).last()).toBeVisible();
-  const animationDuration = await page.locator(".catalog-mobile-sheet").evaluate(
-    (element) => parseFloat(getComputedStyle(element).animationDuration),
-  );
-  expect(animationDuration).toBeLessThanOrEqual(0.25);
   await dialog.locator('input[name="on_sale"]').check();
   await expect(page).not.toHaveURL(/on_sale=true/);
   await dialog.getByRole("button", { name: /apply/i }).click();
   await expect(page).toHaveURL(/on_sale=true/);
+  await expect(dialog).toBeHidden();
+});
+
+test("mobile filters open before hydration", async ({ browser }) => {
+  const context = await browser.newContext({
+    baseURL: process.env.PLAYWRIGHT_BASE_URL || "http://localhost:3000",
+    viewport: { width: 390, height: 844 },
+  });
+  try {
+    const page = await context.newPage();
+    await page.route("**/_next/static/chunks/**", (route) => route.abort());
+    await page.goto("/en/shop", { waitUntil: "domcontentloaded" });
+    await page.getByRole("button", { name: "Filters", exact: true }).click();
+    const dialog = page.locator("#catalog-mobile-filter-popover");
+    await expect(dialog).toBeVisible();
+    await dialog.locator('input[name="on_sale"]').check();
+    await dialog.getByRole("button", { name: /apply/i }).click();
+    await expect(page).toHaveURL(/on_sale=true/);
+  } finally {
+    await context.close();
+  }
+});
+
+test("Arabic mobile filters open from the right and close with Escape", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await disableSeasonalUi(page);
+  await page.goto("/ar/shop", { waitUntil: "domcontentloaded" });
+  await page.getByRole("button", { name: "التصفية", exact: true }).click();
+  const dialog = page.locator("#catalog-mobile-filter-popover");
+  await expect(dialog).toBeVisible();
+  const box = await dialog.boundingBox();
+  expect(box).toBeTruthy();
+  expect(box!.x + box!.width).toBeGreaterThanOrEqual(389);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
 });
 
 for (const theme of ["light", "dark"] as const) {

@@ -1,7 +1,7 @@
 "use client";
 
 import type { FormEvent, ReactNode } from "react";
-import { useCallback, useState, useTransition } from "react";
+import { useCallback, useRef, useTransition } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import {
   BadgeDollarSign,
@@ -18,13 +18,6 @@ import {
 import { usePathname, useRouter } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
 import { cn, formatCategoryDisplayName } from "@/lib/utils";
 import {
   GRID_VIEW_OPTIONS,
@@ -70,7 +63,7 @@ export function CatalogFilters({
   const router = useRouter();
   const pathname = usePathname();
   const [pending, startTransition] = useTransition();
-  const [mobileOpen, setMobileOpen] = useState(false);
+  const mobilePopoverRef = useRef<HTMLDivElement>(null);
   const view = parseGridView(values.view);
   const perPage = parsePerPage(values.per_page);
 
@@ -186,7 +179,7 @@ export function CatalogFilters({
       view: values.view,
       ...(closeMobile ? facetValues : {}),
     });
-    if (closeMobile) setMobileOpen(false);
+    if (closeMobile) mobilePopoverRef.current?.hidePopover();
   };
 
   const filterPanel = (idPrefix: string, closeMobile = false) => (
@@ -208,8 +201,12 @@ export function CatalogFilters({
       <form
         key={`${idPrefix}-${buildCatalogQuery(values, hiddenFields)}`}
         className="space-y-6 p-5"
+        method="get"
         onSubmit={(event) => handleFilterSubmit(event, closeMobile)}
       >
+        {(["orderby", "order", "per_page", "view"] as const).map((name) =>
+          values[name] ? <input key={name} type="hidden" name={name} value={values[name]} /> : null,
+        )}
         {hiddenFields
           ? Object.entries(hiddenFields).map(([name, value]) => (
               <input key={name} type="hidden" name={name} value={value} />
@@ -380,7 +377,7 @@ export function CatalogFilters({
             title={t("clearAll")}
             onClick={() => {
               clearFilters();
-              if (closeMobile) setMobileOpen(false);
+              if (closeMobile) mobilePopoverRef.current?.hidePopover();
             }}
           >
             <RotateCcw className="h-4 w-4" />
@@ -406,32 +403,21 @@ export function CatalogFilters({
         <div className="mobile-no-backdrop sticky top-[58px] z-20 rounded-xl border border-border bg-card/95 p-3 shadow-sm backdrop-blur lg:static lg:bg-card lg:shadow-none">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
-              <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="h-10 rounded-xl lg:hidden"
-                  onClick={() => setMobileOpen(true)}
-                >
-                  <SlidersHorizontal className="h-4 w-4 text-cyan-600" />
-                  {t("filters")}
-                  {activeChips.length ? (
-                    <span className="grid h-5 min-w-5 place-items-center rounded-full bg-cyan-600 px-1 text-[10px] font-bold text-white">
-                      {activeChips.length}
-                    </span>
-                  ) : null}
-                </Button>
-                <SheetContent
-                  side={locale === "ar" ? "right" : "left"}
-                  className="catalog-mobile-sheet storefront-sheet w-[92vw] max-w-sm overflow-y-auto p-0"
-                >
-                  <SheetHeader className="sr-only">
-                    <SheetTitle>{t("filters")}</SheetTitle>
-                    <SheetDescription>{t("refineDescription")}</SheetDescription>
-                  </SheetHeader>
-                  {filterPanel("mobile", true)}
-                </SheetContent>
-              </Sheet>
+              <Button
+                type="button"
+                variant="outline"
+                className="h-10 rounded-xl lg:hidden"
+                popoverTarget="catalog-mobile-filter-popover"
+                popoverTargetAction="show"
+              >
+                <SlidersHorizontal className="h-4 w-4 text-cyan-600" />
+                {t("filters")}
+                {activeChips.length ? (
+                  <span className="grid h-5 min-w-5 place-items-center rounded-full bg-cyan-600 px-1 text-[10px] font-bold text-white">
+                    {activeChips.length}
+                  </span>
+                ) : null}
+              </Button>
 
               <div className="hidden items-center gap-2 text-sm text-slate-500 sm:flex">
                 <span className="grid h-9 w-9 place-items-center rounded-xl bg-cyan-50 text-cyan-700 dark:bg-cyan-950/40 dark:text-cyan-300">
@@ -541,6 +527,27 @@ export function CatalogFilters({
               </button>
             </div>
           ) : null}
+        </div>
+
+        <div
+          id="catalog-mobile-filter-popover"
+          ref={mobilePopoverRef}
+          popover="auto"
+          role="dialog"
+          aria-label={t("filters")}
+          dir={locale === "ar" ? "rtl" : "ltr"}
+          className="catalog-mobile-popover native-scroll"
+        >
+          <button
+            type="button"
+            popoverTarget="catalog-mobile-filter-popover"
+            popoverTargetAction="hide"
+            className="absolute end-4 top-4 z-10 grid h-9 w-9 place-items-center rounded-full border border-border bg-card text-foreground"
+            aria-label={t("closeFilters")}
+          >
+            <X className="h-4 w-4" />
+          </button>
+          {filterPanel("mobile", true)}
         </div>
 
         <div className="mt-6">{children}</div>

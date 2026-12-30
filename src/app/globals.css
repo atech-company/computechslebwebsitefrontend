@@ -1769,9 +1769,28 @@ html:not(.dark) .store-theme { --background: var(--store-bg, var(--background));
   .store-motion-sheet[data-state="open"] { animation:store-sheet-in 650ms cubic-bezier(.2,.7,.3,1); }
   .store-motion-sheet[data-state="closed"] { animation:store-sheet-out var(--store-motion-standard) ease-in; }
 }
-@media (max-width:1023px) and (prefers-reduced-motion:no-preference) {
-  .catalog-mobile-sheet[data-state="open"] { animation:store-sheet-in 220ms cubic-bezier(.2,.7,.3,1); }
-  .catalog-mobile-sheet[data-state="closed"] { animation:store-sheet-out 160ms ease-in; }
+.catalog-mobile-popover {
+  inset: 0 auto 0 0;
+  margin: 0;
+  width: min(92vw, 24rem);
+  max-width: none;
+  height: 100dvh;
+  max-height: 100dvh;
+  overflow-y: auto;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 0 var(--store-edge) var(--store-edge) 0;
+  background: var(--card);
+  color: var(--foreground);
+  box-shadow: 0 0 24px rgb(0 0 0 / 18%);
+}
+.catalog-mobile-popover[dir="rtl"] {
+  inset: 0 0 0 auto;
+  border-radius: var(--store-edge) 0 0 var(--store-edge);
+}
+.catalog-mobile-popover::backdrop { background: rgb(8 15 30 / 68%); }
+@media (min-width:1024px) {
+  .catalog-mobile-popover { display: none; }
 }
 @media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference) {
   .perf-product-card { transition:border-color var(--store-motion-standard) ease-out,translate var(--store-motion-standard) ease-out; }
