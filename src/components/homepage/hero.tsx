@@ -342,7 +342,6 @@ export function HomeHero({
           {slides.map((slide, index) => {
             const theme = themes[slide.layout];
             const active = selected === index;
-            const Heading = index === 0 ? "h1" : "h2";
             const imageFirst = slide.layout === "folio";
             return (
               <div
@@ -403,14 +402,14 @@ export function HomeHero({
                     >
                       {slide.eyebrow}
                     </p>
-                    <Heading
+                    <h2
                       className={cn(
                         "mt-4 max-w-[14ch] text-balance text-[2.15rem] font-semibold leading-[1.02] tracking-[-0.045em] sm:text-5xl lg:text-[3.35rem]",
                         theme.title,
                       )}
                     >
                       {slide.title}
-                    </Heading>
+                    </h2>
                     {slide.subtitle ? (
                       <p
                         className={cn(

@@ -45,7 +45,7 @@
       "subtitleAr": "أجهزة موثوقة للاجتماعات والسفر والعمل أينما كنت.",
       "cta": "Shop business",
       "ctaAr": "تسوق أجهزة الأعمال",
-      "href": "/category/business-laptops",
+      "href": "/category/laptops",
       "image": "/hero/business-mobility.png",
       "highlights": ["Portable designs", "Professional performance"],
       "highlightsAr": ["تصاميم محمولة", "أداء احترافي"],
@@ -61,7 +61,7 @@
       "subtitleAr": "اكتشف أجهزة قوية للتصميم والمونتاج والتصيير وكل مسار إبداعي.",
       "cta": "Shop creator laptops",
       "ctaAr": "تسوق أجهزة المبدعين",
-      "href": "/category/macbooks-2",
+      "href": "/category/macbooks",
       "image": "/hero/creator-studio.png",
       "highlights": ["Creative workflows", "Vivid displays"],
       "highlightsAr": ["مسارات إبداعية", "شاشات نابضة"],
@@ -110,7 +110,7 @@
       "subtitleAr": "تعرف على جيل جديد من الأجهزة للأدوات الذكية ومسارات العمل الحديثة والسرعة اليومية.",
       "cta": "Explore AI laptop",
       "ctaAr": "استكشف جهاز الذكاء الاصطناعي",
-      "href": "/product/dell-plus-ai-core-ultra-9-288v",
+      "href": "/category/laptops",
       "image": "/hero/ai-engineering.png",
       "highlights": ["Modern AI workflows", "Built for multitasking"],
       "highlightsAr": ["مسارات عمل ذكية", "مصمم لتعدد المهام"],
@@ -119,38 +119,52 @@
   ],
   "why": [
     {
-      "title": "Real inventory",
-      "description": "Live stock from our WooCommerce catalog — what you see is what we sell."
+      "title": "Prices and availability",
+      "titleAr": "الأسعار والتوفّر",
+      "description": "Check the price, condition and stock status on each product page before you order.",
+      "descriptionAr": "تحقّق من سعر المنتج وحالته وتوفّره على صفحته قبل الطلب."
     },
     {
-      "title": "Local expertise",
-      "description": "Guidance for laptops, gaming builds, and creative workflows in Lebanon."
+      "title": "Help choosing a laptop",
+      "titleAr": "مساعدة في اختيار اللابتوب",
+      "description": "Ask our team on WhatsApp how much memory, storage or graphics power you need for your apps.",
+      "descriptionAr": "اسأل فريقنا عبر واتساب عن الذاكرة والتخزين وبطاقة الرسوميات المناسبة لبرامجك."
     },
     {
       "title": "Warranty support",
-      "description": "Clear warranty and after-sales paths for eligible products."
+      "titleAr": "دعم الضمان",
+      "description": "Warranty coverage varies by model. Contact us to check what’s covered and for how long.",
+      "descriptionAr": "تختلف شروط الضمان بحسب الموديل. تواصل معنا لمعرفة مدة الضمان وما يشمله."
     },
     {
-      "title": "Secure checkout",
-      "description": "Guest checkout powered by WooCommerce Store API totals and payments."
+      "title": "Delivery across Lebanon",
+      "titleAr": "التوصيل إلى جميع المناطق اللبنانية",
+      "description": "Send us your town or neighbourhood to check delivery times and fees before you order.",
+      "descriptionAr": "أرسل لنا اسم بلدتك أو منطقتك لمعرفة مدة التوصيل وكلفته قبل الطلب."
     }
   ],
   "promoBanners": [
     {
       "title": "Gaming laptops",
-      "subtitle": "Performance ready for play and creation",
+      "titleAr": "لابتوبات للألعاب",
+      "subtitle": "Compare graphics cards and screen refresh rates",
+      "subtitleAr": "قارن بين بطاقات الرسوميات ومعدلات تحديث الشاشة",
       "href": "/category/gaming-laptops",
       "tone": "dark"
     },
     {
-      "title": "Business laptops",
-      "subtitle": "Reliable machines for professionals",
-      "href": "/category/business-laptops",
+      "title": "Laptops for work",
+      "titleAr": "لابتوبات للعمل",
+      "subtitle": "Compare memory, storage and screen size",
+      "subtitleAr": "قارن بين سعة الذاكرة والتخزين وحجم الشاشة",
+      "href": "/category/laptops",
       "tone": "light"
     },
     {
       "title": "3D printers",
-      "subtitle": "Bring ideas into physical form",
+      "titleAr": "طابعات ثلاثية الأبعاد",
+      "subtitle": "Compare print speeds and build volumes",
+      "subtitleAr": "قارن بين سرعات الطباعة وأحجام المجسّمات الممكن طباعتها",
       "href": "/category/3d-printer",
       "tone": "cyan"
     }
