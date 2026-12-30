@@ -87,6 +87,7 @@ export function CatalogFilters({
 
   const clearFilters = () =>
     pushFilters({
+      ...Object.fromEntries(facets.map((facet) => [facet.key, undefined])),
       q: undefined,
       category: hiddenFields?.category,
       min_price: undefined,
@@ -166,6 +167,12 @@ export function CatalogFilters({
   ) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
+    const facetValues = Object.fromEntries(
+      facets.map((facet) => [
+        facet.key,
+        form.getAll(facet.key).map(String).join(",") || undefined,
+      ]),
+    );
     pushFilters({
       q: String(form.get("q") || "") || undefined,
       category: String(form.get("category") || "") || undefined,
@@ -177,6 +184,7 @@ export function CatalogFilters({
       order: values.order,
       per_page: values.per_page,
       view: values.view,
+      ...(closeMobile ? facetValues : {}),
     });
     if (closeMobile) setMobileOpen(false);
   };
@@ -254,7 +262,9 @@ export function CatalogFilters({
 
         {facets.map((facet) => {
           const selected = (values[facet.key] || "").split(",").filter(Boolean);
-          const visible = facet.options.slice(0, 7);
+          const visible = facet.options.filter(
+            (option, index) => index < 7 || selected.includes(option.value),
+          );
           return <details key={facet.key} className="group rounded-xl border border-border bg-card/50" open>
             <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-3.5 py-3 text-sm font-semibold capitalize marker:content-none">
               {facet.label}<ChevronDown className="h-4 w-4 text-muted transition-transform duration-200 group-open:rotate-180" />
@@ -263,7 +273,20 @@ export function CatalogFilters({
               {visible.map((option) => {
                 const checked = selected.includes(option.value);
                 return <label key={option.value} className="flex cursor-pointer items-center justify-between gap-3 rounded-lg px-1 py-1.5 text-sm hover:bg-surface-subtle">
-                  <span className="flex min-w-0 items-center gap-2"><input type="checkbox" checked={checked} onChange={() => { const next = checked ? selected.filter((item) => item !== option.value) : [...selected, option.value]; pushFilters({ [facet.key]: next.join(",") || undefined }); }} className="h-4 w-4 rounded border-border accent-accent" /><span className="truncate">{option.label}</span></span><span className="text-xs tabular-nums text-muted">{option.count}</span>
+                  <span className="flex min-w-0 items-center gap-2"><input
+                    type="checkbox"
+                    name={facet.key}
+                    value={option.value}
+                    checked={closeMobile ? undefined : checked}
+                    defaultChecked={closeMobile ? checked : undefined}
+                    onChange={closeMobile ? undefined : () => {
+                      const next = checked
+                        ? selected.filter((item) => item !== option.value)
+                        : [...selected, option.value];
+                      pushFilters({ [facet.key]: next.join(",") || undefined });
+                    }}
+                    className="h-4 w-4 rounded border-border accent-accent"
+                  /><span className="truncate">{option.label}</span></span><span className="text-xs tabular-nums text-muted">{option.count}</span>
                 </label>;
               })}
               {facet.options.length > visible.length ? <p className="px-1 pt-1 text-xs text-muted">{facet.options.length - visible.length} more values available</p> : null}
@@ -380,7 +403,7 @@ export function CatalogFilters({
       </aside>
 
       <section className="min-w-0">
-        <div className="sticky top-[58px] z-20 rounded-xl border border-border bg-card/95 p-3 shadow-sm backdrop-blur lg:static lg:bg-card lg:shadow-none">
+        <div className="mobile-no-backdrop sticky top-[58px] z-20 rounded-xl border border-border bg-card/95 p-3 shadow-sm backdrop-blur lg:static lg:bg-card lg:shadow-none">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
@@ -400,7 +423,7 @@ export function CatalogFilters({
                 </Button>
                 <SheetContent
                   side={locale === "ar" ? "right" : "left"}
-                  className="storefront-sheet w-[92vw] max-w-sm overflow-y-auto p-0"
+                  className="catalog-mobile-sheet storefront-sheet w-[92vw] max-w-sm overflow-y-auto p-0"
                 >
                   <SheetHeader className="sr-only">
                     <SheetTitle>{t("filters")}</SheetTitle>

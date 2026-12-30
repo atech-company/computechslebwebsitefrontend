@@ -76,9 +76,20 @@ test("mobile catalog filters and sorting stay usable", async ({ page }) => {
   const sortBox = await sort.boundingBox();
   expect(sortBox).toBeTruthy();
   expect(sortBox!.x + sortBox!.width).toBeLessThanOrEqual(391);
-  await filters.click();
-  await expect(page.getByRole("dialog")).toBeVisible();
+  const dialog = page.getByRole("dialog");
+  await expect(async () => {
+    if (!(await dialog.isVisible())) await filters.click();
+    await expect(dialog).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 15_000 });
   await expect(page.getByLabel(/search/i).last()).toBeVisible();
+  const animationDuration = await page.locator(".catalog-mobile-sheet").evaluate(
+    (element) => parseFloat(getComputedStyle(element).animationDuration),
+  );
+  expect(animationDuration).toBeLessThanOrEqual(0.25);
+  await dialog.locator('input[name="on_sale"]').check();
+  await expect(page).not.toHaveURL(/on_sale=true/);
+  await dialog.getByRole("button", { name: /apply/i }).click();
+  await expect(page).toHaveURL(/on_sale=true/);
 });
 
 for (const theme of ["light", "dark"] as const) {
