@@ -22,7 +22,6 @@ import {
   type MegaMenuCategory,
 } from "@/components/layout/mega-menu";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
-import { LocaleSwitcher } from "@/components/layout/locale-switcher";
 import { useCartQuery } from "@/hooks/use-cart";
 import { useHydrated } from "@/hooks/use-hydrated";
 import { DesktopSearch } from "@/components/layout/desktop-search";
@@ -213,7 +212,6 @@ export function SiteHeader({
             <div className="mx-1 hidden h-6 w-px bg-border sm:block" />
 
             <ThemeToggle className="hidden sm:inline-flex" />
-            <LocaleSwitcher className="ml-1 hidden md:inline-flex" />
           </div>
         </div>
 

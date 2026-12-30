@@ -16,7 +16,6 @@ import { useCompareStore } from "@/stores/compare-store";
 import { useWishlistStore } from "@/stores/wishlist-store";
 import { useHydrated } from "@/hooks/use-hydrated";
 import type { MegaMenuCategory } from "@/components/layout/mega-menu";
-import { LocaleSwitcher } from "@/components/layout/locale-switcher";
 import { ThemeToggle } from "@/components/layout/theme-toggle";
 
 interface MobileNavProps {
@@ -201,8 +200,7 @@ export function MobileNav({ categories, whatsappUrl }: MobileNavProps) {
           </nav>
         </div>
 
-        <div className="mt-auto flex items-center justify-between gap-3 border-t border-slate-200 px-4 py-4 dark:border-slate-700">
-          <LocaleSwitcher />
+        <div className="mt-auto flex items-center justify-end gap-3 border-t border-slate-200 px-4 py-4 dark:border-slate-700">
           <ThemeToggle />
         </div>
       </SheetContent>
