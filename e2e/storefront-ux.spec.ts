@@ -122,6 +122,19 @@ test("Arabic mobile filters open from the right and close with Escape", async ({
 });
 
 for (const theme of ["light", "dark"] as const) {
+  test(`homepage promo banners stay readable in ${theme} mode`, async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await disableSeasonalUi(page);
+    await page.addInitScript((value) => localStorage.setItem("theme", value), theme);
+    await page.goto("/en", { waitUntil: "domcontentloaded" });
+    const banners = page.locator(".store-promo-banner");
+    await expect(banners).toHaveCount(3);
+    await expect(banners.nth(0)).toHaveCSS("background-color", "rgb(11, 17, 32)");
+    await expect(banners.nth(0)).toHaveCSS("color", "rgb(255, 255, 255)");
+    await expect(banners.nth(1)).not.toHaveCSS("background-color", "rgb(255, 255, 255)");
+    await expect(banners.nth(1)).toHaveCSS("color", "rgb(255, 255, 255)");
+  });
+
   test(`product photo area is transparent in ${theme} mode`, async ({ page }) => {
     await disableSeasonalUi(page);
     await page.addInitScript((value) => localStorage.setItem("theme", value), theme);

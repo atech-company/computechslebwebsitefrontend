@@ -258,7 +258,7 @@ export default async function HomePage({ params }: Props) {
           <Link
             key={banner.title}
             href={banner.href}
-            className={`premium-surface premium-interactive p-7 ${index === 0 ? "bg-slate-950 text-white dark:bg-slate-900" : index === 1 ? "border-accent bg-accent text-white" : ""}`}
+            className={`store-promo-banner premium-interactive p-7 ${index === 0 ? "store-promo-banner--navy" : index === 1 ? "store-promo-banner--blue" : ""}`}
           >
             <h3 className="text-2xl font-semibold">{isArabic ? banner.titleAr : banner.title}</h3>
             <p className="mt-2 text-sm opacity-80">{isArabic ? banner.subtitleAr : banner.subtitle}</p>

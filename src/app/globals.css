@@ -121,6 +121,25 @@ body {
   background: var(--card);
 }
 
+.store-promo-banner {
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+  background: var(--card);
+  color: var(--foreground);
+}
+
+.store-promo-banner--navy {
+  border-color: #263656;
+  background: #0b1120;
+  color: #fff;
+}
+
+.store-promo-banner--blue {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: #fff;
+}
+
 .premium-interactive {
   transition: border-color 160ms ease, background-color 160ms ease,
     color 160ms ease, transform 160ms ease;
