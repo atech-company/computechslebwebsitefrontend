@@ -3,6 +3,7 @@ import { NextIntlClientProvider, hasLocale } from "next-intl";
 import { setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
+import Script from "next/script";
 import { getStorefrontConfig } from "@/lib/admin/storefront";
 import { getRuntimeStoreControlSettings } from "@/lib/admin/store-control";
 import { getServerEnv } from "@/lib/env";
@@ -57,6 +58,10 @@ export default async function LocaleLayout({ children, params }: Props) {
 
   return (
     <NextIntlClientProvider locale={locale} messages={messages}>
+      <Script
+        src="https://cdn.pushalert.co/unified_993d537ad5794c0a65921e6822291db8.js"
+        strategy="lazyOnload"
+      />
       <AppProviders>
         <WebMcpTools />
         <div lang={locale} dir={dir} data-radius={storefront?.radius} className={`${locale === "ar" ? "font-[family-name:var(--font-arabic)]" : ""} ${storefront ? "store-theme" : ""}`.trim()} style={themeStyle}>
